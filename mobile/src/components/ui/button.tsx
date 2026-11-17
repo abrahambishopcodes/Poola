@@ -6,7 +6,7 @@ import { Icon, type IconName } from './icon';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'destructive';
 
 export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   label: string;
@@ -28,7 +28,8 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
  * - secondary: tonal fill. Supporting actions.
  * - outline: hairline ring. Alternatives beside a primary.
  * - ghost: label only. Low-stakes actions in toolbars and rows.
- * - danger: error-coloured ring. Destructive actions, always confirmed.
+ * - danger: error-coloured ring. Starts a destructive action (opens a confirmation).
+ * - destructive: error fill. The confirming button inside that confirmation.
  */
 export function Button({
   label,
@@ -84,6 +85,7 @@ export function Button({
 function foreground(theme: Theme, variant: ButtonVariant) {
   if (variant === 'primary') return 'textOnPrimary' as const;
   if (variant === 'danger') return 'error' as const;
+  if (variant === 'destructive') return 'textOnError' as const;
   return 'text' as const;
 }
 
@@ -108,4 +110,5 @@ const useStyles = makeStyles((t) => ({
   outline: { borderWidth: 1, borderColor: t.colors.lineStrong },
   ghost: { paddingHorizontal: t.space.sm },
   danger: { borderWidth: 1, borderColor: t.colors.error },
+  destructive: { backgroundColor: t.colors.error },
 }));

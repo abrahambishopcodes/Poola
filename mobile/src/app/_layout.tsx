@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { DialogProvider, SnackbarProvider } from '@/components/ui';
 import { applySchemePreference, DEFAULT_SCHEME_PREFERENCE, fontAssets, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -39,17 +40,21 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: theme.colors.background },
-          headerTintColor: theme.colors.text,
-          headerTitleStyle: { fontFamily: theme.type.title.fontFamily, fontSize: theme.type.title.fontSize },
-          headerLargeTitleStyle: { fontFamily: theme.fontFamily.display },
-          headerBackButtonDisplayMode: 'minimal',
-          contentStyle: { backgroundColor: theme.colors.background },
-        }}
-      />
+      <SnackbarProvider>
+        <DialogProvider>
+          <Stack
+            screenOptions={{
+              headerShadowVisible: false,
+              headerStyle: { backgroundColor: theme.colors.background },
+              headerTintColor: theme.colors.text,
+              headerTitleStyle: { fontFamily: theme.type.title.fontFamily, fontSize: theme.type.title.fontSize },
+              headerLargeTitleStyle: { fontFamily: theme.fontFamily.display },
+              headerBackButtonDisplayMode: 'minimal',
+              contentStyle: { backgroundColor: theme.colors.background },
+            }}
+          />
+        </DialogProvider>
+      </SnackbarProvider>
     </ThemeProvider>
   );
 }

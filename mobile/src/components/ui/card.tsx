@@ -10,13 +10,23 @@ export type CardProps = ViewProps & {
   padding?: 'none' | 'md' | 'lg';
   /** Insert inset hairlines between children (grouped list). */
   divided?: boolean;
+  /** Where dividers start: after a leading avatar (default) or at the text edge for rows without one. */
+  dividerInset?: 'avatar' | 'text';
 };
 
 /**
  * A container: grouped list, summary, form section. Flat by default, with a
  * hairline ring; elevation comes from tone, not shadow. Never nest cards.
  */
-export function Card({ lifted = false, padding = 'md', divided = false, style, children, ...rest }: CardProps) {
+export function Card({
+  lifted = false,
+  padding = 'md',
+  divided = false,
+  dividerInset = 'avatar',
+  style,
+  children,
+  ...rest
+}: CardProps) {
   const theme = useTheme();
   const styles = useStyles();
   const items = divided ? Children.toArray(children).filter(isValidElement) : null;
@@ -29,7 +39,7 @@ export function Card({ lifted = false, padding = 'md', divided = false, style, c
       {items
         ? items.map((child, i) => (
             <Fragment key={child.key ?? i}>
-              {i > 0 && <View style={styles.divider} />}
+              {i > 0 && <View style={[styles.divider, dividerInset === 'text' && styles.dividerText]} />}
               {child}
             </Fragment>
           ))
@@ -51,4 +61,5 @@ const useStyles = makeStyles((t) => ({
   lg: { padding: t.space.xl },
   // Inset to start after a 40dp avatar + 12 gap + 16 padding.
   divider: { height: 1, backgroundColor: t.colors.line, marginLeft: t.space.md + 40 + t.space.sm },
+  dividerText: { marginLeft: t.space.md },
 }));

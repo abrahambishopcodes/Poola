@@ -36,7 +36,7 @@ export type IconName = keyof typeof icons;
 
 type IconColor = Extract<
   keyof ColorRoles,
-  'text' | 'textSoft' | 'textMute' | 'textOnPrimary' | 'textOnSettled' | 'due' | 'error'
+  'text' | 'textSoft' | 'textMute' | 'textOnPrimary' | 'textOnSettled' | 'textOnError' | 'textOnInverse' | 'due' | 'error'
 >;
 
 export type IconProps = {
