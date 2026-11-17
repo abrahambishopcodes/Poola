@@ -2,6 +2,7 @@ export {
   applySchemePreference,
   DEFAULT_SCHEME_PREFERENCE,
   type SchemePreference,
+  useSchemePreference,
 } from './color-scheme';
 export type { ColorRoles } from './colors';
 export { themes, type ColorScheme, type Theme } from './theme';

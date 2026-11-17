@@ -1,8 +1,8 @@
 # Poola
 
-> Never chase money again. Poola reminds them, nicely.
+> Split bills with anyone, and always know who owes you.
 
-Poola keeps an accurate record of shared money between friends, groups and communities, and does the chasing for you. Only the person who is owed needs the app. Everyone else gets a WhatsApp/SMS link where they can view what they owe, add entries, and pay.
+Poola is a bill-splitting app. It makes splitting shared bills easy, between two people or a whole group, and keeps track of who owes you. When someone needs a nudge, Poola can remind them for you. Only the person who is owed needs the app. Everyone else gets a WhatsApp/SMS link where they can view what they owe, add entries, and pay.
 
 > **Note:** "Poola" is a working name. The final name depends on naming tests and trademark checks, so keep the name easy to swap in code and copy.
 

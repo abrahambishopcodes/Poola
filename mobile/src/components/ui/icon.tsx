@@ -28,6 +28,7 @@ const icons = {
   trash: { ios: 'trash', android: 'delete', web: 'delete' },
   alert: { ios: 'exclamationmark.circle', android: 'error', web: 'error' },
   home: { ios: 'house', android: 'home', web: 'home' },
+  phone: { ios: 'iphone', android: 'smartphone', web: 'smartphone' },
   list: { ios: 'list.bullet', android: 'list', web: 'list' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
