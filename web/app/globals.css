@@ -1,26 +1,96 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Sky & Lime */
+  --sky-top: #2f86ee;
+  --sky-mid: #6fb3f8;
+  --sky-low: #d6ebff;
+  --ink: #0f2418;
+  --ink-soft: #3b4d42;
+  --ink-mute: #66756b;
+  --lime: #c6f135;
+  --lime-deep: #a9d317;
+  --paper: #ffffff;
+  --paper-2: #f4f7f3;
+  --line: #e2e8e1;
+  --line-strong: #cfd8cd;
+  --due: #c2410c;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-sky-top: var(--sky-top);
+  --color-sky-mid: var(--sky-mid);
+  --color-sky-low: var(--sky-low);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-mute: var(--ink-mute);
+  --color-lime: var(--lime);
+  --color-lime-deep: var(--lime-deep);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-due: var(--due);
+  --font-display: var(--font-bricolage), "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+html {
+  scrollbar-color: var(--line-strong) var(--paper);
+  caret-color: var(--ink);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature moment: the PAID stamp lands once on load. */
+@keyframes stamp-land {
+  0% { transform: rotate(-14deg) scale(1.7); opacity: 0; filter: blur(3px); }
+  55% { transform: rotate(-10deg) scale(0.94); opacity: 1; filter: blur(0); }
+  100% { transform: rotate(-11deg) scale(1); opacity: 1; }
+}
+.stamp-land {
+  animation: stamp-land 620ms var(--ease-out-expo) 700ms both;
+}
+
+/* Reminder text swaps tone with a short blur cross-fade. */
+@keyframes tone-in {
+  from { opacity: 0; filter: blur(6px); transform: translateY(4px); }
+  to { opacity: 1; filter: blur(0); transform: none; }
+}
+.tone-in {
+  animation: tone-in 360ms var(--ease-out-expo) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-land,
+  .tone-in {
+    animation: none;
+  }
 }
