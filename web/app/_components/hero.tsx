@@ -102,21 +102,21 @@ export function Hero() {
 
         {/* Product stage */}
         <div className="relative mx-auto mt-14 max-w-[1180px] px-4 pb-10 sm:mt-16 sm:px-8 sm:pb-14">
-          <p className="mb-3 text-center text-[11px] font-medium text-ink/60 lg:hidden">
+          <p className="mb-3 text-center text-[12px] font-medium text-ink xl:hidden">
             Example tab, split and reminder
           </p>
-          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.25fr_1fr] lg:gap-7">
-            <div className="hidden lg:block lg:translate-y-14 lg:-rotate-[3deg]">
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1fr_1.25fr_1fr] xl:gap-7">
+            <div className="hidden xl:block xl:translate-y-14 xl:-rotate-[3deg]">
               <TabCard />
             </div>
             <div className="mx-auto w-full min-w-0 max-w-[440px]">
               <SplitCard />
             </div>
-            <div className="mx-auto w-full min-w-0 max-w-[400px] lg:translate-y-10 lg:rotate-[2.5deg]">
+            <div className="mx-auto w-full min-w-0 max-w-[400px] xl:translate-y-10 xl:rotate-[2.5deg]">
               <ToneReminder />
             </div>
           </div>
-          <p className="mt-6 hidden text-center text-[11px] font-medium text-ink/55 lg:block">
+          <p className="mt-6 hidden text-center text-[12px] font-medium text-ink xl:block">
             Example tab, split and reminder
           </p>
         </div>

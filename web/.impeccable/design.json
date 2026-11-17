@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-17T11:55:48+00:00",
+  "title": "Design System: Poola",
+  "extensions": {
+    "colorMeta": {
+      "sky-top": {
+        "role": "tertiary",
+        "displayName": "Deep Sky",
+        "canonical": "#2f86ee",
+        "tonalRamp": [
+          "#000b1f",
+          "#02244d",
+          "#054080",
+          "#0c5fb8",
+          "#3882de",
+          "#70a8f0",
+          "#a5ccff",
+          "#daf1ff"
+        ]
+      },
+      "sky-mid": {
+        "role": "tertiary",
+        "displayName": "Mid Sky",
+        "canonical": "#6fb3f8",
+        "tonalRamp": [
+          "#020c19",
+          "#0b2640",
+          "#19446d",
+          "#29649c",
+          "#4c86c1",
+          "#7ca9d8",
+          "#adcdef",
+          "#def1ff"
+        ]
+      },
+      "sky-low": {
+        "role": "tertiary",
+        "displayName": "Haze",
+        "canonical": "#d6ebff",
+        "tonalRamp": [
+          "#080c0f",
+          "#1f262d",
+          "#38434e",
+          "#536373",
+          "#748595",
+          "#99a7b4",
+          "#c1cad4",
+          "#e9eff5"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Forest Ink",
+        "canonical": "#0f2418",
+        "tonalRamp": [
+          "#080c09",
+          "#1e2822",
+          "#37463d",
+          "#53675a",
+          "#73887b",
+          "#99aa9f",
+          "#c1cdc5",
+          "#e9f1ec"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#3b4d42",
+        "tonalRamp": [
+          "#080c0a",
+          "#202722",
+          "#39453e",
+          "#55665c",
+          "#76877c",
+          "#9ba9a0",
+          "#c2ccc6",
+          "#eaf0ec"
+        ]
+      },
+      "ink-mute": {
+        "role": "neutral",
+        "displayName": "Ink Mute",
+        "canonical": "#66756b",
+        "tonalRamp": [
+          "#090c0a",
+          "#212723",
+          "#3b453e",
+          "#58655c",
+          "#79867d",
+          "#9da8a1",
+          "#c4cbc6",
+          "#ebf0ed"
+        ]
+      },
+      "lime": {
+        "role": "secondary",
+        "displayName": "Acid Lime",
+        "canonical": "#c6f135",
+        "tonalRamp": [
+          "#080e00",
+          "#1d2b00",
+          "#364b00",
+          "#516e00",
+          "#709100",
+          "#96b345",
+          "#bed48c",
+          "#e8f5cc"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#3b3b3b",
+          "#525252",
+          "#6b6b6b",
+          "#858585",
+          "#a1a1a1",
+          "#bdbdbd",
+          "#f2f2f2"
+        ]
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Paper Tint",
+        "canonical": "#f4f7f3",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242524",
+          "#414240",
+          "#60625f",
+          "#818380",
+          "#a4a6a3",
+          "#c8c9c8",
+          "#eeefee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e2e8e1",
+        "tonalRamp": [
+          "#0a0b0a",
+          "#242623",
+          "#40433f",
+          "#5e635d",
+          "#7f847e",
+          "#a2a6a2",
+          "#c7cac7",
+          "#edefed"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#cfd8cd",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#232622",
+          "#3f443e",
+          "#5d645b",
+          "#7d857c",
+          "#a1a7a0",
+          "#c6cbc5",
+          "#edefec"
+        ]
+      },
+      "due": {
+        "role": "tertiary",
+        "displayName": "Due Rust",
+        "canonical": "#c2410c",
+        "tonalRamp": [
+          "#1b0300",
+          "#451101",
+          "#742303",
+          "#a63607",
+          "#cd5a34",
+          "#e5896c",
+          "#fab7a2",
+          "#ffe4d8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero h1 only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Every section h2."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "How it works step h3."
+      },
+      "title-sm": {
+        "displayName": "Title small",
+        "purpose": "FAQ questions."
+      },
+      "body-lg": {
+        "displayName": "Body large",
+        "purpose": "Section intros (17px mobile)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Step and FAQ answers, Ink Soft."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nav, buttons, ticks, captions."
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "Headline figures in product cards, tabular."
+      },
+      "reference": {
+        "displayName": "Reference",
+        "purpose": "Reference-style links and IDs only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hero-card",
+        "value": "0 40px 80px -36px rgba(15,36,24,0.55), 0 2px 8px -2px rgba(15,36,24,0.08)",
+        "purpose": "Largest hero product card (split)."
+      },
+      {
+        "name": "card",
+        "value": "0 30px 60px -30px rgba(15,36,24,0.45), 0 2px 6px -2px rgba(15,36,24,0.08)",
+        "purpose": "Secondary hero cards (tab, reminder)."
+      },
+      {
+        "name": "step-card",
+        "value": "0 24px 50px -28px rgba(15,36,24,0.4), 0 1px 3px rgba(15,36,24,0.06)",
+        "purpose": "Cards inside How it works step panels."
+      },
+      {
+        "name": "menu",
+        "value": "0 24px 50px -20px rgba(15,36,24,0.45)",
+        "purpose": "Mobile nav dropdown."
+      },
+      {
+        "name": "button",
+        "value": "0 10px 24px -12px rgba(15,36,24,0.7)",
+        "purpose": "Primary button at rest."
+      },
+      {
+        "name": "button-hover",
+        "value": "0 14px 28px -12px rgba(15,36,24,0.75)",
+        "purpose": "Primary button hover."
+      },
+      {
+        "name": "card-ring",
+        "value": "0 0 0 1px rgba(15,36,24,0.05)",
+        "purpose": "5% ink hairline ring on every product card and menu."
+      },
+      {
+        "name": "focus",
+        "value": "outline: 2px solid #0f2418; outline-offset: 3px",
+        "purpose": "Global focus-visible; follows each element's radius."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All state transitions (300ms) and both keyframes."
+      },
+      {
+        "name": "pill-land",
+        "value": "620ms ease-out-expo 700ms; scale 1.6 to 0.94 to 1, blur 3px to 0",
+        "purpose": "PAID pill lands once on load. Off under reduced motion."
+      },
+      {
+        "name": "tone-in",
+        "value": "360ms ease-out-expo; opacity 0, blur 6px, translateY 4px to rest",
+        "purpose": "Reminder text cross-fade on tone change. Off under reduced motion."
+      },
+      {
+        "name": "hover-colour",
+        "value": "200ms",
+        "purpose": "Link and translucent-surface hover fills."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Get early access. Ink pill with lime label; the one primary action.",
+      "html": "<button class=\"ds-btn-primary\">Get early access <span class=\"ds-arrow\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m13 6 6 6-6 6\"/></svg></span></button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; gap:10px; height:52px; padding:0 24px; border:0; border-radius:9999px; background:var(--ink,#0f2418); color:var(--lime,#c6f135); font:600 15px/1 Geist, 'Helvetica Neue', Arial, sans-serif; white-space:nowrap; cursor:pointer; box-shadow:0 10px 24px -12px rgba(15,36,24,0.7); transition:background-color 300ms cubic-bezier(0.16,1,0.3,1), transform 300ms cubic-bezier(0.16,1,0.3,1), box-shadow 300ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary .ds-arrow { display:inline-flex; transition:transform 300ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary:hover { background:#183526; box-shadow:0 14px 28px -12px rgba(15,36,24,0.75); } .ds-btn-primary:hover .ds-arrow { transform:translateX(2px); } .ds-btn-primary:active { transform:scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ink, #0f2418); outline-offset: 3px; }"
+    },
+    {
+      "name": "Primary Button, done",
+      "kind": "button",
+      "refersTo": "button-primary-done",
+      "description": "Confirmation state after click: lime fill, ink label, check.",
+      "html": "<button class=\"ds-btn-done\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12.5 4.2 4.2L19 7\"/></svg> You&rsquo;re early. We&rsquo;ll tell you at launch.</button>",
+      "css": ".ds-btn-done { display:inline-flex; align-items:center; gap:10px; height:52px; padding:0 24px; border:0; border-radius:9999px; background:var(--lime,#c6f135); color:var(--ink,#0f2418); font:600 15px/1 Geist, 'Helvetica Neue', Arial, sans-serif; box-shadow:0 8px 20px -10px rgba(15,36,24,0.5); } .ds-btn-done:focus-visible { outline: 2px solid var(--ink, #0f2418); outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Translucent white pill, used only on the sky panel.",
+      "html": "<div class=\"ds-sky-swatch\"><a class=\"ds-btn-secondary\" href=\"#\">See how it works</a></div>",
+      "css": ".ds-sky-swatch { padding:24px; border-radius:22px; background:linear-gradient(180deg,#2f86ee 0%,#6fb3f8 60%,#d6ebff 100%); } .ds-btn-secondary { display:inline-flex; align-items:center; height:52px; padding:0 24px; border-radius:9999px; background:rgba(255,255,255,0.85); color:#0f2418; font:600 15px/1 Geist, 'Helvetica Neue', Arial, sans-serif; text-decoration:none; transition:background-color 200ms; } .ds-btn-secondary:hover { background:#fff; } .ds-btn-secondary:focus-visible { outline: 2px solid var(--ink, #0f2418); outline-offset: 3px; }"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "pill-paid",
+      "description": "Per-person split status: PAID (lime fill), Owes (rust ring), Share (hairline ring).",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill ds-pill-paid\">PAID</span><span class=\"ds-pill ds-pill-owes\">Owes</span><span class=\"ds-pill ds-pill-share\">Share</span></div>",
+      "css": ".ds-pills { display:flex; gap:8px; } .ds-pill { display:grid; place-items:center; height:28px; width:62px; border-radius:9999px; font:600 11px/1 Geist, 'Helvetica Neue', Arial, sans-serif; } .ds-pill-paid { background:var(--lime,#c6f135); color:var(--ink,#0f2418); font-weight:700; letter-spacing:0.06em; animation:ds-pill-land 620ms cubic-bezier(0.16,1,0.3,1) 300ms both; } .ds-pill-owes { color:#c2410c; box-shadow:inset 0 0 0 1px rgba(194,65,12,0.3); } .ds-pill-share { color:#66756b; box-shadow:inset 0 0 0 1px #e2e8e1; } @keyframes ds-pill-land { 0% { transform:scale(1.6); opacity:0; filter:blur(3px); } 60% { transform:scale(0.94); opacity:1; filter:blur(0); } 100% { transform:scale(1); opacity:1; } } @media (prefers-reduced-motion: reduce) { .ds-pill-paid { animation:none; } }"
+    },
+    {
+      "name": "Segmented Tone Control",
+      "kind": "chip",
+      "refersTo": "segmented-active",
+      "description": "Paper-tint pill track; active segment is an ink pill with lime text.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"ds-seg-btn\" aria-pressed=\"true\">Friendly</button><button class=\"ds-seg-btn\">Neutral</button><button class=\"ds-seg-btn\">Firm</button><button class=\"ds-seg-btn\">Pidgin</button></div>",
+      "css": ".ds-seg { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; padding:4px; border-radius:9999px; background:#f4f7f3; max-width:360px; } .ds-seg-btn { height:32px; border:0; border-radius:9999px; background:transparent; color:#3b4d42; font:600 12px/1 Geist, 'Helvetica Neue', Arial, sans-serif; cursor:pointer; transition:background-color 300ms cubic-bezier(0.16,1,0.3,1), color 300ms cubic-bezier(0.16,1,0.3,1); } .ds-seg-btn:hover { background:#fff; color:#0f2418; } .ds-seg-btn[aria-pressed=true] { background:#0f2418; color:#c6f135; box-shadow:0 4px 10px -4px rgba(15,36,24,0.6); } .ds-seg-btn:focus-visible { outline: 2px solid var(--ink, #0f2418); outline-offset: 3px; }"
+    },
+    {
+      "name": "Product Card",
+      "kind": "card",
+      "refersTo": "product-card",
+      "description": "White split card with soft daylight shadow; hero and How it works only.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card-head\"><div><p class=\"ds-card-title\">Suya Friday</p><p class=\"ds-meta\">Fri 14 Nov &middot; split equally</p></div><p class=\"ds-amt\">&#8358;6,000</p></div><div class=\"ds-row\"><span class=\"ds-row-name\">Tobi<br><span class=\"ds-meta\">Paid by transfer</span></span><span class=\"ds-row-amt\">&#8358;2,000</span><span class=\"ds-paid\">PAID</span></div></article>",
+      "css": ".ds-card { max-width:400px; padding:20px; border-radius:24px; background:#fff; color:#0f2418; box-shadow:0 40px 80px -36px rgba(15,36,24,0.55), 0 2px 8px -2px rgba(15,36,24,0.08), 0 0 0 1px rgba(15,36,24,0.05); font-family:Geist, 'Helvetica Neue', Arial, sans-serif; } .ds-card-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; } .ds-card-title { margin:0; font:700 22px/1.2 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif; letter-spacing:-0.02em; } .ds-meta { margin:0; font-size:12px; color:#66756b; } .ds-amt { margin:0; font:800 26px/1 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif; letter-spacing:-0.03em; font-variant-numeric:tabular-nums; } .ds-row { display:flex; align-items:center; gap:12px; margin-top:20px; padding:12px 14px; border-radius:16px; background:#f4f7f3; } .ds-row-name { flex:1; font-size:14px; font-weight:600; line-height:1.25; } .ds-row-amt { font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; } .ds-paid { display:grid; place-items:center; height:28px; width:62px; border-radius:9999px; background:#c6f135; font-size:11px; font-weight:700; letter-spacing:0.06em; }"
+    },
+    {
+      "name": "Section Headline with Lime Highlight",
+      "kind": "custom",
+      "refersTo": "headline",
+      "description": "Section h2 with one tilted lime block behind the closing phrase.",
+      "html": "<h2 class=\"ds-h2\">Log it. Send it. <span class=\"ds-hl\"><span class=\"ds-hl-block\" aria-hidden=\"true\"></span>Settled.</span></h2>",
+      "css": ".ds-h2 { isolation:isolate; margin:0; color:#0f2418; font:800 clamp(2.4rem,5.4vw,4.5rem)/0.98 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif; letter-spacing:-0.04em; text-wrap:balance; } .ds-hl { position:relative; display:inline-block; white-space:nowrap; } .ds-hl-block { position:absolute; left:-0.08em; right:-0.08em; top:0.14em; bottom:0.02em; z-index:-1; transform:rotate(-1.5deg); border-radius:0.16em; background:#c6f135; }"
+    },
+    {
+      "name": "Hero Nav",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Translucent pill nav inside the sky panel (md and up).",
+      "html": "<div class=\"ds-sky-nav\"><ul class=\"ds-nav\"><li><a href=\"#\">How it works</a></li><li><a href=\"#\">Groups</a></li><li><a href=\"#\">FAQ</a></li></ul></div>",
+      "css": ".ds-sky-nav { padding:20px; border-radius:22px; background:#2f86ee; } .ds-nav { display:inline-flex; gap:4px; margin:0; padding:4px; list-style:none; border-radius:9999px; background:rgba(255,255,255,0.25); box-shadow:inset 0 0 0 1px rgba(255,255,255,0.4); } .ds-nav a { display:block; padding:8px 16px; border-radius:9999px; color:#0f2418; font:500 14px/1.2 Geist, 'Helvetica Neue', Arial, sans-serif; text-decoration:none; transition:background-color 200ms; } .ds-nav a:hover { background:rgba(255,255,255,0.7); } .ds-nav a:focus-visible { outline: 2px solid var(--ink, #0f2418); outline-offset: 3px; }"
+    },
+    {
+      "name": "Step Header",
+      "kind": "custom",
+      "refersTo": "step-number",
+      "description": "How it works step: ink disc with paper numeral inline with the h3.",
+      "html": "<h3 class=\"ds-step\"><span class=\"ds-step-n\" aria-label=\"Step 1:\">1</span><span>Add it while you still remember</span></h3>",
+      "css": ".ds-step { display:flex; align-items:flex-start; gap:16px; margin:0; color:#0f2418; font:700 clamp(1.75rem,3vw,2.5rem)/1.05 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif; letter-spacing:-0.03em; } .ds-step > span:last-child { max-width:18ch; text-wrap:balance; } .ds-step-n { flex-shrink:0; display:grid; place-items:center; width:44px; height:44px; margin-top:0.08em; border-radius:9999px; background:#0f2418; color:#fff; font-size:18px; font-weight:800; line-height:1; letter-spacing:normal; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Sky & Lime",
+    "overview": "The category standard played straight, at a fintech finish. A clear daytime sky (deep blue fading to haze over a rendered cloud bank) sits as an inset rounded panel on white paper; forest ink carries every word; a single acid lime means one thing only, settled or go. Nothing is ironic or illustrated: the product is shown through a few real product moments rendered as white cards, and everything else is explained in plain, direct copy carried by a strong display type hierarchy.\n\nDensity is generous. Sections breathe on 96 to 128px of vertical space, headlines are big and tightly tracked, and body copy is short and measured to 44 to 62 characters. Demo product UI appears only where it explains the product (the hero stage and How it works); every other section is text only. The page stays plain enough for anyone to understand at a glance.\n\nConfirmed rejections: no people photography, no illustrations, no stock imagery, no receipts, no eyebrow labels above headings.",
+    "keyCharacteristics": [
+      "Inset rounded panels (sky, forest ink) floating on a white page with an 8px/12px inset.",
+      "Forest ink for all type and primary buttons; lime as a settled/go fill, never as text on a light ground.",
+      "One tilted lime highlight block per section headline, at most.",
+      "White product cards with soft, long, low-opacity offset shadows and a 5% ink hairline ring.",
+      "Bricolage Grotesque extrabold display at -0.04em, Geist body, tabular figures for every amount.",
+      "Motion is rare and earned: the PAID pill lands once, reminder text cross-fades on tone change."
+    ],
+    "rules": [
+      {
+        "name": "The Lime Means Settled Rule",
+        "body": "Lime is a fill that means settled or go. It appears as text or icon colour only on Forest Ink (button labels, active segments, checks on the dark band); it is never text on white or sky (1.3:1). The wordmark's full stop is the one exception and carries a 1.5px ink stroke.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Highlight Rule",
+        "body": "A section headline may carry one lime highlight block behind its closing phrase, and no more. Sections without a payoff phrase (FAQ) carry none.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Everywhere Rule",
+        "body": "Type is Forest Ink or its two tints. There is no blue text, no grey-blue, no coloured links.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Naira Rule",
+        "body": "Every amount uses tabular figures and the ₦ sign. Amounts are never set in mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono Is For IDs Rule",
+        "body": "Geist Mono appears only on reference-style links and IDs, never on prices, labels or headings.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Eyebrow Rule",
+        "body": "Nothing sits above a heading: no kickers, no small-caps labels, no numbered overlines. Status chips (Groups \"Later\") sit below their title.",
+        "section": "typography"
+      },
+      {
+        "name": "The Soft Daylight Rule",
+        "body": "Shadows are ink-tinted, long and diffuse with negative spread. No hard offset shadows, no grey shadows, no glows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep every word Forest Ink or its tints (Ink Soft, Ink Mute).",
+      "**Do** use lime only as a fill meaning settled or go, or as text on Forest Ink.",
+      "**Do** give a section headline at most one tilted lime highlight block (-1.5deg) behind its closing phrase.",
+      "**Do** set section headings at clamp(2.4rem, 5.4vw, 4.5rem), extrabold, -0.04em, 0.98 line height.",
+      "**Do** set every amount with tabular figures and the ₦ sign.",
+      "**Do** build panels as inset rounded fields (22px / 30px sm+) with the 8px / 12px page inset.",
+      "**Do** lift product cards with the soft daylight shadows and a 5% ink ring.",
+      "**Do** honour prefers-reduced-motion: the PAID landing and the tone cross-fade switch off.",
+      "**Do** write in plain English; Pidgin appears only as the Pidgin reminder sample.",
+      "**Do** label demo data as an example."
+    ],
+    "donts": [
+      "**Don't** use people photography, stock imagery or illustrations.",
+      "**Don't** put demo product cards anywhere but the hero and How it works; every other section is text only.",
+      "**Don't** show receipts, receipt reference IDs or PAID stamps on receipts. A lime PAID status pill on a split is fine.",
+      "**Don't** put eyebrow labels, kickers or overlines above headings.",
+      "**Don't** set lime text on white or sky.",
+      "**Don't** use Geist Mono for amounts, labels or headings.",
+      "**Don't** use hard offset shadows, grey shadows or glows."
+    ]
+  }
+}

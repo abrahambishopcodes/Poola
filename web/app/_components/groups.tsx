@@ -59,15 +59,15 @@ export function Groups() {
             </p>
           </div>
 
-          <ul className="mt-14 grid gap-12 border-t border-white/15 pt-10 sm:mt-20 md:grid-cols-3 md:gap-10 lg:gap-14">
+          <ul className="mt-14 grid gap-12 border-t border-white/15 pt-10 sm:mt-20 lg:grid-cols-3 lg:gap-14">
             {FEATURES.map((f) => (
               <li key={f.title} className="min-w-0">
-                <span className="inline-flex h-7 items-center rounded-full bg-white/[0.08] px-3 text-[12px] font-semibold text-[#d9e4dc] ring-1 ring-white/10">
-                  {f.label}
-                </span>
-                <h3 className="mt-5 font-display text-[clamp(1.5rem,2.2vw,1.9rem)] leading-[1.1] font-bold tracking-[-0.025em]">
+                <h3 className="font-display text-[clamp(1.5rem,2.2vw,1.9rem)] leading-[1.1] font-bold tracking-[-0.025em]">
                   {f.title}
                 </h3>
+                <span className="mt-3 inline-flex h-7 items-center rounded-full bg-white/[0.08] px-3 text-[12px] font-semibold text-[#d9e4dc] ring-1 ring-white/10">
+                  {f.label}
+                </span>
                 <p className="mt-3 text-[16px] leading-relaxed text-[#c9d6cd]">{f.body}</p>
                 <ul className="mt-5 space-y-2 text-[14.5px] font-medium">
                   {f.points.map((p) => (

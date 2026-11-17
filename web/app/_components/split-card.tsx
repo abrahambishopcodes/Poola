@@ -14,9 +14,9 @@ export function SplitCard() {
     >
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="font-display text-[22px] leading-tight font-bold tracking-[-0.02em]">
+          <p className="font-display text-[22px] leading-tight font-bold tracking-[-0.02em]">
             Suya Friday
-          </h3>
+          </p>
           <p className="text-[12px] text-ink-mute">Fri 14 Nov · split equally</p>
         </div>
         <p className="text-right">
@@ -38,7 +38,7 @@ export function SplitCard() {
             </span>
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block text-[14px] font-semibold">{p.name}</span>
-              <span className="block truncate text-[12px] text-ink-mute">{p.note}</span>
+              <span className="block truncate text-[12px] text-ink-soft">{p.note}</span>
             </span>
             <span className="text-[15px] font-semibold tabular">₦2,000</span>
             {p.status === "paid" ? (

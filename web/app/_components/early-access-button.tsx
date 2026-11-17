@@ -30,7 +30,11 @@ export function EarlyAccessButton({
       {done ? (
         <>
           <Check size={size === "lg" ? 18 : 16} />
-          You&rsquo;re early. We&rsquo;ll tell you at launch.
+          {size === "lg" ? (
+            <>You&rsquo;re early. We&rsquo;ll tell you at launch.</>
+          ) : (
+            <>Thanks, launching soon</>
+          )}
         </>
       ) : (
         <>

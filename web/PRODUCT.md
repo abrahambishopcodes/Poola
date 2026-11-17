@@ -50,6 +50,8 @@ Hard constraints for any public claim:
 - Respect people: reminder frequency caps, no messages at night, no public shaming, easy dispute and opt-out.
 - Logging is free and unlimited forever.
 
+Payment charges (PRD 9.1, MVP): the payment gateway fee is passed through to the payer (e.g. ₦30 on ₦2,000), optionally plus a small Poola convenience fee, shown before they pay.
+
 Pricing (indicative, to be validated by fake-door tests): Pro ₦800–₦1,000/month or ₦7,500–₦9,000/year, students ₦500/month; organiser fee 1–1.5% capped ₦1,000–₦2,000 per pot; community dashboards ₦5,000–₦20,000 per term.
 
 No app is live in stores yet.

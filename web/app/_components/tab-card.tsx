@@ -15,9 +15,9 @@ export function TabCard() {
     >
       <header className="flex items-center justify-between">
         <div>
-          <h3 className="font-display text-[17px] leading-tight font-bold tracking-[-0.01em]">
+          <p className="font-display text-[17px] leading-tight font-bold tracking-[-0.01em]">
             Flat 3B
-          </h3>
+          </p>
           <p className="text-[11.5px] text-ink-mute">Ongoing tab · November</p>
         </div>
         <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">

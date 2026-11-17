@@ -101,11 +101,11 @@ function SendItVisual() {
       </div>
 
       <div className={`${card} flex items-center gap-3 p-3.5`}>
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-lime text-ink">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-paper-2 text-ink">
           <LinkIcon size={17} />
         </span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-[13.5px] font-semibold">
+          <span className="block truncate font-mono text-[13px] font-medium">
             {BRAND.domain}/s/2K9F4
           </span>
           <span className="block text-[12px] text-ink-mute">Sent to Tobi on WhatsApp</span>
@@ -134,7 +134,7 @@ function SettledVisual() {
             <span className="block text-[12px] text-ink-mute">Paid by transfer · Fri</span>
           </span>
           <span className="text-[14px] font-semibold tabular">₦2,000</span>
-          <span className="grid h-7 w-[62px] place-items-center rounded-full bg-lime text-[11px] font-bold tracking-[0.06em]">
+          <span className="grid h-7 w-[62px] place-items-center rounded-full bg-lime text-[11px] font-bold tracking-[0.06em] text-ink">
             PAID
           </span>
         </li>
@@ -155,7 +155,7 @@ function SettledVisual() {
         <p className="mt-0.5 text-[13.5px]">
           Tuesday, 10:00 am · <span className="font-semibold">Friendly</span>
         </p>
-        <p className="mt-1 text-[11.5px] text-ink-mute">Never at night. Kene can snooze it once.</p>
+        <p className="mt-1 text-[11.5px] text-ink-mute">Never at night. Kene can snooze it.</p>
       </div>
     </div>
   );
@@ -165,7 +165,6 @@ function SettledVisual() {
 
 type Step = {
   n: number;
-  name: string;
   title: string;
   body: string;
   detail: string;
@@ -175,7 +174,6 @@ type Step = {
 const STEPS: Step[] = [
   {
     n: 1,
-    name: "Log it",
     title: "Add it while you still remember",
     body: "Type the amount, pick who's in, done. Split it equally, by exact amounts, by percentage or by shares, or mark it as paid fully for them. Add a note or a photo if you want.",
     detail: "One-off splits for tonight's suya. Running tabs for flatmates, couples and trips.",
@@ -183,7 +181,6 @@ const STEPS: Step[] = [
   },
   {
     n: 2,
-    name: "Send it",
     title: "Settle up and send the link",
     body: `When it's time to settle, ${BRAND.name} adds everything up and cuts it to the fewest transfers. Each person gets a link on WhatsApp or SMS to see what they owe, check every item and pay. No download, no account.`,
     detail: "Something look wrong? They can flag it, and you'll see why before anyone pays.",
@@ -191,7 +188,6 @@ const STEPS: Step[] = [
   },
   {
     n: 3,
-    name: "Settled",
     title: `${BRAND.name} does the asking`,
     body: "They pay by card or bank transfer from any Nigerian bank. Paid you in cash? Mark it paid yourself. Anyone who forgets gets a reminder in the tone you picked: Friendly, Neutral, Firm or Pidgin.",
     detail: `Paid in part? ${BRAND.name} keeps track of what's left.`,
@@ -240,16 +236,14 @@ export function HowItWorks() {
             className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16"
           >
             <div className={`min-w-0 ${i % 2 === 1 ? "lg:order-2" : ""}`}>
-              <p className="flex items-center gap-3">
-                <span className="grid size-10 place-items-center rounded-full bg-ink font-display text-[17px] font-extrabold text-lime">
+              <h3 className="flex items-start gap-4 font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.05] font-bold tracking-[-0.03em]">
+                <span
+                  aria-label={`Step ${s.n}:`}
+                  className="mt-[0.08em] grid size-10 shrink-0 place-items-center rounded-full bg-ink text-[17px] leading-none font-extrabold tracking-normal text-paper sm:size-11 sm:text-[18px]"
+                >
                   {s.n}
                 </span>
-                <span className="font-display text-[20px] font-bold tracking-[-0.01em]">
-                  {s.name}
-                </span>
-              </p>
-              <h3 className="mt-5 max-w-[18ch] font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.05] font-bold tracking-[-0.03em] text-balance">
-                {s.title}
+                <span className="max-w-[18ch] text-balance">{s.title}</span>
               </h3>
               <p className="mt-4 max-w-[50ch] text-[16.5px] leading-relaxed text-ink-soft">
                 {s.body}
@@ -266,7 +260,7 @@ export function HowItWorks() {
         ))}
       </ol>
 
-      <ul className="mt-20 grid gap-px overflow-hidden rounded-[24px] bg-line ring-1 ring-line sm:mt-28 md:grid-cols-3">
+      <ul className="mt-20 grid gap-px overflow-hidden rounded-[24px] bg-line ring-1 ring-line sm:mt-28 lg:grid-cols-3">
         {FACTS.map((f) => (
           <li key={f.title} className="bg-paper px-6 py-6">
             <p className="font-display text-[19px] leading-tight font-bold tracking-[-0.01em]">

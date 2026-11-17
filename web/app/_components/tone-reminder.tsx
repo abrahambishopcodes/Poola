@@ -20,7 +20,7 @@ export function ToneReminder() {
   return (
     <div className="w-full rounded-[22px] bg-paper p-4 shadow-[0_30px_60px_-30px_rgba(15,36,24,0.45),0_2px_6px_-2px_rgba(15,36,24,0.08)] ring-1 ring-ink/5">
       <div className="flex items-center gap-2.5">
-        <span className="grid size-8 place-items-center rounded-full bg-lime font-display text-[15px] font-extrabold text-ink">
+        <span className="grid size-8 place-items-center rounded-full bg-ink font-display text-[15px] font-extrabold text-paper">
           {BRAND.wordmark[0]}
         </span>
         <div className="min-w-0 leading-tight">
@@ -30,10 +30,10 @@ export function ToneReminder() {
         <span className="ml-auto text-[11px] text-ink-mute tabular">6:02 pm</span>
       </div>
 
-      <div className="mt-3 min-h-[100px] rounded-2xl rounded-tl-md bg-paper-2 px-3.5 py-3 text-[13.5px] leading-[1.5]">
+      <div aria-live="polite" className="mt-3 min-h-[100px] rounded-2xl rounded-tl-md bg-paper-2 px-3.5 py-3 text-[13.5px] leading-[1.5]">
         <p key={tone} className="tone-in">
           {TONES[tone]}{" "}
-          <span className="font-medium underline decoration-ink/30 underline-offset-2">
+          <span className="font-mono text-[12.5px] font-medium underline decoration-ink/30 underline-offset-2">
             {BRAND.domain}/s/2K9F4
           </span>
         </p>
@@ -44,7 +44,7 @@ export function ToneReminder() {
           Pick the tone. {BRAND.name} does the asking.
         </p>
         <div
-          role="radiogroup"
+          role="group"
           aria-labelledby="tone-label"
           className="grid grid-cols-4 gap-1 rounded-full bg-paper-2 p-1"
         >
@@ -54,8 +54,7 @@ export function ToneReminder() {
               <button
                 key={t}
                 type="button"
-                role="radio"
-                aria-checked={active}
+                aria-pressed={active}
                 onClick={() => setTone(t)}
                 className={`h-8 rounded-full text-[12px] font-semibold transition-[background-color,color,box-shadow] duration-300 ease-out-expo ${
                   active

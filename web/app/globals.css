@@ -9,7 +9,6 @@
   --ink-soft: #3b4d42;
   --ink-mute: #66756b;
   --lime: #c6f135;
-  --lime-deep: #a9d317;
   --paper: #ffffff;
   --paper-2: #f4f7f3;
   --line: #e2e8e1;
@@ -25,7 +24,6 @@
   --color-ink-soft: var(--ink-soft);
   --color-ink-mute: var(--ink-mute);
   --color-lime: var(--lime);
-  --color-lime-deep: var(--lime-deep);
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
   --color-line: var(--line);
@@ -57,7 +55,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
-  border-radius: 6px;
 }
 
 html {
