@@ -76,7 +76,7 @@ export default function DesignSystem() {
         <Text variant="title">Title</Text>
         <Amount kobo={1_250_050} size="lg" />
         <Text variant="titleSm">Title small: list names</Text>
-        <Text variant="body">Body. Poola reminds them, nicely, so you never have to be the bad guy.</Text>
+        <Text variant="body">Body. Split any bill in seconds and always know who owes you.</Text>
         <Text variant="bodySm" color="textSoft">
           Body small in ink soft, for supporting copy.
         </Text>
@@ -185,7 +185,7 @@ export default function DesignSystem() {
             Nobody owes you yet.
           </Text>
           <Text variant="bodySm" color="textOnSky">
-            Add an entry and Poola does the reminding.
+            Add a bill and split it in seconds.
           </Text>
           <View style={styles.skyAction}>
             <Button label="Add an entry" arrow />

@@ -16,7 +16,7 @@ The creditor: the person owed money, who installs the app. Debtors never need it
 
 ## Product Purpose
 
-Let the creditor log shared money faster than they could remember it (≤5s median entry), see at a glance who owes what, and let Poola do the reminding and settle-up.
+Make splitting shared bills very easy, one-off or as a group, faster than remembering it (≤5s median entry), and always show at a glance who owes you. Reminders and settle-up support that core job; they are not the lead.
 
 ## Operating Context
 

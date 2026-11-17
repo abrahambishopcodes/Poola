@@ -1,11 +1,14 @@
 import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
+import { useSchemePreference } from './color-scheme';
 import { themes, type Theme } from './theme';
 
-/** The current theme. Light by default; see color-scheme.ts for the override. */
+/** The current theme. Light by default; see color-scheme.ts for the preference. */
 export function useTheme(): Theme {
-  const scheme = useColorScheme();
-  return themes[scheme === 'dark' ? 'dark' : 'light'];
+  const preference = useSchemePreference();
+  const system = useColorScheme();
+  const scheme = preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
+  return themes[scheme];
 }
 
 type Styles = { readonly [key: string]: ViewStyle | TextStyle | ImageStyle };

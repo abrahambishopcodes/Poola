@@ -13,7 +13,9 @@ Young Nigerians — university students and young professionals (Lagos, Abuja, S
 
 ## Product Purpose
 
-Poola keeps an accurate record of shared money between friends, groups and communities, and does the chasing for you. Only the person owed needs the app; everyone else gets a link to view, add, and pay. Vision line from the PRD: "Never chase money again. Poola reminds them, nicely."
+Poola is a bill-splitting app. Its main job is managing shared bills: it makes splitting a bill very, very easy (one-off bills, ongoing tabs, and whole-group bills) and keeps an accurate record of who owes you, so nothing is forgotten and you don't have to chase anyone. Only the person owed needs the app; everyone else gets a link to view, add, and pay.
+
+Positioning hierarchy (confirmed 2026-11-17): easy bill splitting and group splitting lead, tracking who owes you comes next, and reminders are a supporting feature that enhances the experience, never the headline. The PRD vision line "Never chase money again. Poola reminds them, nicely." is no longer the lead message.
 
 Success means logging is faster than remembering (≤5s median entry), creditors get paid within days of settle-up, and both sides trust the numbers.
 
@@ -21,12 +23,13 @@ Success means logging is faster than remembering (≤5s median entry), creditors
 
 Poola sits between apps that move money (OPay, PalmPay, Kuda, Moniepoint) and apps that track obligations (Splitwise, ajo ledgers), with an open network: the other side needs only WhatsApp/SMS and any bank app.
 
-Differentiators:
-- The debtor never needs to install the app.
-- Reminders are sent by Poola in the creditor's chosen tone (Friendly, Neutral, Firm, Pidgin), so the creditor is never "the bad guy".
-- Itemised, shareable split receipts with a live PAID stamp (receipt direction still undecided; see Capabilities and Constraints).
-- Running tabs with automatic netting (fewest transfers to settle everyone).
+Differentiators, in order of importance:
+- Splitting is effortless: any bill, any split type (equal, exact, percentage, shares), with one person or a whole group.
+- You always know who owes you: running tabs with automatic netting (fewest transfers to settle everyone) and a clear record per person and per group.
+- The other side never needs to install the app.
 - Bank-agnostic settlement: card, bank transfer, or "paid outside the app".
+- Supporting: Poola can send reminders in the creditor's chosen tone (Friendly, Neutral, Firm, Pidgin), so nobody has to chase anyone.
+- Itemised, shareable split receipts with a live PAID stamp (receipt direction still undecided; see Capabilities and Constraints).
 - Later, on the same engine: group pots and collections with organiser dashboards, ajo/esusu circles, subscription groups.
 
 ## Operating Context
@@ -57,7 +60,7 @@ No app is live in stores yet.
 ## Brand Commitments
 
 - Name "Poola" is a placeholder; final name pending naming test and trademark checks. Keep the name easy to swap.
-- Voice: "Poola reminds them, nicely." Warm, respectful, never shaming. Nigerian by default (naira, bank transfer first-class, WhatsApp-first).
+- Voice: warm, plain and quick, never shaming. Lead with splitting and knowing who owes you; mention reminders only as a supporting benefit. Nigerian by default (naira, bank transfer first-class, WhatsApp-first).
 - Copy is English; Pidgin appears only as the Pidgin reminder tone (and where a surface demonstrates it).
 - Visual brand "Sky & Lime" is defined in `web/DESIGN.md`; `mobile/DESIGN.md` adapts it for the app.
 
@@ -69,8 +72,9 @@ No app is live in stores yet.
 
 ## Product Principles
 
-1. The app is the one who asks — the creditor never has to be the bad guy.
-2. The debtor needs nothing but a link.
-3. Everything is provable: itemised records, edit history, reference IDs, verified account names.
-4. Never hold money until a licensed partner does.
-5. Quiet by default and respectful of people.
+1. Splitting a bill is easier than doing the maths yourself.
+2. You always know who owes you, and how much.
+3. The other side needs nothing but a link.
+4. Everything is provable: itemised records, edit history, reference IDs, verified account names.
+5. When someone needs a nudge, the app asks, so you never have to be the bad guy. Quiet by default and respectful of people.
+6. Never hold money until a licensed partner does.
