@@ -2,7 +2,7 @@ import { Check } from "./icons";
 
 const PEOPLE = [
   { name: "Dami", note: "You paid", status: "you" },
-  { name: "Tobi", note: "Paid by transfer, 2:02 pm", status: "paid" },
+  { name: "Tobi", note: "Paid by transfer", status: "paid" },
   { name: "Kene", note: "Reminder sent · Friendly", status: "owes" },
 ] as const;
 
@@ -58,7 +58,7 @@ export function SplitCard() {
         ))}
       </ul>
 
-      <div className="mt-4 flex items-center justify-between text-[12.5px]">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12.5px]">
         <span className="flex items-center gap-1.5 font-medium text-ink-soft">
           <Check size={14} />
           ₦2,000 of ₦4,000 back

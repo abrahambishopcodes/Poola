@@ -3,16 +3,12 @@ import NextLink from "next/link";
 import { BRAND } from "./brand";
 import { EarlyAccessButton } from "./early-access-button";
 import { Check, Play } from "./icons";
+import { MobileMenu } from "./mobile-menu";
+import { NAV } from "./nav";
 import { SplitCard } from "./split-card";
 import { TabCard } from "./tab-card";
 import { ToneReminder } from "./tone-reminder";
 
-const NAV = [
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Groups", href: "#groups" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "FAQ", href: "#faq" },
-];
 
 export function Hero() {
   return (
@@ -54,7 +50,10 @@ export function Hero() {
               ))}
             </ul>
           </nav>
-          <EarlyAccessButton size="sm" />
+          <div className="flex items-center gap-2">
+            <EarlyAccessButton size="sm" />
+            <MobileMenu />
+          </div>
         </header>
 
         {/* Copy */}
@@ -106,14 +105,14 @@ export function Hero() {
           <p className="mb-3 text-center text-[11px] font-medium text-ink/60 lg:hidden">
             Example tab, split and reminder
           </p>
-          <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.25fr_1fr] lg:gap-7">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.25fr_1fr] lg:gap-7">
             <div className="hidden lg:block lg:translate-y-14 lg:-rotate-[3deg]">
               <TabCard />
             </div>
-            <div className="mx-auto w-full max-w-[440px]">
+            <div className="mx-auto w-full min-w-0 max-w-[440px]">
               <SplitCard />
             </div>
-            <div className="mx-auto w-full max-w-[400px] lg:translate-y-10 lg:rotate-[2.5deg]">
+            <div className="mx-auto w-full min-w-0 max-w-[400px] lg:translate-y-10 lg:rotate-[2.5deg]">
               <ToneReminder />
             </div>
           </div>
