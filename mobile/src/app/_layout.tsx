@@ -1,5 +1,55 @@
-import { Stack } from "expo-router";
+import { useFonts } from 'expo-font';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+
+import { applySchemePreference, DEFAULT_SCHEME_PREFERENCE, fontAssets, useTheme } from '@/theme';
+
+SplashScreen.preventAutoHideAsync();
+// Light by default, whatever the phone is set to. Applied before first render.
+applySchemePreference(DEFAULT_SCHEME_PREFERENCE);
 
 export default function RootLayout() {
-  return <Stack />;
+  const theme = useTheme();
+  const [loaded, error] = useFonts(fontAssets);
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hide();
+  }, [loaded, error]);
+
+  // Render nothing until fonts land so type never flashes in the system face.
+  // On error, continue with system fonts rather than block the app.
+  if (!loaded && !error) return null;
+
+  const base = theme.scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: theme.colors.text,
+      background: theme.colors.background,
+      card: theme.colors.background,
+      text: theme.colors.text,
+      border: theme.colors.line,
+      notification: theme.colors.due,
+    },
+  };
+
+  return (
+    <ThemeProvider value={navigationTheme}>
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: theme.colors.background },
+          headerTintColor: theme.colors.text,
+          headerTitleStyle: { fontFamily: theme.type.title.fontFamily, fontSize: theme.type.title.fontSize },
+          headerLargeTitleStyle: { fontFamily: theme.fontFamily.display },
+          headerBackButtonDisplayMode: 'minimal',
+          contentStyle: { backgroundColor: theme.colors.background },
+        }}
+      />
+    </ThemeProvider>
+  );
 }

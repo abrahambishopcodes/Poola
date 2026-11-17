@@ -1,0 +1,781 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-17T17:27:35+00:00",
+  "title": "Design System: Poola (mobile)",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Forest Ink",
+        "canonical": "#0f2418",
+        "tonalRamp": [
+          "#080c0a",
+          "#1f2722",
+          "#38463d",
+          "#54675b",
+          "#71897a",
+          "#97ab9e",
+          "#becec4",
+          "#e7f2ea"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#3b4d42",
+        "tonalRamp": [
+          "#090c0a",
+          "#202723",
+          "#3a453e",
+          "#56665c",
+          "#75887c",
+          "#9aaa9f",
+          "#c0cdc5",
+          "#e8f1eb"
+        ]
+      },
+      "ink-mute": {
+        "role": "neutral",
+        "displayName": "Ink Mute (mobile, darkened from web #66756b)",
+        "canonical": "#5f6f64",
+        "tonalRamp": [
+          "#090c0a",
+          "#212723",
+          "#3b453e",
+          "#58655c",
+          "#77877c",
+          "#9ba9a0",
+          "#c2ccc5",
+          "#e9f1eb"
+        ]
+      },
+      "lime": {
+        "role": "secondary",
+        "displayName": "Acid Lime",
+        "canonical": "#c6f135",
+        "tonalRamp": [
+          "#080e00",
+          "#1e2b00",
+          "#374b00",
+          "#526e00",
+          "#6f9200",
+          "#94b42d",
+          "#bbd67a",
+          "#e4f8ba"
+        ]
+      },
+      "due": {
+        "role": "tertiary",
+        "displayName": "Due Rust",
+        "canonical": "#c2410c",
+        "tonalRamp": [
+          "#1a0401",
+          "#421405",
+          "#70270d",
+          "#a13c18",
+          "#d45427",
+          "#ee8462",
+          "#ffb197",
+          "#ffdfcc"
+        ]
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Error Red",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#1a0302",
+          "#44110b",
+          "#73221a",
+          "#a53529",
+          "#d94b3c",
+          "#f27e6e",
+          "#ffae9f",
+          "#ffdcd1"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Paper Tint",
+        "canonical": "#f4f7f3",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242524",
+          "#414240",
+          "#60625f",
+          "#818380",
+          "#a3a6a3",
+          "#c8cac7",
+          "#eeefed"
+        ]
+      },
+      "paper-3": {
+        "role": "neutral",
+        "displayName": "Paper Sunk",
+        "canonical": "#eaefe8",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242623",
+          "#40433f",
+          "#5f625e",
+          "#7f847e",
+          "#a3a6a1",
+          "#c7cac6",
+          "#edefec"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e2e8e1",
+        "tonalRamp": [
+          "#0a0b0a",
+          "#242623",
+          "#40433f",
+          "#5e635e",
+          "#7f847e",
+          "#a2a6a1",
+          "#c7cac6",
+          "#edefec"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#cfd8cd",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#232622",
+          "#3f443e",
+          "#5d635c",
+          "#7d857b",
+          "#a0a79f",
+          "#c6cbc4",
+          "#ecf0eb"
+        ]
+      },
+      "sky-top": {
+        "role": "tertiary",
+        "displayName": "Deep Sky",
+        "canonical": "#2f86ee",
+        "tonalRamp": [
+          "#010b1d",
+          "#06254a",
+          "#10417b",
+          "#1b60b1",
+          "#2b81e7",
+          "#66a7fb",
+          "#9accff",
+          "#cef2ff"
+        ]
+      },
+      "sky-mid": {
+        "role": "tertiary",
+        "displayName": "Mid Sky",
+        "canonical": "#6fb3f8",
+        "tonalRamp": [
+          "#030c17",
+          "#0e263e",
+          "#1e4469",
+          "#306498",
+          "#4486c7",
+          "#75aae0",
+          "#a5cef8",
+          "#d6f2ff"
+        ]
+      },
+      "sky-low": {
+        "role": "tertiary",
+        "displayName": "Haze",
+        "canonical": "#d6ebff",
+        "tonalRamp": [
+          "#080c0f",
+          "#1f262c",
+          "#39434d",
+          "#546371",
+          "#728597",
+          "#97a7b6",
+          "#becbd7",
+          "#e7f0f8"
+        ]
+      },
+      "night-0": {
+        "role": "neutral",
+        "displayName": "Night Ground (dark)",
+        "canonical": "#0a1610",
+        "tonalRamp": [
+          "#090c0a",
+          "#212724",
+          "#3c4440",
+          "#59645e",
+          "#78867e",
+          "#9ca9a2",
+          "#c2ccc6",
+          "#eaf0ed"
+        ]
+      },
+      "night-1": {
+        "role": "neutral",
+        "displayName": "Night Card (dark)",
+        "canonical": "#10211a",
+        "tonalRamp": [
+          "#090c0a",
+          "#202724",
+          "#3a4540",
+          "#56655e",
+          "#74887f",
+          "#99aaa2",
+          "#c0cdc7",
+          "#e8f1ed"
+        ]
+      },
+      "night-2": {
+        "role": "neutral",
+        "displayName": "Night Muted (dark)",
+        "canonical": "#172c22",
+        "tonalRamp": [
+          "#080c0a",
+          "#1f2723",
+          "#38463f",
+          "#54665d",
+          "#71897d",
+          "#97aba0",
+          "#becdc5",
+          "#e7f2ec"
+        ]
+      },
+      "night-3": {
+        "role": "neutral",
+        "displayName": "Night Raised (dark)",
+        "canonical": "#1c3429",
+        "tonalRamp": [
+          "#080c0a",
+          "#1e2823",
+          "#37463f",
+          "#52675c",
+          "#6f897c",
+          "#95aba0",
+          "#bdcec5",
+          "#e6f2ec"
+        ]
+      },
+      "night-line": {
+        "role": "neutral",
+        "displayName": "Night Hairline (dark)",
+        "canonical": "#22382c",
+        "tonalRamp": [
+          "#080c0a",
+          "#1f2722",
+          "#38463e",
+          "#53675b",
+          "#71897b",
+          "#97ab9f",
+          "#becec4",
+          "#e7f2eb"
+        ]
+      },
+      "night-line-strong": {
+        "role": "neutral",
+        "displayName": "Night Hairline Strong (dark)",
+        "canonical": "#2c4436",
+        "tonalRamp": [
+          "#080c0a",
+          "#1e2822",
+          "#37463d",
+          "#52675a",
+          "#708a7a",
+          "#96ab9e",
+          "#bdcec3",
+          "#e6f2ea"
+        ]
+      },
+      "night-text": {
+        "role": "neutral",
+        "displayName": "Night Text (dark)",
+        "canonical": "#eef3ec",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242623",
+          "#40433f",
+          "#5f625e",
+          "#7f847e",
+          "#a3a6a1",
+          "#c7cac6",
+          "#edefec"
+        ]
+      },
+      "night-soft": {
+        "role": "neutral",
+        "displayName": "Night Soft (dark)",
+        "canonical": "#b4c3b9",
+        "tonalRamp": [
+          "#090c0a",
+          "#212623",
+          "#3c443f",
+          "#59645d",
+          "#78867d",
+          "#9da8a1",
+          "#c3ccc6",
+          "#eaf0ec"
+        ]
+      },
+      "night-mute": {
+        "role": "neutral",
+        "displayName": "Night Mute (dark)",
+        "canonical": "#8b9d91",
+        "tonalRamp": [
+          "#090c0a",
+          "#212723",
+          "#3b453e",
+          "#57655c",
+          "#76877c",
+          "#9ba9a0",
+          "#c1ccc5",
+          "#e9f1eb"
+        ]
+      },
+      "due-bright": {
+        "role": "tertiary",
+        "displayName": "Due Rust, night (dark)",
+        "canonical": "#ff8a57",
+        "tonalRamp": [
+          "#180501",
+          "#3f1705",
+          "#6b2c0e",
+          "#9b4319",
+          "#cb5d28",
+          "#e68a63",
+          "#feb597",
+          "#ffe1cc"
+        ]
+      },
+      "error-bright": {
+        "role": "tertiary",
+        "displayName": "Error Red, night (dark)",
+        "canonical": "#ff7a6b",
+        "tonalRamp": [
+          "#190403",
+          "#42140f",
+          "#6f2720",
+          "#a03b32",
+          "#d25347",
+          "#ec8375",
+          "#ffb0a4",
+          "#ffded5"
+        ]
+      },
+      "night-sky-top": {
+        "role": "tertiary",
+        "displayName": "Night Sky Top (dark)",
+        "canonical": "#0f3d73",
+        "tonalRamp": [
+          "#050b16",
+          "#15263b",
+          "#294365",
+          "#3f6391",
+          "#5784bf",
+          "#82a8d9",
+          "#aeccf3",
+          "#dcf1ff"
+        ]
+      },
+      "night-sky-mid": {
+        "role": "tertiary",
+        "displayName": "Night Sky Mid (dark)",
+        "canonical": "#1b5a9c",
+        "tonalRamp": [
+          "#030c18",
+          "#10263f",
+          "#21436a",
+          "#336399",
+          "#4985ca",
+          "#78a9e2",
+          "#a7cdfa",
+          "#d7f1ff"
+        ]
+      },
+      "night-sky-low": {
+        "role": "tertiary",
+        "displayName": "Night Sky Low (dark)",
+        "canonical": "#163a5c",
+        "tonalRamp": [
+          "#060c13",
+          "#192634",
+          "#2f445a",
+          "#476482",
+          "#6186ac",
+          "#8aa8c9",
+          "#b4cce5",
+          "#e0f1ff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "amount-hero": {
+        "displayName": "Amount Hero",
+        "purpose": "The big balance on Home and an entry total. One per screen. Font-scale cap 1.3."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Onboarding and empty-state headlines. Cap 1.3."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Top-level screen titles. Cap 1.5."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings, sheet and detail-screen titles. Cap 1.6."
+      },
+      "amount-lg": {
+        "displayName": "Amount Large",
+        "purpose": "Amount inside a card or summary. Cap 1.5."
+      },
+      "title-sm": {
+        "displayName": "Title Small",
+        "purpose": "List-row names, card headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Paragraphs and input text."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Row subtitles, supporting copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Button labels."
+      },
+      "label-sm": {
+        "displayName": "Label Small",
+        "purpose": "Small buttons, segments, field labels."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Timestamps, meta, helper and error text."
+      },
+      "pill": {
+        "displayName": "Pill",
+        "purpose": "Status pills; PAID uppercase. Cap 1.6."
+      },
+      "amount": {
+        "displayName": "Amount",
+        "purpose": "Inline amounts in rows and sentences."
+      },
+      "amount-sm": {
+        "displayName": "Amount Small",
+        "purpose": "Small inline amounts."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Reference IDs and short links only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "button",
+        "value": "0px 10px 24px -12px rgba(15,36,24,0.6)",
+        "purpose": "Primary button at rest, light mode only."
+      },
+      {
+        "name": "card",
+        "value": "0px 12px 28px -18px rgba(15,36,24,0.35), 0px 1px 3px 0px rgba(15,36,24,0.06)",
+        "purpose": "Lifted card floating over a sky panel, light mode only."
+      },
+      {
+        "name": "floating",
+        "value": "0px 24px 50px -20px rgba(15,36,24,0.45)",
+        "purpose": "Reserved for sheets, menus and the FAB (not built yet), light mode."
+      },
+      {
+        "name": "floating-dark",
+        "value": "0px 24px 50px -16px rgba(0,0,0,0.6)",
+        "purpose": "Reserved floating shadow, dark mode; the only dark-mode shadow."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Press-in feedback, toggles."
+      },
+      {
+        "name": "duration-base",
+        "value": "220ms",
+        "purpose": "Press release, most state changes, cross-fades."
+      },
+      {
+        "name": "duration-slow",
+        "value": "360ms",
+        "purpose": "Sheets; the PAID landing is built from it (144ms fade, two 216ms scale phases, 80ms delay)."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default out-expo easing."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Symmetric transitions."
+      },
+      {
+        "name": "press-scale",
+        "value": "0.97",
+        "purpose": "Press scale for buttons and tappable cards; off for full-width rows and under Reduce Motion."
+      }
+    ],
+    "colorSchemes": {
+      "note": "Semantic roles from src/theme/colors.ts; light is the default regardless of the system setting; dark is offered later via applySchemePreference.",
+      "light": {
+        "background": "#ffffff",
+        "surface": "#ffffff",
+        "surfaceMuted": "#f4f7f3",
+        "surfaceSunken": "#eaefe8",
+        "surfaceRaised": "#ffffff",
+        "text": "#0f2418",
+        "textSoft": "#3b4d42",
+        "textMute": "#5f6f64",
+        "textOnPrimary": "#c6f135",
+        "textOnSettled": "#0f2418",
+        "textOnSky": "#0f2418",
+        "primary": "#0f2418",
+        "primaryPressed": "#1c3a28",
+        "settled": "#c6f135",
+        "due": "#c2410c",
+        "error": "#b42318",
+        "line": "#e2e8e1",
+        "lineStrong": "#cfd8cd",
+        "focus": "#0f2418",
+        "scrim": "rgba(15,36,24,0.45)",
+        "skyTop": "#2f86ee",
+        "skyMid": "#6fb3f8",
+        "skyLow": "#d6ebff",
+        "ripple": "rgba(15,36,24,0.08)",
+        "rippleOnPrimary": "rgba(198,241,53,0.18)"
+      },
+      "dark": {
+        "background": "#0a1610",
+        "surface": "#10211a",
+        "surfaceMuted": "#172c22",
+        "surfaceSunken": "#10211a",
+        "surfaceRaised": "#1c3429",
+        "text": "#eef3ec",
+        "textSoft": "#b4c3b9",
+        "textMute": "#8b9d91",
+        "textOnPrimary": "#0f2418",
+        "textOnSettled": "#0f2418",
+        "textOnSky": "#eef3ec",
+        "primary": "#c6f135",
+        "primaryPressed": "#b3dc22",
+        "settled": "#c6f135",
+        "due": "#ff8a57",
+        "error": "#ff7a6b",
+        "line": "#22382c",
+        "lineStrong": "#2c4436",
+        "focus": "#c6f135",
+        "scrim": "rgba(0,0,0,0.6)",
+        "skyTop": "#0f3d73",
+        "skyMid": "#1b5a9c",
+        "skyLow": "#163a5c",
+        "ripple": "rgba(238,243,236,0.10)",
+        "rippleOnPrimary": "rgba(15,36,24,0.14)"
+      }
+    },
+    "platform": {
+      "touchTarget": "48dp",
+      "gutter": "16dp",
+      "baseWidth": "360dp",
+      "fontScaling": "follows system; caps per role: amount-hero 1.3, display 1.3, headline 1.5, amount-lg 1.5, title 1.6, pill 1.6",
+      "haptics": "light impact on primary press, selection on segment change, success on PAID landing",
+      "reduceMotion": "press scale and PAID stamp skipped"
+    },
+    "parent": {
+      "path": "../web/DESIGN.md",
+      "name": "Sky & Lime"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action per screen, light scheme: ink pill, lime label, soft ink shadow, optional forward arrow.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Send reminder <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 999px; border: none; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; line-height: 20px; cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; } .ds-btn-primary { background: #0f2418; color: #c6f135; box-shadow: 0px 10px 24px -12px rgba(15,36,24,0.6); } .ds-btn-primary:hover { background: #1c3a28; }"
+    },
+    {
+      "name": "Primary Button (dark)",
+      "kind": "button",
+      "refersTo": "button-primary-dark",
+      "description": "Dark scheme primary: the go-fill turns lime with an ink label and no shadow.",
+      "html": "<div class=\"ds-night\"><button class=\"ds-btn ds-btn-primary-dark\">Send reminder <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button></div>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 999px; border: none; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; line-height: 20px; cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; } .ds-night { background: #0a1610; padding: 16px; border-radius: 22px; } .ds-btn-primary-dark { background: #c6f135; color: #0f2418; } .ds-btn-primary-dark:hover { background: #b3dc22; } .ds-btn-primary-dark:focus-visible { outline-color: #c6f135; }"
+    },
+    {
+      "name": "Secondary, Outline, Ghost and Danger Buttons",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Tonal fill for supporting actions, hairline ring for alternatives, label-only ghost, error-ring danger.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-btn ds-btn-secondary\">Split</button><button class=\"ds-btn ds-btn-outline\">Edit</button><button class=\"ds-btn ds-btn-ghost\">Later</button><button class=\"ds-btn ds-btn-danger\">Delete</button></div>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 999px; border: none; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; line-height: 20px; cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; } .ds-row { display: flex; flex-wrap: wrap; gap: 8px; } .ds-btn-secondary { background: #f4f7f3; color: #0f2418; } .ds-btn-secondary:hover { background: #eaefe8; } .ds-btn-outline { background: transparent; color: #0f2418; border: 1px solid #cfd8cd; } .ds-btn-outline:hover, .ds-btn-ghost:hover { background: rgba(15,36,24,0.08); } .ds-btn-ghost { background: transparent; color: #0f2418; padding: 0 12px; } .ds-btn-danger { background: transparent; color: #b42318; border: 1px solid #b42318; } .ds-btn-danger:hover { background: rgba(180,35,24,0.06); }"
+    },
+    {
+      "name": "Icon Button",
+      "kind": "button",
+      "refersTo": "icon-button-tonal",
+      "description": "48dp round icon control, plain or tonal, always labelled.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-iconbtn\" aria-label=\"Remind\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#0f2418\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg></button><button class=\"ds-iconbtn ds-iconbtn-tonal\" aria-label=\"Remind\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#0f2418\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/></svg></button></div>",
+      "css": ".ds-row { display: flex; gap: 8px; } .ds-iconbtn { width: 48px; height: 48px; border-radius: 999px; border: none; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-iconbtn:hover { background: rgba(15,36,24,0.08); } .ds-iconbtn-tonal { background: #f4f7f3; } .ds-iconbtn:active { transform: scale(0.97); } .ds-iconbtn:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; }"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "pill-paid",
+      "description": "PAID lime fill (lands with a stamp when something becomes paid), Owes rust text with a 30% ring, Part hairline ring, Pending dashed ring.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-pill ds-pill-paid\">PAID</span><span class=\"ds-pill ds-pill-owes\">Owes</span><span class=\"ds-pill ds-pill-part\">Part</span><span class=\"ds-pill ds-pill-pending\">Pending</span></div>",
+      "css": ".ds-row { display: flex; gap: 8px; align-items: center; } .ds-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; min-width: 60px; padding: 0 12px; border-radius: 999px; box-sizing: border-box; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 700; font-size: 12px; line-height: 16px; letter-spacing: 0.04em; } .ds-pill-paid { background: #c6f135; color: #0f2418; animation: ds-land 576ms cubic-bezier(0.16,1,0.3,1) 80ms both; } .ds-pill-owes { color: #c2410c; border: 1px solid rgba(194,65,12,0.3); } .ds-pill-part { color: #5f6f64; border: 1px solid #cfd8cd; } .ds-pill-pending { color: #5f6f64; border: 1px dashed #e2e8e1; } @keyframes ds-land { 0% { opacity: 0; transform: scale(1.5); } 25% { opacity: 1; } 50% { transform: scale(0.94); } 100% { opacity: 1; transform: scale(1); } } @media (prefers-reduced-motion: reduce) { .ds-pill-paid { animation: none; } }"
+    },
+    {
+      "name": "Grouped List Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Hairline-ringed 22dp card holding 64dp two-line rows separated by inset hairlines; avatar, name, meta, amount and status, chevron.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-lrow\" tabindex=\"0\"><span class=\"ds-avatar\">TA</span><span class=\"ds-lrow-text\"><span class=\"ds-lrow-title\">Tobi Adeyemi</span><span class=\"ds-lrow-sub\">Suya, Friday</span></span><span class=\"ds-lrow-trail\"><span class=\"ds-amt\">₦2,500</span><span class=\"ds-pill ds-pill-owes\">Owes</span></span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#5f6f64\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></div><div class=\"ds-div\"></div><div class=\"ds-lrow\" tabindex=\"0\"><span class=\"ds-avatar\">CO</span><span class=\"ds-lrow-text\"><span class=\"ds-lrow-title\">Chiamaka Obi</span><span class=\"ds-lrow-sub\">Data bundle</span></span><span class=\"ds-lrow-trail\"><span class=\"ds-amt\">₦1,500</span><span class=\"ds-pill ds-pill-paid\">PAID</span></span><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#5f6f64\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></div></div>",
+      "css": ".ds-card { background: #ffffff; border: 1px solid #e2e8e1; border-radius: 22px; overflow: hidden; max-width: 360px; } .ds-lrow { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; box-sizing: border-box; cursor: pointer; } .ds-lrow:hover { background: rgba(15,36,24,0.04); } .ds-lrow:focus-visible { outline: 2px solid #0f2418; outline-offset: -2px; } .ds-div { height: 1px; background: #e2e8e1; margin-left: 68px; } .ds-avatar { width: 40px; height: 40px; border-radius: 999px; background: #f4f7f3; color: #3b4d42; display: inline-flex; align-items: center; justify-content: center; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 500; font-size: 14px; } .ds-lrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .ds-lrow-title { font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; line-height: 22px; color: #0f2418; } .ds-lrow-sub { font-family: 'Geist', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 20px; color: #5f6f64; } .ds-lrow-trail { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; } .ds-amt { font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; color: #0f2418; font-variant-numeric: tabular-nums; } .ds-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; min-width: 60px; padding: 0 12px; border-radius: 999px; box-sizing: border-box; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; } .ds-pill-paid { background: #c6f135; color: #0f2418; } .ds-pill-owes { color: #c2410c; border: 1px solid rgba(194,65,12,0.3); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Label above, tinted 52dp field with a 2dp ring that turns ink on focus and red on error; amount fields take a naira prefix.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-amt\">Amount</label><div class=\"ds-field-box\"><span class=\"ds-field-prefix\">₦</span><input id=\"ds-amt\" class=\"ds-field-input ds-num\" placeholder=\"0\" inputmode=\"numeric\"></div><span class=\"ds-field-hint\">Everyone sees the same total.</span></div><div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-ph\">Phone number</label><div class=\"ds-field-box ds-field-error\"><input id=\"ds-ph\" class=\"ds-field-input\" value=\"0803 000 000\"></div><span class=\"ds-field-hint ds-field-hint-error\">Enter an 11-digit number, like 0803 000 0000.</span></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; max-width: 328px; margin-bottom: 16px; } .ds-field-label { font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 500; font-size: 14px; line-height: 18px; color: #3b4d42; } .ds-field-box { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 16px; border-radius: 16px; background: #f4f7f3; border: 2px solid transparent; box-sizing: border-box; } .ds-field-box:focus-within { border-color: #0f2418; } .ds-field-error, .ds-field-error:focus-within { border-color: #b42318; } .ds-field-prefix { font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; color: #5f6f64; } .ds-field-input { flex: 1; border: none; background: transparent; outline: none; font-family: 'Geist', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #0f2418; caret-color: #0f2418; } .ds-field-input::placeholder { color: #5f6f64; } .ds-num { font-weight: 600; font-variant-numeric: tabular-nums; } .ds-field-hint { font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 500; font-size: 12px; line-height: 16px; letter-spacing: 0.01em; color: #5f6f64; } .ds-field-hint-error { color: #b42318; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-active",
+      "description": "Tinted pill track with 2 to 4 options; the active segment is the primary pill (ink with lime label in light).",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Reminder tone\"><button class=\"ds-seg-opt ds-seg-on\" role=\"radio\" aria-checked=\"true\">Friendly</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">Neutral</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">Firm</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">Pidgin</button></div>",
+      "css": ".ds-seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #f4f7f3; max-width: 360px; } .ds-seg-opt { flex: 1; min-height: 40px; padding: 0 8px; border: none; border-radius: 999px; background: transparent; color: #3b4d42; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 500; font-size: 14px; line-height: 18px; cursor: pointer; } .ds-seg-opt:hover { background: rgba(15,36,24,0.08); } .ds-seg-on, .ds-seg-on:hover { background: #0f2418; color: #c6f135; } .ds-seg-opt:focus-visible { outline: 2px solid #0f2418; outline-offset: 2px; }"
+    },
+    {
+      "name": "Sky Panel",
+      "kind": "custom",
+      "refersTo": "sky-panel",
+      "description": "The brand moment: inset 28dp daytime-sky gradient panel for onboarding and empty states only; small text sits in its lower, lighter half.",
+      "html": "<div class=\"ds-sky\"><h2 class=\"ds-sky-h\">Nobody owes you yet.</h2><p class=\"ds-sky-p\">Add an entry and Poola does the reminding.</p><button class=\"ds-sky-btn\">Add an entry <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button></div>",
+      "css": ".ds-sky { max-width: 360px; box-sizing: border-box; padding: 24px; border-radius: 28px; overflow: hidden; background: #6fb3f8; background-image: linear-gradient(180deg, #2f86ee 0%, #6fb3f8 55%, #d6ebff 100%); display: flex; flex-direction: column; gap: 12px; padding-top: 96px; } .ds-sky-h { margin: 0; font-family: 'Bricolage Grotesque', Helvetica, Arial, sans-serif; font-weight: 800; font-size: 34px; line-height: 38px; letter-spacing: -0.04em; color: #0f2418; } .ds-sky-p { margin: 0; font-family: 'Geist', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #0f2418; } .ds-sky-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border: none; border-radius: 999px; background: #0f2418; color: #c6f135; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; box-shadow: 0px 10px 24px -12px rgba(15,36,24,0.6); cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-sky-btn:active { transform: scale(0.97); } .ds-sky-btn:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Sky & Lime, Daily",
+    "overview": "The landing page's Sky & Lime, put to work. This is the creditor's everyday tool, used one-handed on a bus, at the suya spot, in bright sun and in a dark hostel room, so the brand steps back from layout and controls and lives in three places only: the type (Bricolage Grotesque shouting screen titles and headline amounts), the palette (forest ink, one acid lime that means settled, rust for Owes), and one signature move (the PAID pill landing). Everything else is calm, dense and conventional enough to be operated without thought.\n\nScreens are paper (or night forest) grounds with 16dp gutters, grouped lists in hairline-ringed cards, 64dp two-line rows, and pills for every control. Depth is tonal: surfaces step in colour, rings are hairlines, and the only shadow is a soft ink-tinted one on the primary button and on things that float, in light mode only. The sky survives as a single inset gradient panel reserved for onboarding and empty states. One Poola look runs on both Android and iOS, respecting each platform's conventions (Android ripple, system back, safe areas, 48dp targets, system font scaling).\n\nThe mobile system adapts the parent `web/DESIGN.md` rather than copying it. Carried over: the palette and its rules, the font trio and their jobs, tabular naira, pills, round containers stepping down as they nest, ink-tinted soft shadows, the PAID landing. Changed: a dark scheme exists; Ink Mute is darkened (web #66756b to #5f6f64) to hold 4.5:1 on every light surface; a separate error red exists; no tilted lime highlight block on app screens; type sizes are fixed sp roles rather than fluid clamps; motion is shorter and haptic-backed.",
+    "keyCharacteristics": [
+      "Forest ink type on paper in light; night-forest grounds with pale green-grey type in dark. Light is the default regardless of the system setting; dark is fully specified and ships behind a future in-app setting (`applySchemePreference` in `src/theme/color-scheme.ts`).",
+      "Lime is the settled/go fill: lime label on an ink primary button in light, lime fill with an ink label in dark.",
+      "Rust Owes is text plus a 30% ring, never a fill; form errors use a separate red because owing is not an error.",
+      "Bricolage Grotesque only for screen titles and headline amounts; Geist for every label, row, button and paragraph; Geist Mono only for IDs and short links.",
+      "Pills for every control; cards 22dp, rows and inputs 16dp, sky panel 28dp.",
+      "Tonal elevation with hairline rings; ink-tinted soft shadow only on the primary button and floating things, light mode only.",
+      "One signature moment: the PAID pill stamps in with a success haptic; Reduce Motion skips the stamp."
+    ],
+    "rules": [
+      {
+        "name": "The Lime Means Settled Rule",
+        "body": "Lime is a fill that means settled or go. It is text or icon colour only on Forest Ink; on paper or sky it is never text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Owing Is Not An Error Rule",
+        "body": "Owes is Due Rust as text plus a ring, never a fill and never red. Error Red belongs to forms and destructive actions alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Roles Not Hex Rule",
+        "body": "Components read `useTheme().colors` roles (text, textMute, primary, settled, due, error, surfaceMuted...), never the raw palette, so light and dark resolve in one place.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Everywhere Rule",
+        "body": "Type is Forest Ink or its two tints in light (night-text and its tints in dark). No blue text, no coloured links.",
+        "section": "colors"
+      },
+      {
+        "name": "The Bricolage Only Shouts Rule",
+        "body": "Bricolage Grotesque sets screen titles, section titles and headline amounts. Rows, buttons, labels and paragraphs are Geist.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Naira Rule",
+        "body": "Every amount goes through the naira formatter and the `Amount` component: ₦ sign, thousands separators, kobo only when non-zero, a true minus sign, tabular figures, spoken as \"12,500 naira\" to screen readers. Amounts are never mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono Is For IDs Rule",
+        "body": "Geist Mono appears only on reference IDs and short links.",
+        "section": "typography"
+      },
+      {
+        "name": "The 48dp Rule",
+        "body": "Nothing tappable is smaller than 48 x 48dp to the finger, whatever it draws.",
+        "section": "layout"
+      },
+      {
+        "name": "The Tonal Elevation Rule",
+        "body": "Containers are flat with a hairline ring; depth comes from tone. A shadow appears only on the primary button and on things that float.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Soft Daylight Rule",
+        "body": "Shadows are ink-tinted, long, diffuse and negatively spread, and exist in light mode only (dark keeps one black shadow for floating surfaces). No grey shadows, no glows, no hard offsets.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pills For Every Control Rule",
+        "body": "If it is a control (button, chip, segment, status), it is a full pill.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do read colours from semantic roles via `useTheme()` and build styles with `makeStyles`; never import the raw palette into a component.",
+      "Do ship light and dark together and check both; dark mode moves the go-fill to lime with an ink label.",
+      "Do use lime only as a fill meaning settled or go, or as text on Forest Ink.",
+      "Do set Owes as Due Rust text with a 30% ring, and keep Error Red for forms and destructive actions.",
+      "Do set every amount through the `Amount` component: ₦, tabular figures, true minus, spoken naira.",
+      "Do keep Bricolage Grotesque to screen titles, section titles and headline amounts; everything else is Geist.",
+      "Do make every control a pill and every touch target at least 48dp.",
+      "Do honour Reduce Motion: the press scale and the PAID stamp switch off.",
+      "Do keep motion to state changes at 150 / 220 / 360ms on out-expo.",
+      "Do write interface copy in English; Pidgin appears only as a reminder tone."
+    ],
+    "donts": [
+      "Don't fill anything with Due Rust or colour owing as an error.",
+      "Don't set lime text on paper or sky.",
+      "Don't use the sky panel on working screens.",
+      "Don't add the web's tilted lime highlight block, or any eyebrow, kicker or overline above a heading.",
+      "Don't use blur, continuous or looping animation, or grey shadows, glows and hard offsets.",
+      "Don't add shadows in dark mode except on floating surfaces.",
+      "Don't use Geist Mono for amounts, labels or headings.",
+      "Don't set sizes or weights directly; pick a type role.",
+      "Don't design split receipts, receipt IDs or receipt PAID stamps; that direction is undecided."
+    ]
+  }
+}
