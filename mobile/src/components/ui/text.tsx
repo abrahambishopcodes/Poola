@@ -10,6 +10,9 @@ type TextColor = Extract<
   | 'textOnPrimary'
   | 'textOnSettled'
   | 'textOnSky'
+  | 'textOnInverse'
+  | 'textOnError'
+  | 'actionOnInverse'
   | 'due'
   | 'error'
 >;

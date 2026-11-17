@@ -52,6 +52,18 @@ export type ColorRoles = {
   skyMid: string;
   skyLow: string;
 
+  /** Snackbars: an ink bar in light, a raised night bar in dark. */
+  inverse: string;
+  textOnInverse: string;
+  /** Snackbar action: lime, which is only ever text on a dark ground. */
+  actionOnInverse: string;
+
+  /** Text on a filled destructive button. */
+  textOnError: string;
+
+  /** Loading skeleton blocks. */
+  skeleton: string;
+
   /** Android ripple colour for pressables on neutral surfaces. */
   ripple: string;
   /** Ripple on a primary fill. */
@@ -88,6 +100,12 @@ export const lightColors: ColorRoles = {
   skyMid: p.skyMid,
   skyLow: p.skyLow,
 
+  inverse: p.ink,
+  textOnInverse: p.paper,
+  actionOnInverse: p.lime, // 12.5:1 on ink
+  textOnError: p.paper, // 6.6:1 on error
+  skeleton: p.paper3,
+
   ripple: 'rgba(15, 36, 24, 0.08)',
   rippleOnPrimary: 'rgba(198, 241, 53, 0.18)',
 };
@@ -123,6 +141,12 @@ export const darkColors: ColorRoles = {
   skyTop: '#0f3d73',
   skyMid: '#1b5a9c',
   skyLow: '#163a5c',
+
+  inverse: p.night3,
+  textOnInverse: p.nightText,
+  actionOnInverse: p.lime,
+  textOnError: p.ink,
+  skeleton: p.night2,
 
   ripple: 'rgba(238, 243, 236, 0.10)',
   rippleOnPrimary: 'rgba(15, 36, 24, 0.14)',

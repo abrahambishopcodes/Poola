@@ -313,6 +313,11 @@ Forest ink, one acid lime and a rust, on faintly green-grey paper by day and a n
 - **Hairline** (line) and **Hairline Strong** (line-strong): card rings, inset dividers, footer rule, outline-button and Part-pill rings.
 - **Night Forest** (night-0 ground, night-1 card, night-2 muted, night-3 raised), **Night Line** and **Night Line Strong**, **Night Text / Soft / Mute** (night-text, night-soft, night-mute): the dark scheme. Text runs 16.4:1 down to 11.9:1; night-mute is tightest at 4.7:1 on night-3.
 
+### Feedback roles
+- **Inverse** (snackbars): ink with paper text and a lime action in light; night-3 with night text and a lime action in dark. Lime here is text on a dark ground, which the Lime Means Settled rule allows.
+- **Text on error:** paper on the error fill in light (6.6:1), ink on error-bright in dark (6.4:1). Only the Destructive button.
+- **Skeleton:** paper-3 in light, night-2 in dark.
+
 ### Named Rules
 **The Lime Means Settled Rule.** Lime is a fill that means settled or go. It is text or icon colour only on Forest Ink; on paper or sky it is never text.
 
@@ -396,7 +401,8 @@ Round and confident. One primary per screen.
 - **Secondary:** paper-2 tonal fill, ink label. Supporting actions.
 - **Outline:** 1dp line-strong ring, ink label. Alternatives beside a primary.
 - **Ghost:** label only, 12dp padding. Low-stakes actions in toolbars and rows.
-- **Danger:** 1dp error ring, error label. Destructive actions, always confirmed.
+- **Danger:** 1dp error ring, error label. Starts a destructive action, which always opens a confirmation.
+- **Destructive:** error fill with a paper label (ink in dark). Only the confirming button inside that confirmation.
 - **Disabled / loading:** 45% opacity; loading swaps the label for a spinner in the label colour.
 - **Icon button:** 48dp round, ink icon, plain or paper-2 tonal; an accessible label is required.
 
@@ -409,7 +415,7 @@ Round and confident. One primary per screen.
 - **Background:** surface (paper in light, night-1 in dark).
 - **Shadow Strategy:** none by default; the Card shadow only when lifted over a sky panel, light only.
 - **Border:** 1dp hairline ring.
-- **Internal Padding:** 16dp, 24dp for large, none for grouped lists, whose rows pad themselves and are separated by hairlines inset 68dp so they start after the avatar. Cards never nest.
+- **Internal Padding:** 16dp, 24dp for large, none for grouped lists, whose rows pad themselves and are separated by hairlines inset 68dp so they start after the avatar (16dp, at the text edge, for rows without one). Cards never nest.
 
 ### List rows
 The workhorse for people, entries and settings. 64dp minimum, 16dp horizontal and 12dp vertical padding, 12dp gaps: optional leading avatar, a Title Small name over a Body Small ink-mute subtitle (one line each, truncated), trailing amount and status pill stacked right with 4dp between, and an ink-mute chevron when the row opens a detail screen. Rows ripple but do not scale.
@@ -420,13 +426,35 @@ Initials (first and last) in ink-soft on a paper-2 disc, 40dp (Label Small) or 3
 ### Inputs / Fields
 - **Style:** Label Small ink-soft label above, 8dp gap; a 52dp paper-2 field with 16dp radius and 16dp padding; Body text, ink-mute placeholder. Amount fields carry an ink-mute ₦ prefix and set their value in the Amount role.
 - **Focus:** the 2dp ring turns ink in light, lime in dark; cursor matches.
-- **Error / Disabled:** the ring turns error red and the hint below is replaced by an error caption that names the problem and the fix, announced politely. Disabled fields drop to 50% opacity.
+- **Error / Disabled:** the ring turns error red and the hint below is replaced by an error caption that names the problem and the fix, announced politely. Disabled fields drop to 45% opacity, the same as buttons.
 
 ### Icons
 One semantic icon set mapped to SF Symbols on iOS and Material Symbols on Android, 24dp (20dp inside buttons), coloured only by text roles. New icons are added to the map, never inlined.
 
 ### Navigation
-A native stack with a flat header on the screen ground, Bricolage 700 title, ink tint, minimal back. Tab bar and other shells are not built yet.
+- **Top bar:** a native stack with a flat header on the screen ground, a Title-role (Bricolage 700, 20sp) title, ink tint, minimal back, no shadow.
+- **Navigation bar (bottom):** for 3 to 5 top-level destinations, never actions. 68dp plus the bottom inset, on the screen ground with a top hairline. Each item shows a 20dp icon in a 56×32dp indicator over a Caption label; labels always show. The active item's indicator is a primary pill (ink with a lime icon in light, lime with an ink icon in dark) and its label turns ink semibold; inactive icons and labels are ink-soft. Badges are an ink count pill ringed in the ground colour, never lime (an open count is not "settled"). It registers its height so snackbars sit above it. Destinations are not decided yet; the app shell will plug it into Expo Router's Tabs.
+
+### Bottom sheets
+For a focused sub-task that can be dismissed: choose a split type, pick people, set a date. Native on each platform through `@expo/ui` (Material bottom sheet on Android, the system sheet on iOS), so drag-to-dismiss, Back and screen readers behave natively. Raised surface, scrim behind, drag handle, 16dp gutters; an optional Title-role title with a Body Small ink-soft line, then content, then footer actions pinned above the bottom inset. Sizes to content by default; half or full for long lists.
+
+### Dialogs and confirmations
+Only for a decision that must be made now: delete a bill, discard changes, leave a group. A 28dp raised card (max 400dp) on the scrim with the Floating shadow, 24dp padding: Title-role title, Body ink-soft message, then full-width stacked actions, the confirming button first. `useConfirm()` returns a promise for the common case. The confirm label names the action ("Delete bill"), never "OK" or "Yes". Destructive confirmations use the Destructive button. Back and a scrim tap cancel unless the step must be answered.
+
+### Snackbars
+Brief feedback after something happened: "Bill added", "Reminder sent". One at a time, bottom-centred above the safe area or the navigation bar, max 560dp: an ink bar in light (raised night in dark) with paper Body Small text and at most one action in lime Label (usually Undo), 16dp radius and the Floating shadow. It fades up in 220ms and out in 150ms, stays 4s (6s with an action), and is announced to screen readers. Never for errors that need fixing; those stay inline.
+
+### Loading skeletons
+Placeholders shaped like the content that is loading (`SkeletonRow` mirrors a list row: disc, two lines, amount), never a spinner in the middle of content. Blocks use the skeleton role (paper-3 in light, night-2 in dark) and pulse slowly between 100% and 45% opacity (900ms, in-out), static under Reduce Motion. A `SkeletonGroup` is announced once as "Loading…".
+
+### Dates
+One way of speaking about time, from `lib/dates.ts`, fixed formats so every phone reads the same: day before month, no leading zero, 12-hour clock.
+- **Dates in lists:** Today, Yesterday, a weekday within the last week (Wed), then 14 Nov, adding the year only when it differs (14 Nov 2025).
+- **Times:** 2:30 pm.
+- **Activity:** Just now, 5 min ago, 2 hr ago (same day, under 6 hours), then the date rule.
+- **Due dates:** Due today, Due tomorrow, Due in 3 days, Due 21 Nov; past the date, Overdue by 2 days. Caption type: ink-mute when far off, ink-soft when today or tomorrow, rust only once overdue. Calm and factual: no red, no exclamation marks.
+- **Screen readers** hear the full date: "Friday 13 November 2026".
+- **Date field:** looks like a text field with a calendar icon and opens the platform's own picker (the Material date dialog on Android, an inline calendar in a sheet on iOS).
 
 ### Sky Panel
 The brand moment: an inset 28dp panel of daytime sky (deep night sky in dark), a vertical CSS gradient (top, mid at 55%, low) with 24dp padding, holding Display headline, body and a primary action. Onboarding, sign-in and empty states only, never on working screens. Ink on sky-top is 4.48:1, so small text sits in the panel's lower, lighter half.
@@ -461,4 +489,4 @@ At the instant something becomes paid, the PAID pill stamps in: after an 80ms de
 
 ## Open gaps
 
-Not yet designed or built, so not part of the system: snackbar, bottom sheet, tab bar / navigation shell, switch and checkbox, skeleton loading, empty-state patterns beyond the sky panel. The Floating shadow and scrim roles are reserved for sheets and menus. Dark mode and large font scales have only been checked on a web render; they still need an Android emulator or device pass.
+Not yet designed or built, so not part of the system: the app shell (navigation bar destinations and their routes), switch and checkbox, menus, empty-state patterns beyond the sky panel. Dark mode and large font scales have only been checked on a web render; they still need an Android emulator or device pass.
