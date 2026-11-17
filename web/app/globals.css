@@ -69,14 +69,14 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
-/* Signature moment: the PAID stamp lands once on load. */
-@keyframes stamp-land {
-  0% { transform: rotate(-14deg) scale(1.7); opacity: 0; filter: blur(3px); }
-  55% { transform: rotate(-10deg) scale(0.94); opacity: 1; filter: blur(0); }
-  100% { transform: rotate(-11deg) scale(1); opacity: 1; }
+/* Signature moment: the PAID pill lands once on load. */
+@keyframes pill-land {
+  0% { transform: scale(1.6); opacity: 0; filter: blur(3px); }
+  60% { transform: scale(0.94); opacity: 1; filter: blur(0); }
+  100% { transform: scale(1); opacity: 1; }
 }
-.stamp-land {
-  animation: stamp-land 620ms var(--ease-out-expo) 700ms both;
+.pill-land {
+  animation: pill-land 620ms var(--ease-out-expo) 700ms both;
 }
 
 /* Reminder text swaps tone with a short blur cross-fade. */
@@ -89,7 +89,7 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stamp-land,
+  .pill-land,
   .tone-in {
     animation: none;
   }

@@ -3,7 +3,7 @@ import NextLink from "next/link";
 import { BRAND } from "./brand";
 import { EarlyAccessButton } from "./early-access-button";
 import { Check, Play } from "./icons";
-import { ReceiptCard } from "./receipt-card";
+import { SplitCard } from "./split-card";
 import { TabCard } from "./tab-card";
 import { ToneReminder } from "./tone-reminder";
 
@@ -104,21 +104,21 @@ export function Hero() {
         {/* Product stage */}
         <div className="relative mx-auto mt-14 max-w-[1180px] px-4 pb-10 sm:mt-16 sm:px-8 sm:pb-14">
           <p className="mb-3 text-center text-[11px] font-medium text-ink/60 lg:hidden">
-            Example tab, receipt and reminder
+            Example tab, split and reminder
           </p>
           <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.25fr_1fr] lg:gap-7">
             <div className="hidden lg:block lg:translate-y-14 lg:-rotate-[3deg]">
               <TabCard />
             </div>
             <div className="mx-auto w-full max-w-[440px]">
-              <ReceiptCard />
+              <SplitCard />
             </div>
             <div className="mx-auto w-full max-w-[400px] lg:translate-y-10 lg:rotate-[2.5deg]">
               <ToneReminder />
             </div>
           </div>
           <p className="mt-6 hidden text-center text-[11px] font-medium text-ink/55 lg:block">
-            Example tab, receipt and reminder
+            Example tab, split and reminder
           </p>
         </div>
       </section>
