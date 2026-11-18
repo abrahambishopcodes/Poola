@@ -1,0 +1,45 @@
+name: poola
+
+# Local development services for the Poola backend.
+# Start: docker compose up -d   Stop: docker compose down   Wipe data: docker compose down -v
+# Values come from .env (see .env.example); the defaults below work without one.
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-poola}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-poola}
+      POSTGRES_DB: ${POSTGRES_DB:-poola}
+      TZ: Africa/Lagos
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      # Postgres 18+ images keep data in a versioned subdirectory of this path.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    # Queues (BullMQ) for reminders and scheduled jobs, plus caching and rate limiting.
+    image: redis:8-alpine
+    restart: unless-stopped
+    # AOF persistence so queued jobs survive restarts; noeviction is required by BullMQ.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
+  redis-data:
