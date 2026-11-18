@@ -1,132 +1,153 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Poola backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+The API server for Poola: accounts, bills and splits, tabs, reminders and payments. See the [root README](../README.md) for how this project fits into the monorepo, and [`PRODUCT.md`](../PRODUCT.md) for what the product does.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Stack
 
-## Description
+| Part            | Tool                                                                 |
+| --------------- | -------------------------------------------------------------------- |
+| Framework       | [NestJS 12](https://docs.nestjs.com) on Express, ESM only            |
+| Database        | PostgreSQL 18                                                        |
+| ORM             | [Prisma 7](https://www.prisma.io/docs) with the `pg` driver adapter  |
+| Queues / cache  | Redis 8 (for BullMQ reminder jobs, caching and rate limiting)        |
+| Config          | `@nestjs/config`, reading `.env`                                     |
+| Tests           | Vitest (unit and e2e)                                                |
+| Lint / format   | oxlint, Prettier                                                     |
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Postgres and Redis run locally in Docker through `docker-compose.yml`.
 
-## Project setup
+## Prerequisites
+
+- **Node.js 24 or newer.** Prisma 7 needs at least 20.19, 22.12 or 24.0. Prisma's install step may print a warning about newer Node versions such as 26. You can ignore it, because the package accepts any version from 24 up.
+- **pnpm**
+- **Docker** with Docker Compose
+
+## Getting started
 
 ```bash
-$ pnpm install
+# 1. Install dependencies (this also generates the Prisma client)
+pnpm install
+
+# 2. Create your local env file
+cp .env.example .env
+
+# 3. Start Postgres and Redis, and wait until they are healthy
+pnpm db:up
+
+# 4. Apply database migrations (once the schema has models)
+pnpm db:migrate
+
+# 5. Run the API in watch mode on http://localhost:5500
+pnpm start:dev
 ```
 
-## Compile and run the project
+## Environment variables
+
+`.env` is gitignored. `.env.example` has working defaults for local development.
+
+| Variable            | Default                                        | Used by                            |
+| ------------------- | ---------------------------------------------- | ---------------------------------- |
+| `PORT`              | `5500`                                         | The API server                     |
+| `POSTGRES_USER`     | `poola`                                        | Docker Compose                     |
+| `POSTGRES_PASSWORD` | `poola`                                        | Docker Compose                     |
+| `POSTGRES_DB`       | `poola`                                        | Docker Compose                     |
+| `POSTGRES_PORT`     | `5432`                                         | Docker Compose (host port)         |
+| `DATABASE_URL`      | `postgresql://poola:poola@localhost:5432/poola` | Prisma CLI and `PrismaService`     |
+| `REDIS_PORT`        | `6379`                                         | Docker Compose (host port)         |
+| `REDIS_URL`         | `redis://localhost:6379`                       | The API (queues, cache)            |
+
+If you change the Postgres user, password, database or port, update `DATABASE_URL` to match.
+
+## Local services (Docker)
+
+`docker-compose.yml` runs two services. Both only listen on `127.0.0.1`, and both keep their data in named Docker volumes.
+
+- **postgres** (`postgres:18-alpine`) runs on Lagos time (`Africa/Lagos`).
+- **redis** (`redis:8-alpine`) saves its data to disk (AOF), so queued jobs survive a restart. It is set never to evict keys, which BullMQ requires.
 
 ```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+pnpm db:up                 # start both services and wait until they are healthy
+pnpm db:down               # stop them (data is kept)
+docker compose down -v     # stop them and delete all data
+docker compose logs -f     # follow their logs
+docker compose exec postgres psql -U poola -d poola   # open a SQL shell
+docker compose exec redis redis-cli                   # open a Redis shell
 ```
 
-## Run tests
+## Database (Prisma)
+
+| File / folder           | What it is                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `prisma/schema.prisma`  | The data model. Edit this to add or change tables.                           |
+| `prisma/migrations/`    | SQL migrations, created by `pnpm db:migrate`. Commit these.                  |
+| `prisma.config.ts`      | Prisma CLI config. In Prisma 7 the database URL lives here, read from `.env`. |
+| `src/generated/prisma/` | The generated, typed client. Gitignored, so never edit it.                   |
+| `src/prisma/`           | `PrismaService` and the global `PrismaModule` that provides it.              |
+
+### Changing the schema
+
+1. Edit `prisma/schema.prisma`.
+2. Run `pnpm db:migrate --name <short-description>`, for example `pnpm db:migrate --name add_tabs`. This creates a migration, applies it to your local database and regenerates the client.
+3. Commit the schema change and the new folder in `prisma/migrations/` together.
+
+### Using the database in code
+
+`PrismaModule` is global, so any provider can inject `PrismaService` without importing the module:
+
+```ts
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  findById(id: string) {
+    return this.prisma.user.findUnique({ where: { id } });
+  }
+}
+```
+
+Types for models and inputs come from the generated client, for example `import type { User } from '../generated/prisma/client.js'`.
+
+### Database scripts
+
+| Script             | What it does                                                              |
+| ------------------ | ------------------------------------------------------------------------- |
+| `pnpm db:up`       | Start Postgres and Redis in Docker                                        |
+| `pnpm db:down`     | Stop them                                                                 |
+| `pnpm db:migrate`  | Create and apply a migration in development (`prisma migrate dev`)        |
+| `pnpm db:deploy`   | Apply pending migrations without prompts, for CI and production (`prisma migrate deploy`) |
+| `pnpm db:generate` | Regenerate the Prisma client (this also runs on `pnpm install`)            |
+| `pnpm db:studio`   | Open Prisma Studio to browse and edit data                                 |
+
+## Development scripts
 
 ```bash
-# unit tests
-$ pnpm run test
+pnpm start:dev     # run with watch mode
+pnpm start:debug   # run with watch mode and the Node inspector
+pnpm build         # compile to dist/
+pnpm start:prod    # run the compiled build
 
-# e2e tests
-$ pnpm run test:e2e
+pnpm test          # unit tests
+pnpm test:watch    # unit tests in watch mode
+pnpm test:e2e      # end-to-end tests
+pnpm test:cov      # unit tests with coverage
 
-# test coverage
-$ pnpm run test:cov
+pnpm lint          # oxlint (type-aware)
+pnpm format        # Prettier
 ```
 
-## Deployment
+## Conventions
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+- **ESM only.** Relative imports end in `.js`, even from `.ts` files (`./app.service.js`). `__dirname` doesn't exist, so use `import.meta.dirname`.
+- **Vitest, not Jest.** Use `vi.fn()` and `vi.mock()` for mocks.
+- **Check Nest's first-party packages first.** Before adding a library, look for an official Nest package, such as `@nestjs/bullmq` for queues or `@nestjs/throttler` for rate limiting. [`AGENTS.md`](./AGENTS.md) lists them.
+- **NestJS 12 is newer than most tutorials.** Use the [official docs](https://docs.nestjs.com) for the installed version.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Troubleshooting
 
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
-
-```bash
-$ pnpm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- **`Cannot find module '../generated/prisma/client.js'`**: the client hasn't been generated. Run `pnpm db:generate`.
+- **`Can't reach database server`**: Postgres isn't running, or `DATABASE_URL` doesn't match your `.env`. Run `pnpm db:up` and check `docker compose ps`.
+- **A port is already in use**: another Postgres or Redis is running on your machine. Stop it, or change `POSTGRES_PORT` or `REDIS_PORT` (and `DATABASE_URL`) in `.env`.
+- **pnpm says "Ignored build scripts"**: Prisma's install scripts are allowed in `package.json` under `pnpm.onlyBuiltDependencies`. If you still see this warning, run `pnpm rebuild prisma @prisma/engines`.

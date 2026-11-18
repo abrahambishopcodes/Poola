@@ -23,7 +23,7 @@ poola/
 | ---------- | --------------------------------------- | ----------------------------------------------------------------------- |
 | `web/`     | Next.js 16, React 19, Tailwind CSS 4    | Public landing page: pre-launch interest and pricing tests. Will later host the debtor web view. |
 | `mobile/`  | Expo SDK 58, React Native, Expo Router  | The app used by creditors (the people who are owed money).              |
-| `backend/` | NestJS 12, Express, Vitest              | API for accounts, entries, tabs, reminders and payments.                |
+| `backend/` | NestJS 12, Prisma 7, PostgreSQL, Redis, Vitest | API for accounts, entries, tabs, reminders and payments.          |
 
 **Each project is self-contained.** It has its own `package.json`, lockfile, `node_modules`, tooling config and `README.md`. There is no root-level workspace or shared build step. You install, run and test each project from inside its own folder.
 
@@ -38,6 +38,7 @@ Each project's README lists its exact requirements. You will generally need:
 - **Node.js**: a current LTS release
 - **pnpm**: the package manager used by every project (each folder has a `pnpm-lock.yaml`)
 - **Git**
+- For `backend/`: Docker with Docker Compose, which runs Postgres and Redis locally
 - For `mobile/`: the Expo tooling, plus an iOS simulator, an Android emulator or the Expo Go app on a real device
 
 Use **pnpm** for all projects so the lockfiles stay consistent. Don't commit `package-lock.json` or `yarn.lock` files. In `mobile/`, add dependencies with `npx expo install <package>` so you get versions that work with the current Expo SDK.
@@ -60,7 +61,7 @@ Typical commands (check each project's `package.json` for the full list):
 | ---------- | -------------- | -------------------- | ---------------------------------- |
 | `web/`     | `pnpm install` | `pnpm dev`           | `pnpm build`, `pnpm lint`          |
 | `mobile/`  | `pnpm install` | `pnpm start`         | `pnpm ios`, `pnpm android`, `pnpm lint` |
-| `backend/` | `pnpm install` | `pnpm start:dev`     | `pnpm test`, `pnpm test:e2e`, `pnpm lint` |
+| `backend/` | `pnpm install` | `pnpm db:up`, then `pnpm start:dev` | `pnpm db:migrate`, `pnpm test`, `pnpm lint` |
 
 ---
 
