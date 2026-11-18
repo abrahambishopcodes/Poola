@@ -1,0 +1,15 @@
+// Poola database schema. Docs: https://www.prisma.io/docs/orm/prisma-schema
+// After changing it: pnpm db:migrate --name <change>
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+// The connection URL lives in prisma.config.ts (Prisma 7+).
+datasource db {
+  provider = "postgresql"
+}
