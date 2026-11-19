@@ -69,7 +69,8 @@ Typical commands (check each project's `package.json` for the full list):
 
 | File                | What it covers                                                                 |
 | ------------------- | ------------------------------------------------------------------------------ |
-| `web/PRODUCT.md`    | Product brief: users, positioning, release phases, constraints and principles. **Read this first.** |
+| `PRODUCT.md`        | Shared product truth: users, positioning, release phases, constraints and principles. **Read this first.** |
+| `docs/`             | Technical specifications and architecture docs (e.g. `docs/auth-spec.md`).     |
 | `web/DESIGN.md`     | Design system: colours, typography and component rules for the Poola brand.    |
 | `*/README.md`       | Setup and development guide for each project.                                  |
 | `*/AGENTS.md`       | Notes for AI coding assistants working in that project.                        |
