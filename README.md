@@ -1,8 +1,8 @@
 # Poola
 
-> Split bills with anyone, and always know who owes you.
+> Shared money, managed together.
 
-Poola is a bill-splitting app. It makes splitting shared bills easy, between two people or a whole group, and keeps track of who owes you. When someone needs a nudge, Poola can remind them for you. Only the person who is owed needs the app. Everyone else gets a WhatsApp/SMS link where they can view what they owe, add entries, and pay.
+Poola is a shared money management platform, for whenever money involves more than one person. It starts with three features: **individual bills** (split one bill, once), **group bills** (keep adding bills and settle up together) and **ajo/esusu** (a savings rotation where members pay each other directly). For bills, only the person logging needs the app; everyone else gets a link to view what they owe, and in a group, add bills. For ajo, every member needs the app.
 
 > **Note:** "Poola" is a working name. The final name depends on naming tests and trademark checks, so keep the name easy to swap in code and copy.
 
@@ -15,15 +15,15 @@ This is a **monorepo**. It holds every part of the Poola platform in one Git rep
 ```
 poola/
 ├── web/       # Marketing / landing site (Next.js + Tailwind CSS)
-├── mobile/    # Creditor mobile app (Expo / React Native)
+├── mobile/    # Mobile app (Expo / React Native)
 └── backend/   # API server (NestJS)
 ```
 
 | Project    | Stack                                   | Purpose                                                                 |
 | ---------- | --------------------------------------- | ----------------------------------------------------------------------- |
-| `web/`     | Next.js 16, React 19, Tailwind CSS 4    | Public landing page: pre-launch interest and pricing tests. Will later host the debtor web view. |
-| `mobile/`  | Expo SDK 58, React Native, Expo Router  | The app used by creditors (the people who are owed money).              |
-| `backend/` | NestJS 12, Prisma 7, PostgreSQL, Redis, Vitest | API for accounts, entries, tabs, reminders and payments.          |
+| `web/`     | Next.js 16, React 19, Tailwind CSS 4    | Public landing page: pre-launch interest and pricing tests. Will later host the link view. |
+| `mobile/`  | Expo SDK 58, React Native, Expo Router  | The main app for bills, groups and ajo.                                 |
+| `backend/` | NestJS 12, Prisma 7, PostgreSQL, Redis, Vitest | API for accounts, bills, groups, ajo, payments and notifications. |
 
 **Each project is self-contained.** It has its own `package.json`, lockfile, `node_modules`, tooling config and `README.md`. There is no root-level workspace or shared build step. You install, run and test each project from inside its own folder.
 
@@ -70,7 +70,7 @@ Typical commands (check each project's `package.json` for the full list):
 | File                | What it covers                                                                 |
 | ------------------- | ------------------------------------------------------------------------------ |
 | `PRODUCT.md`        | Shared product truth: users, positioning, release phases, constraints and principles. **Read this first.** |
-| `docs/`             | Technical specifications and architecture docs (e.g. `docs/auth-spec.md`).     |
+| `docs/`             | Technical specifications and architecture docs for auth, bills and ajo.     |
 | `web/DESIGN.md`     | Design system: colours, typography and component rules for the Poola brand.    |
 | `*/README.md`       | Setup and development guide for each project.                                  |
 | `*/AGENTS.md`       | Notes for AI coding assistants working in that project.                        |
@@ -89,7 +89,7 @@ All three projects use recent major versions (Next.js 16, Expo SDK 58, NestJS 12
 
 These constraints apply to every part of the codebase and to all public-facing copy:
 
-- **Poola is not a bank.** It holds no customer funds in MVP or v2. Money goes straight from the payer to the recipient.
+- **Poola is not a bank.** It holds no customer funds until a licensed partner does. Money goes straight from the payer to the recipient, including ajo.
 - **No lending, no interest on IOUs, no reading bank SMS, no storing subscription credentials, no public trust scores, no budgeting.**
 - **Respect people.** Cap how often reminders are sent, send no messages at night, never shame anyone publicly, and make it easy to dispute or opt out.
 - **Logging is free and unlimited, forever.**

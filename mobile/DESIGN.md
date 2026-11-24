@@ -1,6 +1,6 @@
 ---
 name: Poola (mobile)
-description: Sky & Lime adapted for a daily-use creditor app. Calmer and denser than the landing page; the brand lives in type, palette and one signature move.
+description: Sky & Lime adapted for a daily-use shared money app. Calmer and denser than the landing page; the brand lives in type, palette and one signature move.
 colors:
   ink: "#0f2418"
   ink-soft: "#3b4d42"
@@ -274,7 +274,7 @@ components:
 
 **Creative North Star: "Sky & Lime, Daily"**
 
-The landing page's Sky & Lime, put to work. This is the creditor's everyday tool, used one-handed on a bus, at the suya spot, in bright sun and in a dark hostel room, so the brand steps back from layout and controls and lives in three places only: the type (Bricolage Grotesque shouting screen titles and headline amounts), the palette (forest ink, one acid lime that means settled, rust for Owes), and one signature move (the PAID pill landing). Everything else is calm, dense and conventional enough to be operated without thought.
+The landing page's Sky & Lime, put to work. This is an everyday tool, used one-handed on a bus, at the suya spot, in bright sun and in a dark hostel room, so the brand steps back from layout and controls and lives in three places only: the type (Bricolage Grotesque shouting screen titles and headline amounts), the palette (forest ink, one acid lime that means settled, rust for Owes), and one signature move (the PAID pill landing). Everything else is calm, dense and conventional enough to be operated without thought.
 
 Screens are paper (or night forest) grounds with 16dp gutters, grouped lists in hairline-ringed cards, 64dp two-line rows, and pills for every control. Depth is tonal: surfaces step in colour, rings are hairlines, and the only shadow is a soft ink-tinted one on the primary button and on things that float, in light mode only. The sky survives as a single inset gradient panel reserved for onboarding and empty states. One Poola look runs on both Android and iOS, respecting each platform's conventions (Android ripple, system back, safe areas, 48dp targets, system font scaling).
 
@@ -301,7 +301,7 @@ Forest ink, one acid lime and a rust, on faintly green-grey paper by day and a n
 
 ### Tertiary
 - **Due Rust** (due; due-bright in dark): the Owes status only, as text with a 30% ring of itself. 5.2:1 on paper and 4.8:1 on paper-2, so it never sits on paper-3. In dark it brightens (8.0:1 down to 5.7:1 across night grounds).
-- **Error Red** (error; error-bright in dark): form errors and destructive actions only (field ring, error caption, danger button). Kept distinct from Due Rust so an unpaid tab never reads as a mistake.
+- **Error Red** (error; error-bright in dark): form errors and destructive actions only (field ring, error caption, danger button). Kept distinct from Due Rust so an unpaid bill never reads as a mistake.
 - **Deep Sky, Mid Sky, Haze** (sky-top, sky-mid, sky-low): the three stops of the sky panel gradient. In dark they become a deep, quiet night sky (night-sky-top, night-sky-mid, night-sky-low) so the panel never glares in a dark room.
 
 ### Neutral

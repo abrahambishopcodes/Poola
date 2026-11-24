@@ -11,7 +11,7 @@ import { makeStyles } from '@/theme';
 import { GoogleButton } from './google-button';
 
 /**
- * The first screen anyone sees. One job: get the creditor into the app.
+ * The first screen anyone sees. One job: get the user into the app.
  * Sky panel on top (the brand moment), two ways in at the thumb.
  * New and returning users start the same way, so there is no separate
  * "sign up" and "log in".

@@ -6,7 +6,7 @@ import { BRAND } from '@/constants/brand';
 import { makeStyles } from '@/theme';
 
 /**
- * Placeholder main screen. Stands in for the real Home (bills, who owes you,
+ * Placeholder main screen. Stands in for the real Home (bills, ajo, who owes you,
  * groups) until it is designed. Reached from the welcome screen's buttons,
  * which act as a pretend sign-in for now.
  */

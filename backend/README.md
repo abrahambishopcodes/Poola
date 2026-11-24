@@ -1,6 +1,6 @@
 # Poola backend
 
-The API server for Poola: accounts, bills and splits, tabs, reminders and payments. See the [root README](../README.md) for how this project fits into the monorepo, and [`PRODUCT.md`](../PRODUCT.md) for what the product does.
+The API server for Poola: accounts, bills, groups, ajo, payments and notifications. See the [root README](../README.md) for how this project fits into the monorepo, and [`PRODUCT.md`](../PRODUCT.md) for what the product does.
 
 ## Stack
 
@@ -9,7 +9,7 @@ The API server for Poola: accounts, bills and splits, tabs, reminders and paymen
 | Framework       | [NestJS 12](https://docs.nestjs.com) on Express, ESM only            |
 | Database        | PostgreSQL 18                                                        |
 | ORM             | [Prisma 7](https://www.prisma.io/docs) with the `pg` driver adapter  |
-| Queues / cache  | Redis 8 (for BullMQ reminder jobs, caching and rate limiting)        |
+| Queues / cache  | Redis 8 (for BullMQ ajo and notification jobs, caching and rate limiting)        |
 | Config          | `@nestjs/config`, reading `.env`                                     |
 | Tests           | Vitest (unit and e2e)                                                |
 | Lint / format   | oxlint, Prettier                                                     |
