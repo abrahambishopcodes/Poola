@@ -7,6 +7,7 @@ export default defineConfig({
     path: 'prisma/migrations',
   },
   datasource: {
-    url: env('DATABASE_URL'),
+    // Neon's direct URL. Migrations don't work well through the pooled one.
+    url: process.env.DIRECT_URL || env('DATABASE_URL'),
   },
 });

@@ -38,7 +38,7 @@ Each project's README lists its exact requirements. You will generally need:
 - **Node.js**: a current LTS release
 - **pnpm**: the package manager used by every project (each folder has a `pnpm-lock.yaml`)
 - **Git**
-- For `backend/`: Docker with Docker Compose, which runs Postgres and Redis locally
+- For `backend/`: Docker with Docker Compose for Redis, and the Neon Postgres URLs (ask Abraham)
 - For `mobile/`: the Expo tooling, plus an iOS simulator, an Android emulator or the Expo Go app on a real device
 
 Use **pnpm** for all projects so the lockfiles stay consistent. Don't commit `package-lock.json` or `yarn.lock` files. In `mobile/`, add dependencies with `npx expo install <package>` so you get versions that work with the current Expo SDK.
@@ -61,7 +61,7 @@ Typical commands (check each project's `package.json` for the full list):
 | ---------- | -------------- | -------------------- | ---------------------------------- |
 | `web/`     | `pnpm install` | `pnpm dev`           | `pnpm build`, `pnpm lint`          |
 | `mobile/`  | `pnpm install` | `pnpm start`         | `pnpm ios`, `pnpm android`, `pnpm lint` |
-| `backend/` | `pnpm install` | `pnpm db:up`, then `pnpm start:dev` | `pnpm db:migrate`, `pnpm test`, `pnpm lint` |
+| `backend/` | `pnpm install` | `pnpm redis:up`, then `pnpm start:dev` | `pnpm db:migrate`, `pnpm test`, `pnpm lint` |
 
 ---
 
