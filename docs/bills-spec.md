@@ -1,6 +1,6 @@
-# Poola: Bills Specification
+# Poola: Expenses and Groups Specification
 
-> **Status:** v1. Core decisions agreed for Part A (individual bills) and Part B (group bills).
+> **Status:** v2. Replaces the v1 bills model. Choices still to confirm are in section 3.
 > **Scope:** `backend/` (NestJS 12, Prisma 7, PostgreSQL), `mobile/` (Expo SDK 58), `web/` (Next.js 16)
 > **Depends on:** [Authentication & Authorization](./auth-spec.md)
 
@@ -8,30 +8,34 @@
 
 ## 1. Where this fits
 
-Poola is a shared money management platform: it helps whenever money involves more than one person. It starts with three features:
+Poola is a shared money management platform: it helps whenever money involves more than one person.
 
-| # | Feature | Document |
-| :- | :--- | :--- |
-| 1 | **Individual bills:** one bill, split once | This document, Part A |
-| 2 | **Group bills:** a group that keeps adding bills, with a running balance | This document, Part B |
-| 3 | **Ajo/esusu:** a fixed contribution each round, one person collects each time | [`ajo-spec.md`](./ajo-spec.md) |
+| # | Feature | What it answers | Document |
+| :- | :--- | :--- | :--- |
+| 1 | **Expenses:** log a cost with anyone | Who owes me, and who do I owe? | Part A |
+| 2 | **Expense groups:** members keep logging costs together | Where does everyone in this group stand? | Part B |
+| 3 | **Contribution groups:** members pay towards a pool | Who has paid, and how much is raised? | Part C |
+| 4 | **Ajo/esusu:** members take turns collecting | Whose turn is it, and who has paid? | [`ajo-spec.md`](./ajo-spec.md) |
 
 ### Words we use
 
 | Term | Meaning |
 | :--- | :--- |
-| **Bill** | One shared cost. The PRD calls this an "entry". |
-| **Split** | How a bill is divided. |
-| **Share** | One person's part of a bill. |
-| **Payer** | Whoever paid the bill. The others owe the payer. |
-| **Creator** | Whoever logged the bill, also called its author. Not always the payer. |
-| **Owner** | The user who runs a group. For an individual bill, the creator. |
-| **Settle up** | Work out the final payments and start a new period. |
-| **Group** | People who share bills. `BillGroup` in code. Replaces "tab". |
-| **Participant** | One person in a `BillGroup`, with or without an account. |
-| **Person** | Someone in a user's private Poola people list. |
+| **Expense** | One shared cost. Replaces "bill". |
+| **Share** | One person's part of an expense. |
+| **Payer** | Whoever paid. The others owe the payer. |
+| **Creator** | Whoever logged the expense. Not always the payer. |
+| **Balance** | The single amount between two people, across all their expenses outside groups. |
+| **Group** | People sharing expenses or contributing to a pool. `BillGroup` in code. |
+| **Owner** | The user who runs a group. |
+| **Member** | One person in a group, with or without an account. `Participant` in code. |
+| **Settle up** | Work out an expense group's final payments and start a new period. |
+| **Pool** | The money a contribution group is raising. |
+| **Part** | What each member pays into a pool. |
+| **Person** | Anyone Poola knows about, with or without an account. |
+| **Contact** | A user's own private entry for a person. |
 
-Nobody is permanently a creditor or debtor. Who owes whom is worked out from each bill.
+Nobody is permanently a creditor or debtor.
 
 ---
 
@@ -39,36 +43,50 @@ Nobody is permanently a creditor or debtor. Who owes whom is worked out from eac
 
 | # | Decision | Choice |
 | :- | :--- | :--- |
-| 1 | Container | Every bill lives in a `BillGroup`. An individual bill gets a hidden one with `kind = INDIVIDUAL` and exactly one bill. There is no separate split model. |
-| 2 | Phone numbers | Optional for people you add. Still mandatory for account holders. |
-| 3 | Bank details | Required in onboarding, name-verified. Section 4. |
-| 4 | Payer | Anyone on the bill, from day one. |
-| 5 | Money movement | Directly between people. Poola records it and holds nothing. |
-| 6 | Amounts | Integer kobo, NGN only. No floating point. |
-| 7 | Leftover kobo | Goes to the payer if they have a share, otherwise the first participant. |
-| 8 | Confirmation | The person owed confirms payment. Section 8 covers people without accounts. |
-| 9 | Editing | Individual bills: money fields lock once a payment is recorded. Undo the payment to edit. |
-| 10 | Phone encryption | Not for now. Bank account numbers are still encrypted. |
-| 11 | Receipts | No split receipts. Direction undecided. |
-| 12 | Bill photos | Included in the first release. Section 8. |
-| 13 | Bills that aren't yours | Hide and report, until disputes exist. Section 8. |
-| 14 | How long things last | Bills stay open until settled. Links stop 90 days after that. |
+| 1 | Expenses and groups | Separate. An expense needs no group. |
+| 2 | Main screen | Shows people and groups, not expenses. |
+| 3 | Balance | One per pair of people, across all their expenses outside groups. |
+| 4 | Group balances | Kept separate from the balance between two people. |
+| 5 | Payments between people | Reduce the balance. Not tied to one expense. |
+| 6 | Group types | Expense or contribution, chosen at creation and never changed. |
+| 7 | Contribution types | Fixed target, or fixed amount each. |
+| 8 | Who holds a pool | The owner, outside Poola. |
+| 9 | Fixed target | The owner locks the member list before collecting. Unlocking is possible until a payment is recorded. |
+| 10 | Contribution rounding | Each part rounds up to the next naira. The extra is shown and belongs to the pool. |
+| 11 | Spending log for pools | Not now. |
+| 12 | Phone numbers | Optional for people you add. Mandatory for account holders. |
+| 13 | Bank details | Required in onboarding, name-verified. Section 4. |
+| 14 | Payer | Anyone on the expense. |
+| 15 | Money movement | Directly between people. Poola records it and holds nothing. |
+| 16 | Amounts | Integer kobo, NGN only. No floating point. |
+| 17 | Leftover kobo in a split | Goes to the payer if they have a share, otherwise the first person. |
+| 18 | Phone encryption | Not for now. Bank account numbers are still encrypted. |
+| 19 | Receipts | No split receipts. Direction undecided. |
+| 20 | Expense photos | Included in the first release. |
 
 ---
 
-# Part A: Individual bills
+## 3. To confirm
 
-## 3. Scope
+These follow from the new model but have not been agreed yet. The rest of this document assumes them.
 
-**In:** onboarding bank details, people, creating and editing a bill, all split types, bill photos, recording payments, hide and report, view-only links, Home totals, history.
-
-**Later:** Paystack payments, reminders, disputes, instalments, offline sync, widgets, virtual accounts.
+| # | Choice | Why |
+| :- | :--- | :--- |
+| C1 | **"Not mine" replaces Hide** outside groups (section 9) | Hiding changed only one side's totals, so two people could see different balances |
+| C2 | **An expense can be edited after payments** (section 9) | Payments no longer belong to an expense, so there is nothing to lock against |
+| C3 | **No due date on an expense** | Money is owed on a balance, so one expense cannot be late |
+| C4 | **Expense name is required** | It is how people recognise it on a person's page |
+| C5 | **A balance between two people without accounts is not collected** until one joins (section 8) | Neither can record or confirm a payment |
+| C6 | **Ongoing and event groups become one type** with an optional end date | Expense and contribution are now the types that matter |
+| C7 | **Contribution groups allow 200 people** | Class and association collections exceed 50 |
 
 ---
+
+# Part A: Expenses
 
 ## 4. Bank details in onboarding
 
-Onboarding becomes: **verify phone → name → bank account → Home**.
+Onboarding is: **verify phone → name → bank account → Home**.
 
 1. The user picks a bank and enters a 10-digit account number.
 2. The API resolves the account name through the payments provider (Paystack first).
@@ -76,14 +94,14 @@ Onboarding becomes: **verify phone → name → bank account → Home**.
 
 Rules:
 
-- **Provider outage:** if the provider is down, the API grants a deferral (`User.payoutDeferredAt`). The user can log bills but cannot share links until an account is verified. A wrong account number does not grant one.
+- **Provider outage:** if the provider is down, the API grants a deferral (`User.payoutDeferredAt`). The user can log expenses but cannot share links or open a collection until an account is verified. A wrong account number does not grant one.
 - **Changing it:** requires a fresh OTP, is logged, and notifies the user. Open links show the new account.
 - **Lookup abuse:** at most 5 lookups an hour and 10 a day per user.
 - **Storage:** the account number is encrypted at field level. Only the last 4 digits are kept in plain text.
 
 **Later, virtual accounts:** `PayoutAccount.type` leaves room for them. They need a licensed partner and probably BVN or NIN checks, so none of that is collected now.
 
-**Trade-off to watch:** this adds a step before the first bill, including for people who joined only to see what they owe. Measure drop-off here against the PRD target of 60 seconds from install to first bill.
+**Trade-off to watch:** this adds a step before the first expense. Measure drop-off here against the PRD target of 60 seconds from install to first expense.
 
 ---
 
@@ -91,22 +109,41 @@ Rules:
 
 ```mermaid
 flowchart LR
-    A["Home: Split a bill"] --> B["Amount"]
+    A["Log an expense"] --> B["Amount and name"]
     B --> C["People and split"]
-    C -->|Save| D["Bill saved"]
-    D --> E["Share links"]
-    E --> F["Track payments"]
-    F -->|All paid or waived| G["Settled"]
+    C -->|Save| D["Balances change"]
+    D --> E["Main screen: people"]
+    E --> F["Person page"]
+    F --> G["Record a payment"]
+    F --> H["Share a link"]
 ```
 
-1. **Amount:** keypad first, with an optional "what's it for".
-2. **People and split:** the user is already included. Recent people come first. Defaults are *paid by you, split equally, now*. Shares update live, and Save is here.
-3. **Share:** one link per person, sent from the user's own WhatsApp or share sheet. Can be skipped.
-4. **Track:** each share shows its status. The bill closes when nothing is outstanding.
+1. **Amount and name:** keypad first, then name and category.
+2. **People and split:** the user is already included, with recent people first. Defaults are *paid by you, split equally, now*. Shares update live, and Save is here.
+3. **Main screen:** two totals, **Owes you** and **You owe**, then people and groups with the latest activity first.
+4. **Person page:** the balance, every expense and payment involving both people, and **Record a payment** and **Share**.
 
-**Target:** with recent people, saving a two-person equal split takes at most 3 taps after the amount.
+**Target:** with recent people, saving a two-person equal split takes at most 3 taps after the amount and name.
 
-**Home** shows two totals, **Owes you** and **You owe**, then open bills with the newest first.
+### Main screen rules
+
+- A person appears when their balance with you is not zero, or something between you is marked "Not mine". Everyone else is under **Settled**.
+- An expense never appears as its own row.
+- Totals add up balances with people and your overall balance in each expense group. Contributions are not debts, so they are left out.
+- An expense group shows your overall balance in it. A contribution group shows what you have left to pay, or what has been raised if you own it.
+
+### Example
+
+You pay ₦30,000 for yourself, Billy and Alicia, split equally. Later, Billy pays ₦12,000 split equally with you.
+
+| | After the first | After both |
+| :--- | :--- | :--- |
+| Billy | Owes you ₦10,000 | Owes you ₦4,000 |
+| Alicia | Owes you ₦10,000 | Owes you ₦10,000 |
+
+Billy's page lists both expenses. Billy and Alicia owe each other nothing.
+
+If Alicia pays for you and Billy, that expense also appears on Billy's page, because it involves both of you. It is marked **No change between you and Billy**.
 
 ---
 
@@ -115,20 +152,19 @@ flowchart LR
 | Field | Required | Rules |
 | :--- | :--- | :--- |
 | Total | Yes | ₦1 to ₦100,000,000 |
+| Name | Yes | 1 to 80 characters |
+| Category | Default: Other | Food, Transport, Data, Groceries, Rent, Utilities, Fun, Other |
 | People | Yes | 2 to 50 including the creator |
 | Person's name | Yes | 1 to 60 characters |
 | Person's phone | No | Nigerian, normalized as in the auth spec |
-| Payer | Default: creator | Any participant |
+| Payer | Default: creator | Anyone on the expense |
 | Split type | Default: equal | Section 7 |
-| Bill date | Default: now | Up to 90 days back, never in the future |
-| Title | No | Up to 80 characters. Falls back to category, then "Bill on 24 Nov". |
-| Category | No | Food, Transport, Data, Groceries, Rent, Utilities, Fun, Other |
-| Due date | No | On or after the bill date |
-| Bill photo | No | One per bill. Section 8. |
+| Date | Default: now | Up to 90 days back, never in the future |
+| Photo | No | One per expense |
 
-**Never collected for bills:** BVN, NIN, address, location, bank SMS, or a full contacts upload. Choosing from contacts uses the system's single-contact picker.
+**Never collected:** BVN, NIN, address, location, bank SMS, or a full contacts upload. Choosing from contacts uses the system's single-contact picker.
 
-The creator must be the payer or have a share. Nobody can log a bill that involves only other people.
+The creator must be the payer or have a share. Nobody can log an expense that involves only other people.
 
 ---
 
@@ -143,505 +179,213 @@ The creator must be the payer or have a share. Nobody can log a bill that involv
 | `FULL` | Nothing | James and Tobi owe ₦5,000 each |
 
 1. Round each share down to a whole kobo.
-2. Give all leftover kobo to the payer if they have a share, otherwise to the first participant in saved order.
+2. Give all leftover kobo to the payer if they have a share, otherwise to the first person in saved order.
 3. The shares must equal the total. Save stays disabled and shows the difference until they do.
-4. A non-payer cannot have a zero share. Remove them instead.
+4. Only the payer can have a zero share. Remove anyone else instead. The payer always has a row, even at zero.
 
 Mobile calculates a preview. **The server recalculates and is authoritative.** Both use the same test cases.
 
 ---
 
-## 8. Payments and statuses
+## 8. Balances and payments
 
-Each non-payer owes their share to the payer. Payments happen outside Poola and are recorded here.
+Saving an expense makes each other person owe the payer their share. The balance between two people is the total of everything between them, in both directions, outside groups.
 
 | Situation | Who records it | Result |
 | :--- | :--- | :--- |
 | The person owed has an account | Them | `CONFIRMED` |
-| Debtor has an account and says they paid | Debtor | `PENDING` until the person owed confirms or rejects |
-| The person owed has no account | The creator, for any share | `SELF_MARKED`, labelled "marked by [name]" |
+| The person owing has an account and says they paid | Them | `PENDING` until the person owed confirms or rejects |
+| The person owed has no account | The person owing, if they have one | `SELF_MARKED`, labelled "marked by [name]" |
 | The person owed forgives some or all | Them, with an account | `CONFIRMED` with method `WAIVER` |
+| Neither has an account | Nobody | Kept, and collectable once either joins |
 
-- `CONFIRMED` and `SELF_MARKED` reduce the balance. `PENDING`, `REJECTED` and `REVERSED` do not.
-- If the person owed later joins, they can reject a `SELF_MARKED` payment, which reopens the share.
-- Part payments are allowed. A payment cannot exceed what is outstanding, including pending amounts.
+- `CONFIRMED` and `SELF_MARKED` payments change the balance. `PENDING`, `REJECTED` and `REVERSED` do not.
+- Part payments are allowed. A payment cannot exceed the balance, less any pending payments. Both checks happen under one lock per pair.
+- If the person owed later joins, they can reject a `SELF_MARKED` payment, which puts that amount back on the balance.
 - Undoing a payment reverses it and keeps it in history. The recorder or the person owed can do this.
+- When a balance reaches zero, the person page shows **Settled up** at that point in the history. Nothing is frozen.
 
-**Share status** (calculated): `UNPAID`, `PENDING`, `PART_PAID`, `PAID`, `WAIVED`.
-**Bill status:** `OPEN`, then `SETTLED` when every share is paid or waived. A reversal reopens it.
+---
+
+## 9. Changing and questioning an expense
 
 ### Editing and deleting
 
-- Only the creator can edit or delete.
-- Total, payer, people and split lock while any pending or counted payment exists.
-- Title, category, due date and photo stay editable.
-- Deleting is a soft delete and is also blocked while such a payment exists.
-- Every change is stored with who, when, before and after.
+- Outside groups, only the creator can edit or delete. Payments do not block it, so an edit can change who owes whom.
+- Deleting is a soft delete and reverses its effect on every balance.
+- Everyone on the expense sees the change on their person page. It stores who, when, before and after.
 - An edit based on an old `version` returns `409`.
+- Nobody can remove themselves or change their own share. They use "Not mine".
 
-### Bill photos
+### Not mine
 
-- One per bill, from the camera or gallery. Compressed on the phone, at most 2 MB, JPEG or WebP.
-- Uploaded after the bill saves, so a slow network never blocks saving. Failed uploads can be retried.
-- Stored in a private S3-compatible bucket (Cloudflare R2 per the PRD) and served through short-lived signed URLs.
+Someone can be put on an expense without being asked, and it would reduce what they are owed. So anyone with an account can answer, except the creator:
+
+- **A person with a share** can mark it **Not mine**. Their share leaves both people's balances.
+- **The payer** can say **I didn't pay this**. The whole expense leaves every balance.
+- Both sides see it under **Questioned**, outside the balance, so they always see the same numbers.
+- It can be withdrawn. The creator can edit or delete the expense.
+- It is available for 30 days after the expense is logged, the person's account is linked to it, or an edit raises their share or changes the payer.
+
+**Report** also marks it and sends a reason for review: "I don't know this person", "This isn't mine", "Harassment" or "Other". When reminders exist, 3 reports from different people pause that creator's reminders until reviewed. Answering from a link without an account comes with disputes.
+
+### Photos
+
+- One per expense, from the camera or gallery. Compressed on the phone, at most 2 MB, JPEG or WebP.
+- Uploaded after the expense saves, so a slow network never blocks saving. Failed uploads can be retried.
+- Stored in a private S3-compatible bucket and served through short-lived signed URLs.
 - The server checks the file type and strips metadata, including location.
-- Visible to everyone on the bill, including through links. Only the creator can add, replace or remove it.
-- Deleted 24 months after the bill settles.
-
-### Hide and report
-
-For a bill that appears on someone's Home but isn't theirs:
-
-- **Hide** removes it from their Home and totals only. It is private, reversible, and does not change anyone else's record.
-- **Report** also hides it and sends a reason for review: "I don't know this person", "This isn't my bill", "Harassment" or "Other".
-- Available to linked participants, not the creator. Reporting from a link without an account comes with disputes.
-- When reminders exist, 3 reports from different people pause that creator's reminders until reviewed.
+- Visible to everyone on the expense, including through links. Only the creator can add, replace or remove it.
+- Deleted 24 months after the expense was logged.
 
 ---
 
-## 9. Links and privacy
+## 10. Links, people and privacy
 
-Links reuse `DebtorAccessLink` with the `VIEW` scope.
+### Links
 
-- **Page shows:** the creator, title, date, total, the split, the viewer's own share and status, history, and where to pay.
-- **Others' payment status is hidden.** Names and shares are shown so the numbers can be checked, but nobody is publicly shamed.
-- **Bank details:** only the payer's account is shown. If someone else logged that payer, the details stay hidden until the payer accepts the bill in the app. Otherwise anyone could get a user's bank details by naming them as payer.
-- **Sharing again:** tokens are stored hashed and cannot be shown twice, so each share creates a new link. Up to 5 can be active per participant. Earlier links keep working.
+A user shares **their balance with one person**, not one expense.
+
+- **Page shows:** the balance, each expense involving both people with its split, payments between them, and where to pay.
+- **Bank details:** only the sharer's account, and only while the viewer owes them.
+- **Never shown:** either person's balance with anyone else, or other people's payments.
+- **Sharing again:** tokens are stored hashed and cannot be shown twice, so each share creates a new link. Up to 5 can be active per person. Earlier links keep working.
 - **Previews:** WhatsApp previews contain no names or amounts, and do not count as opens.
-- **Who can create links:** the creator, or the payer if they have an account. The creator can revoke any link.
-- **Expiry:** links work while the bill is open and for 90 days after it settles. Reopening the bill clears the expiry.
+- **Who can create or revoke one:** the user sharing it, with someone they share an expense with.
+- **Expiry:** works while the balance is not zero, and for 90 days after it reaches zero. A new expense clears the expiry.
 
-### Linking people to accounts
+### Bank details in the app
 
-- When a user verifies a phone, matching unlinked `Person` and `Participant` records link to them.
-- Without a phone, opening a link never claims a record, because links can be forwarded. The creator can add the phone later.
-- A linked user sees the bill on Home but not the creator's other bills.
-- People lists are private to their owner. Two entries with the same name and no phone are never merged automatically.
-- A user can add up to 30 new people a day.
+Someone who owes you sees your account if you logged an expense they are on, shared a link with them, or turned on **Share my bank account** for them. Otherwise anyone could get a user's bank details by naming them as payer. It can be turned off per person.
 
----
+### People and accounts
 
-## 10. Data model
+- Everyone on an expense or in a group is a `Person`. An account holder has exactly one. Someone without an account is identified by phone, or by the contact that added them.
+- Two users who add the same phone refer to the same person. Neither sees the other's contact name.
+- **A contact is private.** Names are shown in this order: your contact name, the account name, the name used on that expense or group.
+- **Joining:** verifying a phone sets the account on that phone's `Person`, so history and balances are there at once. Opening a link never does this, because links can be forwarded.
+- **Adding a phone later:** only the user who first added that person can. If the phone already belongs to another person, the two are merged.
+- **Merging** moves every record to one person and changes no amounts. It is refused if both are on the same expense or in the same group, and the user is told. If a user changes to a phone held by someone they cannot be merged with, the phone is removed from that other person.
+- **Correcting a wrong phone** is possible until that person has an account. It moves only records the correcting user created, and only if nobody else added that phone to the same record.
+- Two contacts with the same name and no phone are never merged automatically.
+- Adding a phone never reveals whether it has an account.
+- A user can add up to 30 new people a day, plus up to 200 once when creating a contribution group.
+- Deleting an account keeps the `Person`, removes the phone, and shows "Deleted user".
 
-Relations to `User` are shortened. Final schema is checked against Prisma 7 docs at implementation.
-
-```prisma
-enum BillGroupKind {
-  INDIVIDUAL
-  ONGOING
-  EVENT
-}
-
-enum SplitType {
-  EQUAL
-  EXACT
-  PERCENTAGE
-  SHARES
-  FULL
-}
-
-enum BillStatus {
-  OPEN
-  SETTLED
-}
-
-enum PaymentMethod {
-  TRANSFER
-  CASH
-  OTHER
-  WAIVER
-}
-
-enum PaymentState {
-  PENDING
-  CONFIRMED
-  SELF_MARKED
-  REJECTED
-  REVERSED
-}
-
-enum PayoutType { // VIRTUAL_ACCOUNT later
-  BANK_ACCOUNT
-}
-
-model PayoutAccount {
-  id               String     @id @default(uuid(7))
-  userId           String
-  type             PayoutType @default(BANK_ACCOUNT)
-  bankCode         String
-  bankName         String
-  accountNumberEnc String     // encrypted
-  accountLast4     String
-  accountName      String     // resolved by the provider
-  verifiedAt       DateTime
-  replacedAt       DateTime?  // null = current; one current per user
-  createdAt        DateTime   @default(now())
-
-  @@index([userId, replacedAt])
-}
-
-model Person {
-  id          String   @id @default(uuid(7))
-  ownerId     String   // whose people list
-  displayName String
-  phoneE164   String?
-  userId      String?  // set when that phone is verified
-  lastUsedAt  DateTime @default(now())
-  createdAt   DateTime @default(now())
-
-  participants Participant[]
-
-  @@unique([ownerId, phoneE164])
-  @@index([phoneE164])
-}
-
-model BillGroup {
-  id        String        @id @default(uuid(7))
-  kind      BillGroupKind
-  name      String?       // null for INDIVIDUAL
-  ownerId   String        // User
-  emoji     String?
-  color     String?
-  splitType SplitType     @default(EQUAL) // usual split
-  ownerOnly Boolean       @default(false) // who can add bills
-  simplify  Boolean       @default(true)  // fewest payments
-  endsAt    DateTime?     // events
-  closedAt  DateTime?
-  version   Int           @default(1)     // bumped by every bill, payment or setting change
-  createdAt DateTime      @default(now())
-
-  participants Participant[]
-  bills        Bill[]
-  settleUps    SettleUp[]
-}
-
-model Participant {
-  id          String  @id @default(uuid(7))
-  groupId     String
-  personId    String? // null for the owner
-  userId      String? // set for account holders
-  displayName String
-  position    Int
-  acceptedAt  DateTime? // set at once for the owner
-  declinedAt  DateTime?
-  leftAt      DateTime?
-
-  group  BillGroup @relation(fields: [groupId], references: [id])
-  person Person?   @relation(fields: [personId], references: [id])
-
-  @@unique([groupId, userId])
-  @@unique([groupId, position])
-  @@index([userId])
-}
-
-model Bill {
-  id              String     @id @default(uuid(7))
-  groupId         String
-  authorId        String     // Participant
-  payerId         String     // Participant
-  viaLink         Boolean    @default(false)
-  settleUpId      String?    // set = frozen
-  payerAcceptedAt DateTime?  // set at once when the payer is the creator
-  totalKobo       BigInt
-  splitType       SplitType
-  title           String?
-  category        String?
-  occurredAt      DateTime
-  dueAt           DateTime?
-  photoKey        String?
-  status          BillStatus @default(OPEN)
-  version         Int        @default(1)
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
-  deletedAt       DateTime?
-
-  group    BillGroup   @relation(fields: [groupId], references: [id])
-  settleUp SettleUp?   @relation(fields: [settleUpId], references: [id])
-  shares   BillShare[]
-  events   BillEvent[]
-
-  @@index([groupId, settleUpId])
-}
-
-model BillShare {
-  id            String @id @default(uuid(7))
-  billId        String
-  participantId String
-  shareKobo     BigInt
-  splitValue    Int?   // basis points or weight
-
-  bill     Bill      @relation(fields: [billId], references: [id])
-  payments Payment[]
-
-  @@unique([billId, participantId])
-}
-
-model Payment {
-  id           String        @id @default(uuid(7))
-  groupId      String
-  fromId       String        // Participant who paid
-  toId         String        // Participant owed
-  shareId      String?       // individual bills
-  transferId   String?       // group bills, when counted towards a transfer
-  amountKobo   BigInt
-  method       PaymentMethod
-  state        PaymentState
-  recordedById String        // Participant
-  decidedById  String?       // Participant who confirmed, rejected or reversed
-  decidedAt    DateTime?
-  createdAt    DateTime      @default(now())
-
-  share    BillShare? @relation(fields: [shareId], references: [id])
-  transfer Transfer?  @relation(fields: [transferId], references: [id])
-
-  @@index([groupId, fromId, toId, state])
-  @@index([shareId, state])
-}
-
-model BillHide {
-  billId    String
-  userId    String
-  createdAt DateTime @default(now())
-
-  @@id([billId, userId])
-}
-
-model BillReport {
-  id         String    @id @default(uuid(7))
-  billId     String?   // one of billId or groupId
-  groupId    String?
-  reporterId String
-  reason     String
-  details    String?
-  reviewedAt DateTime?
-  createdAt  DateTime  @default(now())
-
-  @@unique([billId, reporterId])
-  @@unique([groupId, reporterId])
-}
-
-// Append-only. Lines in a batch always total 0.
-model LedgerLine {
-  id            String   @id @default(uuid(7))
-  batchId       String
-  groupId       String
-  billId         String?
-  paymentId      String?
-  settleUpId     String?
-  participantId  String
-  counterpartyId String
-  amountKobo     BigInt   // + is owed, - owes
-  createdAt     DateTime @default(now())
-
-  @@index([groupId, participantId, counterpartyId])
-  @@index([batchId])
-}
-
-model BillEvent {
-  id        String   @id @default(uuid(7))
-  billId    String
-  actorId   String   // Participant
-  action    String
-  before    Json?
-  after     Json?
-  createdAt DateTime @default(now())
-
-  bill Bill @relation(fields: [billId], references: [id])
-
-  @@index([billId, createdAt])
-}
-```
-
-**Ledger example:** you pay ₦6,000 for you, James and Tobi. Each debt adds a pair of lines: James `-2,000` and you `+2,000`, then Tobi `-2,000` and you `+2,000`. You are owed ₦4,000, and your own share needs no lines. When James pays, he gets `+2,000` and you get `-2,000`. Edits and undone payments add reversing lines. Nothing is updated in place.
+**Access:** a user sees an expense only if they are on it or in its group. Anything else returns `404`.
 
 ---
 
-## 11. API
+# Part B: Expense groups
 
-All routes need an onboarded user unless noted. Bodies are validated with Zod. Amounts are integer kobo. Every `POST` that creates a bill or payment needs an `Idempotency-Key`.
+Part A's rules for splits, photos, people and privacy apply unless this part says otherwise. Sections 8 and 9 do not apply, except for payment states, photos and reporting.
 
-| Method & path | Purpose |
-| :--- | :--- |
-| `GET /v1/banks` | List banks (`@AllowIncompleteOnboarding()`) |
-| `POST /v1/users/me/payout-account/resolve` | Look up an account name (`@AllowIncompleteOnboarding()`) |
-| `GET`, `PUT /v1/users/me/payout-account` | Read or save it (`@AllowIncompleteOnboarding()`). Changing needs an OTP. |
-| `POST /v1/users/me/payout-account/request-otp` | OTP for replacing an account |
-| `GET`, `POST /v1/people` | List or add people |
-| `PATCH /v1/people/:id` | Rename, or add a phone |
-| `GET /v1/home` | Totals and recent open bills |
-| `POST /v1/bills` | Create an individual bill |
-| `GET /v1/bills` | List, filtered by status and direction, with a cursor |
-| `GET`, `PATCH`, `DELETE /v1/bills/:id` | Read, edit, delete |
-| `GET /v1/bills/:id/history` | Edit history |
-| `POST /v1/bills/:id/photo`, `DELETE` | Upload, replace or remove the photo |
-| `POST /v1/bills/:id/hide`, `DELETE` | Hide or unhide |
-| `POST /v1/bills/:id/report` | Report a bill |
-| `POST /v1/bills/:id/accept` | Payer accepts a bill someone else logged |
-| `POST /v1/bills/:id/shares/:shareId/payments` | Record or claim a payment |
-| `POST /v1/payments/:id/confirm`, `/reject`, `/reverse` | Decide or undo |
-| `POST /v1/bills/:id/links` | Create a participant's link |
-| `DELETE /v1/links/:id` | Revoke a link |
-| `GET /v1/public/links/:token` | View a bill (`@DebtorLinkAccess('VIEW')`) |
+## 11. Scope
 
-**Access:** a user sees a bill only as its creator or a linked participant. Anything else returns `404`.
+**In:** creating groups, inviting, adding expenses in the app or through a link, running balances, payments at any time, manual settle-up, leaving, handing over and closing.
 
-### Where it is built
-
-- **Backend modules:** `payout-accounts`, `people`, `bills`, `payments`, `links`. The split calculator is a pure function.
-- **Providers:** account lookups sit behind `PaymentsProvider`, photos behind a storage interface.
-- **Mobile screens:** bank account, Home (replaces the placeholder), amount, people and split, share, bill details, bills list. A draft bill survives the app closing.
-- **Web:** `web/app/s/[token]/page.tsx`.
-
----
-
-## 12. Related auth changes
-
-Applied in `auth-spec.md` v3: the bank account onboarding step, optional phones for added people, `groupId` on links, group wording, owner/payer/participant permissions, and several active links per participant.
-
----
-
-## 13. Acceptance tests
-
-- Shares equal the total for every split type, for 2 to 50 people, over random totals.
-- Every ledger batch totals 0, and group balances total 0, after any mix of edits, payments and reversals.
-- Repeating a create request with the same key makes one bill.
-- Two simultaneous payments cannot exceed the outstanding amount.
-- Locked fields cannot change while a pending or counted payment exists.
-- A user cannot read or change a bill they are not on, or another user's people.
-- A payer's bank details never appear before they accept a bill someone else logged.
-- A link never shows other people's payment status.
-- Verifying a phone links the right records, and opening a link never does.
-- A new user cannot finish onboarding without a verified account, except by outage deferral.
-- A failed photo upload never loses the bill, and stored photos contain no location data.
-- Hiding a bill changes only the hider's Home and totals.
-- A link stops 90 days after settlement and works again if the bill reopens.
-- Screens hold at 360dp and 1.3x text size.
-
----
-
-# Part B: Group bills
-
-Part A's rules for people, splits, photos, links and privacy apply unless this part says otherwise.
-
-## 14. Scope
-
-**In:** creating groups, inviting, adding bills in the app or through a link, running balances, payments at any time, manual settle-up, leaving, handing over and closing.
-
-**Later:** automatic settle-up, Paystack payments, reminders, disputes, push notifications, recurring bills, offline sync, suggesting a group while logging an individual bill.
-
-### Decisions
+**Later:** automatic settle-up, Paystack payments, reminders, disputes, recurring expenses, offline sync.
 
 | # | Decision | Choice |
 | :- | :--- | :--- |
 | B1 | Who settles up | The owner only. Manual only. |
 | B2 | Unpaid amounts | Carry forward into the next settle-up. |
-| B3 | Payments | At any time, to someone you directly owe. |
+| B3 | Payments | At any time, to someone you directly owe in the group. |
 | B4 | Fewest payments | On by default. Never needs more payments than paying back directly. |
-| B5 | Editing | By the bill's author or the owner, until settle-up. Then corrections are new bills. |
-| B6 | Joining late | Not added to earlier bills. |
+| B5 | Editing | By the expense's creator or the owner, until settle-up. Then corrections are new expenses. |
+| B6 | Joining late | Not added to earlier expenses. |
 | B7 | Leaving | Only when owing nobody and owed by nobody. The owner hands over first. |
 | B8 | Adding through a link | Needs a phone the owner added, confirmed by code once per device. |
 
+**Example:** a school project group buys materials over a term. Members log each cost as it happens.
+
 ---
 
-## 15. User flow
+## 12. Flow and data
 
 ```mermaid
 flowchart LR
     A["Start a group"] --> B["Invite people"]
-    B --> C["Add bills"]
+    B --> C["Add expenses"]
     C --> D["Running balance"]
     D --> C
     D -->|Owner settles up| E["Final payments"]
     E --> F["Pay and confirm"]
-    F -->|Ongoing: next period| C
-    F -->|Event over and all even| G["Closed"]
+    F -->|Next period| C
+    F -->|Finished and all even| G["Closed"]
 ```
 
-1. **Start a group:** name and people. Ongoing unless changed to an event.
-2. **Invite:** one link per person through the share sheet. People with a linked account also see an invitation in the app.
-3. **Add a bill:** the Part A screens with everyone current preselected and the group's usual split. From Home, the people step offers recent groups alongside **Just this once**.
-4. **Group screen:** your balance first, then who owes whom, bills, and recent changes.
-5. **Settle up:** a preview of the final payments, then confirm.
-6. **Pay and confirm:** as in section 8, until everyone is even.
-
-**Home** adds each group to the totals using the user's overall balance in that group: positive to **Owes you**, negative to **You owe**.
-
----
-
-## 16. Data collected
+Expenses are added from inside the group, with everyone current preselected and the group's usual split. Logging from the main screen always creates an expense outside groups, unless the user chooses a group.
 
 | Field | Required | Rules |
 | :--- | :--- | :--- |
-| Group name | Yes | 1 to 60 characters. Two-person groups default to "You & James". |
+| Group name | Yes | 1 to 60 characters |
 | People | Yes | 2 to 50 including the owner |
-| Type | Default: ongoing | Ongoing or event |
-| End date | Events only | Today or later. Prompts to settle up, and late bills are still allowed. |
+| Usual split | Default: equal | Equal, or shares with a weight per member. Can be changed on any expense. |
+| End date | No | Today or later. Prompts to settle up, and late expenses are still allowed. |
 | Emoji, colour | No | From a fixed set |
-| Usual split | Default: equal | Equal or shares. Can be changed on any bill. |
-| Who can add bills | Default: everyone | Everyone or owner only |
+| Who can add expenses | Default: everyone | Everyone or owner only |
 | Fewest payments | Default: on | Off means everyone pays back directly |
 
-A group bill collects the same data as an individual bill. A payment collects who paid, who received, amount and method.
+A group expense collects the same data as Part A. A payment collects who paid, who received, amount and method.
 
 ---
 
-## 17. Members
+## 13. Members
 
 | Situation | Rule |
 | :--- | :--- |
-| Invited with an account | Can accept or decline. Until then they see the invitation and any bills naming them, but cannot add bills. |
-| Declines | Loses access and cannot be put on new bills. Existing bills stay on the owner's record. |
+| Invited with an account | Can accept or decline. Until then they see the invitation and any expenses naming them, but cannot add any. |
+| Declines | Loses access and cannot be put on new expenses. Existing ones stay on the owner's record. |
 | No account | Uses a link. Nothing to accept. |
-| Joins late | Not added to earlier bills. |
-| Leaves or is removed | Must owe nobody, be owed by nobody, and have no pending payments. Links are revoked. Bills naming them lock. History stays. |
-| Added again | The same participant is restored. |
-| Same account already in the group | A second record is not linked, and the owner is told about the duplicate. |
+| Joins late | Not added to earlier expenses. |
+| Leaves or is removed | Must owe nobody, be owed by nobody, and have no pending payments. Links are revoked. Expenses naming them lock. History stays. |
+| Added again | The same member is restored. |
 
 - Only the owner adds or removes people, changes settings, or creates links.
 - The owner can hand over to any member who accepted. They must do this before leaving.
 - If the owner deletes their account, the longest-standing accepted member takes over. With none, the group closes and becomes read-only.
-- A group can be reported like a bill (section 8).
+- A group, or an expense in it, can be reported. A wrong expense is corrected by its creator or the owner.
 
 ### What members see
 
-- **Accepted members** see every bill, every balance and all history, so the numbers can be checked.
-- **Link users** see bills and shares, but only their own balance and payments.
-- **Bank details:** a member's account is shown only after they accept the group, and only to people who directly owe them. This replaces the per-bill acceptance in section 9.
+- **Accepted members** see every expense, every balance in the group and all history, so the numbers can be checked.
+- **Link users** see expenses and shares, but only their own balance and payments.
+- **Bank details:** a member's account is shown only after they accept the group, and only to people who directly owe them in it.
 
 ---
 
-## 18. Adding a bill through a link
+## 14. Adding an expense through a link
 
 1. The owner must have added the person's phone. Without one, the link is view-only and suggests asking the owner to add it.
 2. The first time on each device, a code goes to **that saved number only**. The page shows its last 3 digits and never accepts a different number.
-3. A correct code sets a secure, http-only cookie for that participant, valid for 90 days.
-4. They enter amount, title, payer, and an equal or exact split. Photos are app-only.
+3. A correct code sets a secure, http-only cookie for that member, valid for 90 days.
+4. They enter amount, name, payer, and an equal or exact split. Photos are app-only.
 
-- The bill is marked **Added by James via link** and appears in the owner's activity.
+- The expense is marked **Added by James via link** and appears in the owner's activity.
 - Link users cannot edit or delete. The owner can, until settle-up.
-- At most 20 bills a day per participant through a link.
-- Blocked when only the owner can add bills. This is checked on every request, not when the link was made.
-- Changing the saved phone signs out that participant's devices.
+- At most 20 expenses a day per member through a link.
+- Blocked when only the owner can add. This is checked on every request, not when the link was made.
+- Changing the saved phone signs out that member's devices.
 
 ---
 
-## 19. Balances
+## 15. Group balances
 
-Every ledger line names a participant and a counterparty, which gives two figures:
+Every ledger line names a person and a counterparty, which gives two figures in each group:
 
-- **Direct debt:** what A owes B, with their bills in both directions offset.
-- **Overall balance:** a participant's total across everyone. All balances total 0.
+- **Direct debt:** what A owes B, with expenses in both directions offset.
+- **Overall balance:** a member's total across everyone. All balances total 0.
 
-**Payments mid-period** can go to anyone you directly owe, up to that amount, including pending payments. They come off the balance at once when counted.
+Neither affects the balance between two people outside the group.
 
-Payments follow section 8. Where the person owed has no account, the **owner** records or decides payments, labelled "marked by [name]".
+**Payments mid-period** can go to anyone you directly owe, up to that amount, including pending payments. Payment states follow section 8. Where the person owed has no account, the **owner** records or decides payments, labelled "marked by [name]".
 
-**Group bills do not lock when someone pays**, because payments belong to the group balance and not to one bill. An edit can therefore flip who owes whom.
+Group expenses do not lock when someone pays, so an edit can change who owes whom.
 
 ---
 
-## 20. Settling up
+## 16. Settling up
 
 ### Working out the payments
 
@@ -664,10 +408,10 @@ Step 3 matters. If A and B each owe X ₦3 and C owes Y ₦5, simplifying alone 
 
 1. The owner previews the payments. The preview carries the group's `version`.
 2. Confirming with an old version returns `409` and a fresh preview.
-3. In one transaction that locks the group: create the settle-up, freeze its bills, create the transfers, and, if simplified, post ledger lines that replace direct debts with the transfers. No overall balance changes.
-4. A bill saved at the same moment lands in exactly one period.
+3. In one transaction that locks the group: create the settle-up, freeze its expenses, create the transfers, and, if simplified, post ledger lines that replace direct debts with the transfers. No overall balance changes.
+4. An expense saved at the same moment lands in exactly one period.
 
-- Settling up needs at least one unsettled bill or debt. If everyone is even, it closes the period with no transfers.
+- Settling up needs at least one unsettled expense or debt. If everyone is even, it closes the period with no transfers.
 - Pending payments are shown as a warning and treated as unpaid. If confirmed later they still count, and may leave the receiver owing.
 - The frozen record never changes. No receipt or reference ID is created.
 
@@ -679,43 +423,389 @@ Transfers track progress, while the ledger remains the truth.
 
 | Status | Meaning |
 | :--- | :--- |
-| `UNPAID`, `PENDING`, `PART_PAID` | As in section 8 |
+| `UNPAID`, `PENDING`, `PART_PAID` | Nothing counted, a payment waiting, or some counted |
 | `PAID` | Payments cover the full amount |
 | `WAIVED` | The rest was forgiven |
-| `COVERED` | New bills in the other direction cancelled what was left |
+| `COVERED` | New expenses in the other direction cancelled what was left |
 | `CARRIED` | Included in a later settle-up |
 
 **Carry forward:** James owes you ₦2,000 from last week. This week you owe James ₦1,500. The amount due becomes ₦500, and the next settle-up starts from ₦500. The old transfer becomes `CARRIED`, so only one settle-up is ever active.
 
 ### Closing
 
-- **Event:** closes when its end date has passed, it has been settled up, and nobody owes anything.
-- **Ongoing:** the owner can close it when nobody owes anything.
-- The owner can reopen a closed group. Links stop 90 days after closing, and reopening clears that.
-- A group with no bills can be deleted. Any other group can only be closed.
+- The owner can close the group when nobody owes anything. With an end date, it closes by itself once that has passed, it has been settled up and nobody owes anything.
+- The owner can reopen it. Links stop 90 days after closing, and reopening clears that.
+- A group with no expenses can be deleted. Any other group can only be closed.
 
 ---
 
-## 21. Data model additions
+# Part C: Contribution groups
 
-`BillGroup`, `Participant`, `Bill`, `Payment` and `LedgerLine` are in section 10.
+## 17. Two types
+
+| | Fixed target | Fixed amount |
+| :--- | :--- | :--- |
+| **Example** | Field trip, ₦800,000, 35 members | Birthday surprise, ₦10,000 each |
+| **Owner sets** | The target | The amount each |
+| **Each part** | Target ÷ contributors, rounded up to a naira | Always the same |
+| **When someone joins** | Everyone's part gets smaller, before the lock | The pool grows |
+| **Expected pool** | Part × contributors | Part × contributors |
+
+**Rounding:** ₦800,000 ÷ 35 is ₦22,857.14, so each part is ₦22,858. The pool expects ₦800,030, shown as **₦30 above target**. The extra is always less than ₦1 per contributor.
+
+A contribution is **not a debt to another member**. It writes no ledger lines, never appears in "You owe", and never affects any balance.
+
+---
+
+## 18. Flow and data
+
+```mermaid
+flowchart LR
+    A["Create group"] --> B["Add members"]
+    B -->|Fixed target| C["Lock member list"]
+    B -->|Fixed amount| D["Open for payments"]
+    C --> D
+    D --> E["Members pay the owner"]
+    E --> F["Owner confirms"]
+    F --> E
+    F --> G["Owner closes"]
+```
+
+| Field | Required | Rules |
+| :--- | :--- | :--- |
+| Group name | Yes | 1 to 60 characters |
+| What it's for | No | Up to 500 characters |
+| Type | Yes | Fixed target or fixed amount |
+| Target, or amount each | Yes | Whole naira, ₦1 to ₦100,000,000. A part must be at least ₦1. |
+| People | Yes | 2 to 200 including the owner, with at least 2 contributors to lock |
+| Owner contributes | Default: yes | Their part counts as paid, because they hold the money |
+| End date | No | Today or later. Shown to members, and changes nothing by itself. |
+| Emoji, colour | No | From a fixed set |
+
+A payment collects amount and method.
+
+---
+
+## 19. Collecting
+
+### Locking a fixed target
+
+1. Before the lock, members see **about ₦22,858, may change**. Nobody can pay, and bank details are hidden.
+2. The owner locks the list. The part is fixed, and everyone sees it.
+3. The owner can unlock while no payment is pending or counted. Once one is, the list, target and part are final.
+4. The lock, unlock and first payment take the same lock, so a payment can never be recorded against an old part.
+
+A fixed amount group has no lock. The amount each is final once a payment is pending or counted, and people can still join.
+
+### Payments
+
+| Situation | Result |
+| :--- | :--- |
+| The owner records it | `CONFIRMED` |
+| A member with an account says they paid | `PENDING` until the owner confirms or rejects |
+| A member without an account | The owner records it |
+
+- Part payments are allowed, up to what is left of that member's part, less pending payments.
+- The owner can undo a payment, for example after giving money back. A member can withdraw their own pending one. Both stay in history.
+- Waivers are not available. An unpaid part stays unpaid.
+- **Raised** is the owner's part, if they contribute, plus all counted payments.
+
+### Members
+
+| Situation | Fixed target | Fixed amount |
+| :--- | :--- | :--- |
+| Added | Before the lock | Any time while open |
+| Removed or leaves | Before the lock | While they have no pending or counted payment |
+| Drops out after that | Their part shows as unpaid. Nobody else's changes. | Their part stays as it is |
+| Declines | Not counted before the lock. After it, shows as declined and unpaid. | Not counted unless they have paid |
+
+- Accepting works as in section 13. Someone who has not accepted is not shown an amount on their main screen.
+- **Accepted members** see the amount raised and every member's status.
+- **Link users** see the amount raised and their own part, status and payments only.
+- **Bank details:** the owner's verified account, shown to members and link users with something left to pay, once collecting is open.
+- **Changed account:** if the owner changes it while collecting, the page shows when it changed.
+- The owner cannot hand over while any payment is pending or counted, because they hold the money.
+- If the owner deletes their account, the group closes and becomes read-only. They are told what they have collected first.
+- A contribution group can be reported. Links are view-only.
+
+### Closing
+
+The owner can close at any time, whether or not everyone has paid, and can reopen. Pending payments must be decided first. No payment can be recorded while closed. Links stop 90 days after closing. A group with no payments can be deleted.
+
+---
+
+## 20. Later: Poola holds the pool
+
+Needs a licensed partner. Not part of this release, and nothing is stored for it yet.
+
+- **Joining after payments:** each newcomer's payment is shared back to earlier payers' wallets. This works even after withdrawal. If 35 people pay for ₦800,000 and 5 more join, the newcomers' ₦100,000 gives the first 35 about ₦2,857 each. Everyone ends at ₦20,000 and the pool is still ₦800,000.
+- **Refunds go out only as newcomers pay.** Nothing is credited before the money arrives.
+- **Leaving locks at withdrawal,** because no incoming money covers that refund.
+- **Wallet balances** are customer money, so the partner holds them.
+- **Any Poola fee** is undecided.
+
+---
+
+# Shared
+
+## 21. Data model
+
+Relations to `User` are shortened. The final schema is checked against Prisma 7 docs at implementation.
 
 ```prisma
+enum GroupType {
+  EXPENSE
+  CONTRIBUTION
+}
+
+enum ContributionType {
+  FIXED_TARGET
+  FIXED_AMOUNT
+}
+
+enum ExpenseCategory {
+  FOOD
+  TRANSPORT
+  DATA
+  GROCERIES
+  RENT
+  UTILITIES
+  FUN
+  OTHER
+}
+
+enum SplitType {
+  EQUAL
+  EXACT
+  PERCENTAGE
+  SHARES
+  FULL
+}
+
+enum PaymentMethod {
+  TRANSFER
+  CASH
+  OTHER
+  WAIVER
+}
+
+enum PaymentState {
+  PENDING
+  CONFIRMED
+  SELF_MARKED
+  REJECTED
+  REVERSED
+}
+
+enum PayoutType { // VIRTUAL_ACCOUNT later
+  BANK_ACCOUNT
+}
+
 enum TransferState {
   ACTIVE
   CARRIED
+}
+
+enum ReportReason {
+  UNKNOWN_PERSON
+  NOT_MINE
+  HARASSMENT
+  OTHER
+}
+
+model PayoutAccount {
+  id               String     @id @default(uuid(7))
+  userId           String
+  type             PayoutType @default(BANK_ACCOUNT)
+  bankCode         String
+  bankName         String
+  accountNumberEnc String     // encrypted
+  accountLast4     String
+  accountName      String     // resolved by the provider
+  verifiedAt       DateTime
+  replacedAt       DateTime?  // null = current; one current per user
+  createdAt        DateTime   @default(now())
+
+  @@index([userId, replacedAt])
+}
+
+// Anyone Poola knows about. Account holders have exactly one.
+model Person {
+  id          String   @id @default(uuid(7))
+  userId      String?  @unique
+  phoneE164   String?  @unique // only without an account; the user's phone lives on User
+  createdById String?  // User who first added them; null if they signed up first
+  createdAt   DateTime @default(now())
+
+  contacts     Contact[]
+  participants Participant[]
+  shares       ExpenseShare[]
+}
+
+// A user's private entry for a person.
+model Contact {
+  id          String   @id @default(uuid(7))
+  ownerId     String   // User
+  personId    String
+  displayName String
+  phoneE164   String?  // as the owner typed it
+  sharesBank  Boolean  @default(false)
+  lastUsedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  person Person @relation(fields: [personId], references: [id])
+
+  @@unique([ownerId, personId])
+  @@unique([ownerId, phoneE164])
+}
+
+model Expense {
+  id         String          @id @default(uuid(7))
+  groupId    String?         // null outside groups
+  authorId   String          // Person
+  payerId    String          // Person
+  viaLink    Boolean         @default(false)
+  settleUpId String?         // set = frozen
+  totalKobo  BigInt
+  splitType  SplitType
+  name       String
+  category   ExpenseCategory @default(OTHER)
+  occurredAt DateTime
+  photoKey   String?
+  version    Int             @default(1)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  deletedAt  DateTime?
+
+  group    BillGroup?     @relation(fields: [groupId], references: [id])
+  settleUp SettleUp?      @relation(fields: [settleUpId], references: [id])
+  shares   ExpenseShare[]
+
+  @@index([groupId, settleUpId])
+}
+
+model ExpenseShare {
+  id              String    @id @default(uuid(7))
+  expenseId       String
+  personId        String
+  displayName     String    // name used on this expense
+  position        Int
+  shareKobo       BigInt    // only the payer can have 0
+  splitValue      Int?      // basis points or weight
+  answerableUntil DateTime? // end of the "Not mine" window; null in groups and without an account
+  rejectedAt      DateTime? // on the payer's row, the whole expense is out
+
+  expense Expense @relation(fields: [expenseId], references: [id])
+  person  Person  @relation(fields: [personId], references: [id])
+
+  @@unique([expenseId, personId])
+  @@unique([expenseId, position])
+  @@index([personId])
+}
+
+model BillGroup {
+  id        String    @id @default(uuid(7))
+  type      GroupType
+  name      String
+  purpose   String?
+  ownerId   String    // User
+  emoji     String?
+  color     String?
+  endsAt    DateTime?
+  closedAt  DateTime?
+  version   Int       @default(1) // bumped by every expense, payment, member or setting change
+  createdAt DateTime  @default(now())
+
+  // Expense groups
+  splitType SplitType @default(EQUAL)
+  ownerOnly Boolean   @default(false) // who can add expenses
+  simplify  Boolean   @default(true)  // fewest payments
+
+  // Contribution groups
+  contributionType ContributionType?
+  targetKobo       BigInt?   // fixed target only
+  partKobo         BigInt?   // fixed amount: at creation; fixed target: at the lock
+  lockedAt         DateTime? // fixed target only
+
+  participants Participant[]
+  expenses     Expense[]
+  payments     Payment[]
+  settleUps    SettleUp[]
+
+  @@index([ownerId])
+}
+
+model Participant {
+  id          String    @id @default(uuid(7))
+  groupId     String
+  personId    String
+  displayName String
+  position    Int
+  weight      Int       @default(1)    // usual split by shares
+  contributes Boolean   @default(true) // only the owner can be false
+  acceptedAt  DateTime? // set at once for the owner
+  declinedAt  DateTime?
+  leftAt      DateTime?
+
+  group   BillGroup    @relation(fields: [groupId], references: [id])
+  person  Person       @relation(fields: [personId], references: [id])
+  devices LinkDevice[]
+
+  @@unique([groupId, personId])
+  @@unique([groupId, position])
+  @@index([personId])
+}
+
+// Outside groups, in expense groups, or into a pool (toId is the owner).
+model Payment {
+  id           String        @id @default(uuid(7))
+  groupId      String?
+  fromId       String        // Person who paid
+  toId         String        // Person who received
+  transferId   String?       // expense groups, when counted towards a transfer
+  amountKobo   BigInt
+  method       PaymentMethod
+  state        PaymentState
+  recordedById String        // Person
+  decidedById  String?       // Person who confirmed, rejected or reversed
+  decidedAt    DateTime?
+  createdAt    DateTime      @default(now())
+
+  group    BillGroup? @relation(fields: [groupId], references: [id])
+  transfer Transfer?  @relation(fields: [transferId], references: [id])
+
+  @@index([groupId, fromId, toId, state])
+  @@index([fromId, toId, state])
+}
+
+// Append-only. Lines in a batch always total 0. Contributions write none.
+model LedgerLine {
+  id             String   @id @default(uuid(7))
+  batchId        String
+  groupId        String?  // null outside groups
+  expenseId      String?
+  paymentId      String?
+  settleUpId     String?
+  personId       String
+  counterpartyId String
+  amountKobo     BigInt   // + is owed, - owes
+  createdAt      DateTime @default(now())
+
+  @@index([personId, counterpartyId, groupId])
+  @@index([groupId, personId])
+  @@index([batchId])
 }
 
 model SettleUp {
   id          String   @id @default(uuid(7))
   groupId     String
   number      Int      // 1, 2, 3 within the group
-  createdById String   // Participant
+  createdById String   // Person
   simplified  Boolean  // true if the simplified plan was used
   createdAt   DateTime @default(now())
 
   group     BillGroup  @relation(fields: [groupId], references: [id])
-  bills     Bill[]
+  expenses  Expense[]
   transfers Transfer[]
 
   @@unique([groupId, number])
@@ -725,8 +815,8 @@ model SettleUp {
 model Transfer {
   id         String        @id @default(uuid(7))
   settleUpId String
-  fromId     String        // Participant
-  toId       String        // Participant
+  fromId     String        // Person
+  toId       String        // Person
   amountKobo BigInt
   state      TransferState @default(ACTIVE)
 
@@ -744,69 +834,176 @@ model LinkDevice {
   revokedAt     DateTime?
   createdAt     DateTime  @default(now())
 
+  participant Participant @relation(fields: [participantId], references: [id])
+
   @@index([participantId])
 }
 
-model GroupEvent {
+// History of expenses and groups.
+model ActivityEvent {
   id        String   @id @default(uuid(7))
-  groupId   String
-  actorId   String   // Participant
+  groupId   String?
+  expenseId String?
+  paymentId String?
+  actorId   String   // Person
   action    String
   before    Json?
   after     Json?
   createdAt DateTime @default(now())
 
   @@index([groupId, createdAt])
+  @@index([expenseId, createdAt])
+}
+
+model Report {
+  id         String       @id @default(uuid(7))
+  expenseId  String?      // one of expenseId or groupId
+  groupId    String?
+  reporterId String       // User
+  reason     ReportReason
+  details    String?
+  reviewedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@unique([expenseId, reporterId])
+  @@unique([groupId, reporterId])
 }
 ```
 
+`AccessLink` is in the auth spec.
+
+**Ledger example:** you pay ₦30,000 for you, Billy and Alicia. Each debt adds a pair of lines: Billy `-10,000` and you `+10,000`, then Alicia `-10,000` and you `+10,000`. Your own share needs no lines. When Billy pays, Billy gets `+10,000` and you get `-10,000`. Edits, deletions, "Not mine" and undone payments add lines that reverse the old effect. Amounts are never updated, and merging people changes only who a line names.
+
+### Rules enforced in SQL
+
+- Amounts are above zero, except the payer's share. Expenses and targets are at most ₦100,000,000.
+- A payment goes between two different people, and so does a ledger line.
+- A `Person` with an account has no phone of its own.
+- A contribution group has a contribution type. A fixed target has a target, and a fixed amount has a part. An expense group has none of these.
+- An expense, settle-up or transfer payment never belongs to a contribution group (checked in the service).
+- A report names exactly one expense or group, and an activity event at least one subject.
+- Each user has at most one current bank account.
+
 ---
 
-## 22. API additions
+## 22. API
 
-`PATCH` and `DELETE /v1/bills/:id`, its photo, history and report routes, and the payment decision routes are shared with Part A.
+All routes need an onboarded user unless noted. Bodies are validated with Zod. Amounts are integer kobo. Creating an expense, group, payment or settle-up needs an `Idempotency-Key`. People who are not involved get `404`.
+
+### Accounts and people
+
+| Method & path | Purpose |
+| :--- | :--- |
+| `GET /v1/banks` | List banks (`@AllowIncompleteOnboarding()`) |
+| `POST /v1/users/me/payout-account/resolve` | Look up an account name (`@AllowIncompleteOnboarding()`) |
+| `GET`, `PUT /v1/users/me/payout-account` | Read or save it (`@AllowIncompleteOnboarding()`). Changing needs an OTP. |
+| `POST /v1/users/me/payout-account/request-otp` | OTP for replacing an account |
+| `GET`, `POST /v1/contacts` | List or add |
+| `PATCH /v1/contacts/:id` | Rename, add or correct a phone, share bank account |
+| `GET /v1/home` | Totals, people and groups |
+| `GET /v1/people/:personId` | Balance, expenses and payments with that person |
+| `POST /v1/people/:personId/payments` | Record or claim a payment |
+| `POST /v1/people/:personId/links` | Share the balance |
+
+### Expenses and payments
+
+| Method & path | Purpose |
+| :--- | :--- |
+| `POST /v1/expenses` | Create outside groups |
+| `GET`, `PATCH`, `DELETE /v1/expenses/:id` | Read, edit, delete |
+| `GET /v1/expenses/:id/history` | Edit history |
+| `POST`, `DELETE /v1/expenses/:id/photo` | Upload, replace or remove the photo |
+| `POST`, `DELETE /v1/expenses/:id/not-mine` | Mark or withdraw |
+| `POST /v1/expenses/:id/report` | Report |
+| `POST /v1/payments/:id/confirm`, `/reject`, `/reverse` | Decide or undo |
+
+### Groups
 
 | Method & path | Who | Purpose |
 | :--- | :--- | :--- |
 | `POST`, `GET /v1/groups` | Account holder | Create or list |
-| `GET /v1/groups/:id` | Member | Group and your balance |
+| `GET /v1/groups/:id` | Member | Group and your position |
 | `PATCH`, `DELETE /v1/groups/:id` | Owner | Settings, or delete when empty |
 | `POST /v1/groups/:id/participants` | Owner | Add people |
 | `DELETE /v1/groups/:id/participants/:pid` | Owner | Remove |
 | `POST /v1/groups/:id/accept`, `/decline`, `/leave` | Member | Respond or leave |
 | `POST /v1/groups/:id/owner` | Owner | Hand over |
 | `POST /v1/groups/:id/close`, `/reopen` | Owner | Close or reopen |
-| `POST`, `GET /v1/groups/:id/bills` | Member | Add or list bills |
-| `GET /v1/groups/:id/balances` | Member | Overall and direct |
 | `GET /v1/groups/:id/activity` | Member | Recent changes |
 | `POST /v1/groups/:id/payments` | Member | Record or claim a payment |
-| `POST /v1/groups/:id/settle-ups/preview` | Owner | Preview |
-| `POST`, `GET /v1/groups/:id/settle-ups` | Owner to create, members to read | Settle up, history |
-| `POST /v1/groups/:id/links` | Owner | Create a participant's link |
+| `POST /v1/groups/:id/links` | Owner | Create a member's link |
 | `POST /v1/groups/:id/report` | Invited or accepted member | Report |
-| `POST /v1/public/links/:token/otp/request`, `/verify` | Link | Confirm the device |
-| `POST /v1/public/links/:token/bills` | Link with confirmed device | Add a bill |
+| `POST`, `GET /v1/groups/:id/expenses` | Member, expense groups | Add or list |
+| `GET /v1/groups/:id/balances` | Member, expense groups | Overall and direct |
+| `POST /v1/groups/:id/settle-ups/preview` | Owner, expense groups | Preview |
+| `POST`, `GET /v1/groups/:id/settle-ups` | Owner to create, members to read | Settle up, history |
+| `POST /v1/groups/:id/lock`, `/unlock` | Owner, fixed target | Lock or unlock the member list |
+| `GET /v1/groups/:id/contributions` | Member, contribution groups | Amount raised and statuses |
 
-Creating a group, bill, payment or settle-up needs an `Idempotency-Key`. Non-members get `404`. Device codes use the auth spec's OTP limits.
+### Links
 
-**Backend modules:** `groups`, `settle-ups`. The netting plan is a pure function. **Mobile screens:** groups list, create group, group, members, settings, record payment, settle-up preview, settle-up details. **Web:** group view and add-bill form under `/s/[token]`.
+| Method & path | Purpose |
+| :--- | :--- |
+| `DELETE /v1/links/:id` | Revoke, by its creator or the group owner |
+| `GET /v1/public/links/:token` | View (`@LinkAccess('VIEW')`) |
+| `POST /v1/public/links/:token/otp/request`, `/verify` | Confirm the device, expense groups |
+| `POST /v1/public/links/:token/expenses` | Add an expense, with a confirmed device |
+
+### Where it is built
+
+- **Backend modules:** `payout-accounts`, `people`, `expenses`, `payments`, `ledger`, `links`, `groups`, `settle-ups`, `contributions`. The split calculator, netting plan and part calculator are pure functions.
+- **Providers:** account lookups sit behind `PaymentsProvider`, photos behind a storage interface.
+- **Mobile screens:** bank account, Home, log expense, people and split, person, expense details, record payment, create group, expense group, contribution group, members, settings, settle-up preview and details. A draft expense survives the app closing.
+- **Web:** `web/app/s/[token]/page.tsx` for balances and groups.
 
 ---
 
 ## 23. Acceptance tests
 
-- Overall balances total 0 after any mix of bills, edits, payments, reversals and settle-ups.
+### Expenses and balances
+- Shares equal the total for every split type, for 2 to 50 people, over random totals.
+- Both people always see the same balance, with opposite signs, after any mix of expenses, edits, deletions, "Not mine", payments and reversals.
+- Every ledger batch totals 0.
+- The Billy and Alicia example gives ₦4,000 and ₦10,000.
+- A group expense or payment never changes a balance outside the group.
+- Repeating a create request with the same key makes one record.
+- Two simultaneous payments cannot exceed the balance.
+- "Not mine" removes one share from both sides, and "I didn't pay this" removes the whole expense. Withdrawing either restores it.
+- A creator cannot use "Not mine", and nobody can after 30 days.
+- A user cannot read an expense they are not on, or another user's contacts.
+
+### People, links and bank details
+- Two users adding one phone get one person, and one balance once that person joins.
+- Verifying a phone links the right history, and opening a link never does.
+- Merging people changes no amount, and is refused when they share an expense or group.
+- A link never shows a balance with anyone else, or another person's payments.
+- Naming someone as payer never reveals their bank details.
+- A link stops 90 days after the balance reaches zero, and works again after a new expense.
+- A new user cannot finish onboarding without a verified account, except by outage deferral.
+- A failed photo upload never loses the expense, and stored photos contain no location data.
+
+### Expense groups
+- Overall balances total 0 after any mix of expenses, edits, payments, reversals and settle-ups.
 - For random groups, the plan keeps every overall balance and never has more payments than direct debts. Include the A, B, C, X, Y case.
-- Paying every transfer leaves everyone even when there are no new bills.
-- Adding a bill while settling up puts it in exactly one period.
+- Paying every transfer leaves everyone even when there are no new expenses.
+- Adding an expense while settling up puts it in exactly one period.
 - Confirming an old preview fails and changes nothing.
 - The ₦2,000 and ₦1,500 carry-forward example gives ₦500.
-- A frozen bill cannot be edited or deleted by anyone.
-- A payment recorded above the direct debt is refused, including two at the same moment.
+- A frozen expense cannot be edited or deleted by anyone.
 - Nobody with a debt, credit or pending payment can leave or be removed.
-- A late joiner is on no earlier bill.
 - A device code is only ever sent to the saved phone, and changing that phone signs out devices.
-- A link without a confirmed device, or in an owner-only group, cannot add bills.
-- Bank details are hidden until acceptance, and from anyone who owes that person nothing.
-- A link user never sees another person's balance or payments.
+- A link without a confirmed device, or in an owner-only group, cannot add expenses.
 - Only the owner can settle up.
+
+### Contribution groups
+- ₦800,000 for 35 people gives ₦22,858 each and ₦30 above target. For any target and count, the extra is under ₦1 per contributor.
+- Adding a member before the lock changes every part. A fixed amount group's part never changes.
+- No payment can be recorded before the lock, and no unlock can happen after one, including at the same moment.
+- A member cannot pay more than their part, including two payments at the same moment.
+- A dropped-out member's part stays unpaid and no other part changes.
+- Contributions write no ledger lines and never change any balance or total.
+- Bank details stay hidden until collecting is open.
+- A link user never sees another member's status.
+- The owner cannot hand over while a payment is pending or counted.
+
+Screens hold at 360dp and 1.3x text size.

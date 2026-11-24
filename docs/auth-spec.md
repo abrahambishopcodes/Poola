@@ -1,6 +1,6 @@
 # Poola — Authentication & Authorization Specification
 
-> **Status:** v3 — Core Decisions Locked (updated for [bills](./bills-spec.md): bank account in onboarding, optional phones for added people, groups)  
+> **Status:** v4 — Core Decisions Locked (updated for [expenses and groups](./bills-spec.md): one person record per human, balance links, contribution groups)  
 > **Scope:** `backend/` (NestJS 12, Prisma 7, PostgreSQL 18, Redis 8), `mobile/` (Expo SDK 58 / React Native 0.88), `web/` (Next.js 16)
 
 ---
@@ -13,7 +13,7 @@
 | 2 | **Phone Requirement** | **Mandatory for all users**, including Google and Apple sign-ups (verified via OTP during onboarding). |
 | 3 | **Sign in with Apple** | **Included in MVP** (rendered on iOS for App Store Guideline 4.8 parity). |
 | 4 | **Mobile Google Sign-In** | **Native** (`@react-native-google-signin/google-signin`) via Expo Development Build. |
-| 5 | **Debtor Web Link Token** | **High-entropy 22-char Base62 token** (`poola.app/s/<22-char>`), stored SHA-256 hashed. |
+| 5 | **Web Link Token** | **High-entropy 22-char Base62 token** (`poola.app/s/<22-char>`), stored SHA-256 hashed. |
 | 6 | **JWT Signing Algorithm** | **`HS256`** with a 256-bit+ secret (encapsulated in `TokenService` for future asymmetric migration). |
 | 7 | **Phone Country Scope** | **Nigeria (`+234`) only** at launch (column remains E.164 for future international expansion). |
 | 8 | **API Route Structure** | Clean module split: **`/v1/auth/*`** (sign-in, tokens, sessions, linked identities) and **`/v1/users/me`** (current user profile, phone verification/change, bank account, account deletion). |
@@ -46,12 +46,12 @@ Every incoming request to the Poola API resolves to one of three principal types
 
 | Principal | How Authenticated | Primary Surface | Typical Capabilities |
 | :--- | :--- | :--- | :--- |
-| **`User` (account holder)** | `Authorization: Bearer <access_jwt>` | `mobile/` (MVP), `web/` dashboard (v2) | Full CRUD on own bills and groups, send reminders, manage payout bank details, manage profile & sessions, take part in others' bills and groups. May owe or be owed on any bill. |
-| **`DebtorLink` (Scoped Capability Principal)** | `X-Poola-Link-Token: <token>` (or validated route param) | `web/` debtor view (`/s/[token]`) | Strictly scoped to a single `(groupId, participantId)`: view breakdown & history, add bill (if group allows), flag/dispute, snooze/opt-out, initiate payment. |
+| **`User` (account holder)** | `Authorization: Bearer <access_jwt>` | `mobile/` (MVP), `web/` dashboard (v2) | Full CRUD on own expenses and groups, send reminders, manage payout bank details, manage profile & sessions, take part in others' expenses and groups. May owe or be owed. |
+| **`AccessLink` (Scoped Capability Principal)** | `X-Poola-Link-Token: <token>` (or validated route param) | `web/` link view (`/s/[token]`) | Strictly scoped to one balance between two people, or one group member: view breakdown & history, add expense (if an expense group allows), flag/dispute, snooze/opt-out, initiate payment. |
 | **`Anonymous`** | None | `web/` landing, auth endpoints, payment webhooks (HMAC-verified separately) | Request/verify OTP, OAuth exchange, refresh session, health checks. |
 
 > [!IMPORTANT]
-> **Separate Auth Domains:** Payment webhooks (Paystack) and messaging webhooks (WhatsApp / Termii delivery receipts) use provider-specific **HMAC signature verification** and never share user or debtor auth middleware.
+> **Separate Auth Domains:** Payment webhooks (Paystack) and messaging webhooks (WhatsApp / Termii delivery receipts) use provider-specific **HMAC signature verification** and never share user or link auth middleware.
 
 ---
 
@@ -66,10 +66,12 @@ Every incoming request to the Poola API resolves to one of three principal types
   - `PHONE` (`providerUserId` = `+234…` E.164 phone number)
   - `GOOGLE` (`providerUserId` = Google immutable `sub` claim)
   - `APPLE` (`providerUserId` = Apple immutable `sub` claim)
-- **Shadow Participants & History Claiming:**
-  - When a user adds Tobi to a bill, Tobi exists as a **`Person`** in that user's private list and a **`Participant`** in the group, both with `userId = null`. Phone is optional.
-  - If Tobi was added with `+234803...`, the moment Tobi verifies it the backend associates matching unlinked `Person` and `Participant` records (`userId = tobi.id`) inside a transaction.
-  - If Tobi was added without a phone, nothing links until the person who added Tobi adds one. Opening a link never claims a record, because links can be forwarded.
+- **People & History Claiming:**
+  - Everyone on an expense or in a group is a **`Person`**. Each account holder has exactly one, created when their phone is verified.
+  - When a user adds Tobi with `+234803...` and that phone has no account, a `Person` holds the phone. Anyone else who adds the same phone refers to the same `Person`.
+  - The moment Tobi verifies that phone, the backend sets `Person.userId` and clears `Person.phoneE164` (the phone now lives on `User`) in one transaction. All of Tobi's history is there at once.
+  - If Tobi was added without a phone, nothing links until the user who added Tobi adds one. Opening a link never claims a record, because links can be forwarded.
+  - Contact names are private to the user who saved them. Merging rules are in the [expenses spec, section 10](./bills-spec.md).
 
 ### 3.2 Unified Onboarding State Machine
 New and returning users start on the same Welcome screen. Because phone verification is mandatory for **all** users, Google/Apple sign-ups pass through a quick WhatsApp number verification step. Every user then needs a name and a verified bank account before entering Home:
@@ -83,7 +85,7 @@ flowchart TD
     E -->|Yes| T
     E -->|No| I["Create User + AuthIdentity(PHONE)"]
     I --> J["Complete Profile<br/>(First & Last Name)"]
-    J --> K["Claim Shadow Participants<br/>(by verified phone)"]
+    J --> K["Claim Person Record<br/>(by verified phone)"]
     K --> BA{"Verified Bank Account<br/>or Outage Deferral?"}
     BA -->|Yes| H["Issue onboarded Tokens -> Home"]
     BA -->|No| BB["Add Bank Account<br/>(confirm resolved name)"]
@@ -108,8 +110,8 @@ flowchart TD
 > [!NOTE]
 > **Seamless Google/Apple + Existing Phone Merge:** If a user previously signed up with Phone OTP and later taps *Continue with Google* (or *Apple*), they will be asked to verify their WhatsApp number. Once they pass OTP verification, they have proved ownership of **both** the OAuth account and the phone number — so the backend merges the new OAuth identity onto their existing `User` automatically instead of throwing a "Phone number already in use" error.
 
-- **Onboarding Gate:** Until `phoneVerifiedAt != null`, `firstName != null` and there is a current verified `PayoutAccount` (or `payoutDeferredAt != null`), the user's JWT carries `"onboarded": false`. App-feature routes (bills, groups, reminders) require `onboarded: true`, while `/v1/users/me/*` and `/v1/auth/*` remain accessible so the user can finish onboarding.
-- **Bank account step:** The last onboarding step. The user enters bank and account number, sees the name resolved by the payments provider (Paystack first), and confirms it. If the provider is down, the API sets `payoutDeferredAt` and lets the user in, but sharing links stays blocked until an account is verified. That block is checked against `PayoutAccount` on the server, not the JWT. A wrong account number never grants a deferral. Full rules: [bills spec, section 4](./bills-spec.md).
+- **Onboarding Gate:** Until `phoneVerifiedAt != null`, `firstName != null` and there is a current verified `PayoutAccount` (or `payoutDeferredAt != null`), the user's JWT carries `"onboarded": false`. App-feature routes (expenses, groups, reminders) require `onboarded: true`, while `/v1/users/me/*` and `/v1/auth/*` remain accessible so the user can finish onboarding.
+- **Bank account step:** The last onboarding step. The user enters bank and account number, sees the name resolved by the payments provider (Paystack first), and confirms it. If the provider is down, the API sets `payoutDeferredAt` and lets the user in, but sharing links stays blocked until an account is verified. That block is checked against `PayoutAccount` on the server, not the JWT. A wrong account number never grants a deferral. Full rules: [expenses spec, section 4](./bills-spec.md).
 
 ---
 
@@ -138,7 +140,7 @@ sequenceDiagram
         API-->>M: 401 AUTH_OTP_INVALID / AUTH_OTP_EXPIRED
     else Valid
         API->>R: Delete OTP challenge (single-use)
-        API->>DB: Upsert User + AuthIdentity(PHONE) + claim shadow participants
+        API->>DB: Upsert User + AuthIdentity(PHONE) + claim person record
         API->>DB: Create Session (hashed refreshToken, tokenFamilyId)
         API-->>M: 200 { accessToken, refreshToken, user, isNewUser, onboarding }
     end
@@ -205,17 +207,17 @@ sequenceDiagram
 
 ---
 
-## 5. Debtor Web View Access (Capability-Link Auth)
+## 5. Web Link Access (Capability-Link Auth)
 
-Debtors never create an account. Their access is governed by a **22-character Base62 Capability Token** (128 bits of CSPRNG entropy) embedded in the WhatsApp/SMS URL:
+People without an account use a link. Their access is governed by a **22-character Base62 Capability Token** (128 bits of CSPRNG entropy) embedded in the WhatsApp/SMS URL:
 
 - **URL format:** `https://poola.app/s/7kP9mQx2vR4nL8wZ1tBcDf`
-- **Storage:** Only `SHA-256(token)` is stored in `DebtorAccessLink.tokenHash`.
-- **Scope:** Strictly scoped to one `(participantId, groupId)` and an explicit `scopes` array (`VIEW`, `ADD_BILL`, `DISPUTE`, `SNOOZE`, `PAY`).
+- **Storage:** Only `SHA-256(token)` is stored in `AccessLink.tokenHash`.
+- **Scope:** Exactly one of a **balance** (the creator and one `personId`) or a **group member** (`participantId`), plus an explicit `scopes` array (`VIEW`, `ADD_EXPENSE`, `DISPUTE`, `SNOOZE`, `PAY`). `ADD_EXPENSE` is only for expense groups.
 - **Privacy headers (`web/`):** `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow` on `/s/*`.
-- **Creation:** For an individual bill, its creator, or its payer if they have an account. For a group, its owner. Tokens are stored hashed and cannot be shown twice, so each share creates a new link. **Up to 5 can be active per participant**, and earlier links keep working.
-- **Revocation & Expiry:** The creator can revoke any link at any time; settled bills' and closed groups' links remain read-only for 90 days so people can revisit their record.
-- **Forbidden for debtor links:** Cannot edit/delete others' bills, cannot mark themselves "paid outside app", cannot change splits, cannot view anyone's other groups, cannot see other participants' payment status, cannot trigger reminders.
+- **Creation:** For a balance, either account holder in it. For a group, its owner. Tokens are stored hashed and cannot be shown twice, so each share creates a new link. **Up to 5 can be active** per balance creator and person, or per group member, and earlier links keep working.
+- **Revocation & Expiry:** The link's creator, or the group's owner, can revoke it at any time. Links stop 90 days after the balance reaches zero or the group closes. A new expense, or reopening the group, clears that.
+- **Forbidden for links:** Cannot edit/delete expenses, cannot mark themselves "paid outside app", cannot change splits, cannot view any other balance or group, cannot see other people's payment status, cannot trigger reminders.
 
 ---
 
@@ -223,40 +225,52 @@ Debtors never create an account. Their access is governed by a **22-character Ba
 
 ### 6.1 Permission Matrix
 
-Owner, payer and participant are roles on a specific bill or group, not types of user. One person can hold several. **Owner** means the bill's creator or the group's owner. **Payer** is the person owed.
+These are roles on one expense, balance or group, not types of user. One person can hold several. All roles except the link need an account.
 
-| Resource / Action | Owner | Payer (with account) | Other participant (with account) | Capability link | v2 Organiser (Pot) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Create bill / group | Yes | Yes (own) | Yes (own) | No | Yes |
-| Edit / delete bill (logged in history) | Own bills; any unsettled bill in own group | Own bills | Own bills | No | Yes |
-| Add bill to a group | Yes | Yes | Yes | If group allows | No (fixed levy) |
-| Accept an individual bill logged by someone else | N/A | Yes | No | No | N/A |
-| Accept / decline / leave a group | Leave after handing over | Yes | Yes | No | N/A |
-| Add / remove people, change group settings | Yes | No | No | No | Yes |
-| Settle up / trigger netting | Yes | No | No | No | Yes |
-| Mark a share paid or waived | Only if the payer | Yes | No | No | Yes |
-| Mark a share paid when the payer has no account | Yes (labelled "marked by") | N/A | No | No | N/A |
-| Say "I've paid" (pending until payer confirms) | Own share | N/A | Own share | No | N/A |
-| Confirm / reject a payment | Only if the payer | Yes | No | No | Yes |
-| Undo a payment | If recorded it or the payer | Yes | If recorded it | No | Yes |
-| View bank details of the person owed | If they owe them, once that person accepts | Own | If they owe them, once that person accepts | If they owe them, once that person accepts | N/A |
-| Pay via Paystack (later) | Own share | N/A | Own share | Own share | N/A |
-| Flag / dispute a bill (later) | Resolve | Yes | Own share | Own share | Resolve dispute |
-| Configure reminders (later) | Yes | No | No | No | Yes |
-| Snooze / opt out of reminders (later) | Yes (for self) | N/A | Yes (for self) | Yes (for self) | No |
-| Create a link | Yes | Individual bills only | No | No | Yes |
-| Revoke a link | Yes | No | No | No | Yes |
-| Export statements / CSV (v2 Pro) | Pro tier | Pro tier | Pro tier | No | Organiser |
-| Manage own profile, bank account, phone, sessions, linked logins | Yes | Yes | Yes | No | Yes |
+#### Expenses and balances outside groups
+
+| Action | Creator | Person owed | Person owing | Link |
+| :--- | :---: | :---: | :---: | :---: |
+| Log an expense they are on | Yes | Yes | Yes | No |
+| Edit / delete an expense (logged in history) | Yes | No | No | No |
+| Mark "Not mine" or "I didn't pay this" | No | If not the creator | If not the creator | No |
+| Record a payment or waive | If owed | Yes | No | No |
+| Say "I've paid" (pending until confirmed) | If owing | N/A | Yes | No |
+| Record a payment when the person owed has no account | If owing | N/A | Yes (labelled "marked by") | No |
+| Confirm / reject a payment | If owed | Yes | No | No |
+| Undo a payment | If recorded it or owed | Yes | If recorded it | No |
+| View the owed person's bank details | If owing and shared | Own | If shared | While owing the sharer |
+| Create or revoke a balance link | If in that balance | Yes (own links) | Yes (own links) | No |
+| Report an expense | No | Yes | Yes | No |
+
+#### Groups
+
+| Action | Owner | Accepted member | Invited | Link |
+| :--- | :---: | :---: | :---: | :---: |
+| Accept / decline | N/A | N/A | Yes | No |
+| Leave | After handing over | If the group's rules allow | N/A | No |
+| Add / remove people, settings, links, close | Yes | No | No | No |
+| **Expense group:** add an expense | Yes | If the group allows | No | If the group allows |
+| **Expense group:** edit / delete an unsettled expense | Any | Own | No | No |
+| **Expense group:** settle up | Yes | No | No | No |
+| **Expense group:** record, confirm or reject a payment | If owed, or if the person owed has no account | If owed | No | No |
+| **Expense group:** say "I've paid" | If owing | If owing | No | No |
+| **Contribution group:** lock / unlock members | Yes | No | No | No |
+| **Contribution group:** record, confirm, reject or undo a payment | Yes | No | No | No |
+| **Contribution group:** say "I've paid" | N/A | Yes | No | No |
+| See every balance or contribution | Yes | Yes | No | Own only |
+| Report | No | Yes | Yes | No |
+
+Later: pay via Paystack, disputes, reminders and snoozing, exports for Pro. Everyone manages their own profile, bank account, phone, sessions and linked logins.
 
 ### 6.2 NestJS Guard & Decorator Pipeline
 1. **Global `JwtAuthGuard` (Secure by Default):** Every route requires a valid `User` JWT and `onboarded: true`, unless overridden by a decorator:
    - `@Public()` — skips JWT auth (OTP, OAuth, refresh, health).
    - `@AllowIncompleteOnboarding()` — allows valid JWT with `onboarded: false` (used on `/v1/users/me`, `/v1/users/me/phone/*`, `/v1/users/me/payout-account*`, `/v1/banks`, `/v1/auth/logout`, `/v1/auth/refresh`).
-   - `@DebtorLinkAccess(requiredScope)` — skips JWT auth, validates `DebtorAccessLink` token & scope, attaches `req.debtorLink`.
+   - `@LinkAccess(requiredScope)` — skips JWT auth, validates `AccessLink` token & scope, attaches `req.accessLink`.
    - `@RequireTier('PRO')` — future v2 entitlement guard.
-2. **Parameter Decorators:** `@CurrentUser()` and `@CurrentDebtorLink()`.
-3. **Service-Layer Ownership Checks:** Every query is explicitly scoped by `actor.userId` or `actor.participantId` to prevent IDOR.
+2. **Parameter Decorators:** `@CurrentUser()` and `@CurrentAccessLink()`.
+3. **Service-Layer Ownership Checks:** Every query is explicitly scoped by `actor.userId`, or by the link's `personId` or `participantId`, to prevent IDOR.
 
 ---
 
@@ -340,20 +354,30 @@ model Session {
   @@index([tokenFamilyId])
 }
 
-model DebtorAccessLink {
-  id            String    @id @default(uuid(7))
-  tokenHash     String    @unique // SHA-256 of 22-char Base62 token
-  participantId String    // FK to Participant (bills spec)
-  groupId       String    // FK to BillGroup (bills spec)
-  scopes        String[]  // ["VIEW", "ADD_BILL", "DISPUTE", "SNOOZE", "PAY"]
+enum LinkScope {
+  VIEW
+  ADD_EXPENSE
+  DISPUTE
+  SNOOZE
+  PAY
+}
+
+// Exactly one of personId (a balance with the creator) or participantId (a group member).
+model AccessLink {
+  id            String      @id @default(uuid(7))
+  tokenHash     String      @unique // SHA-256 of 22-char Base62 token
+  createdById   String      // User who shared it
+  personId      String?     // FK to Person (expenses spec)
+  participantId String?     // FK to Participant (expenses spec)
+  scopes        LinkScope[]
   expiresAt     DateTime?
   revokedAt     DateTime?
   lastOpenedAt  DateTime?
-  openCount     Int       @default(0)
-  createdAt     DateTime  @default(now())
+  openCount     Int         @default(0)
+  createdAt     DateTime    @default(now())
 
+  @@index([createdById, personId])
   @@index([participantId])
-  @@index([groupId])
 }
 
 model AuthAuditLog {
@@ -383,7 +407,7 @@ All request bodies validated with Zod via NestJS 12 `StandardSchemaValidationPip
 | Method & Path | Guard | Purpose |
 | :--- | :--- | :--- |
 | `POST /v1/auth/otp/request` | `@Public()` | Request WhatsApp/SMS OTP for Nigerian phone number |
-| `POST /v1/auth/otp/verify` | `@Public()` | Verify OTP, upsert user, claim shadow participants, issue tokens |
+| `POST /v1/auth/otp/verify` | `@Public()` | Verify OTP, upsert user, claim person record, issue tokens |
 | `POST /v1/auth/oauth/google` | `@Public()` | Verify Google ID token, issue tokens (with onboarding status) |
 | `POST /v1/auth/oauth/apple` | `@Public()` | Verify Apple ID token, persist first-login name, issue tokens |
 | `POST /v1/auth/refresh` | `@Public()` | Rotate refresh token (with 15s grace window & reuse detection) |
@@ -402,7 +426,7 @@ All request bodies validated with Zod via NestJS 12 `StandardSchemaValidationPip
 | `GET /v1/users/me` | `@AllowIncompleteOnboarding()` | Fetch current user profile, onboarding state, linked providers, plan tier |
 | `PATCH /v1/users/me` | `@AllowIncompleteOnboarding()` | Update `firstName`, `lastName`, `defaultTone` |
 | `POST /v1/users/me/phone/request-otp` | `@AllowIncompleteOnboarding()` | Request WhatsApp/SMS OTP to complete onboarding or change phone number |
-| `POST /v1/users/me/phone/verify` | `@AllowIncompleteOnboarding()` | Verify phone (merges into existing account if triggered during OAuth onboarding, claims shadow participants, returns fresh tokens with the updated `onboarded` state) |
+| `POST /v1/users/me/phone/verify` | `@AllowIncompleteOnboarding()` | Verify phone (merges into existing account if triggered during OAuth onboarding, claims the person record, returns fresh tokens with the updated `onboarded` state) |
 | `GET /v1/banks` | `@AllowIncompleteOnboarding()` | List banks |
 | `POST /v1/users/me/payout-account/resolve` | `@AllowIncompleteOnboarding()` | Look up an account name. During a provider outage, grants the deferral and returns fresh tokens |
 | `GET /v1/users/me/payout-account` | `@AllowIncompleteOnboarding()` | Read the current account |
@@ -410,17 +434,17 @@ All request bodies validated with Zod via NestJS 12 `StandardSchemaValidationPip
 | `POST /v1/users/me/payout-account/request-otp` | `JwtAuthGuard` | Request the OTP needed to replace an account |
 | `DELETE /v1/users/me` | `JwtAuthGuard` | Soft-delete & anonymize user PII while preserving counterparty financial records |
 
-### 8.3 Debtor Web View — `/v1/public/links/:token/*`
+### 8.3 Web Link View — `/v1/public/links/:token/*`
 
 | Method & Path | Guard | Purpose |
 | :--- | :--- | :--- |
-| `GET /v1/public/links/:token` | `@DebtorLinkAccess('VIEW')` | Validate link, increment `openCount` (not for link previews), return scoped bill/group breakdown & allowed scopes |
-| `POST /v1/public/links/:token/otp/request` | `@DebtorLinkAccess('ADD_BILL')` | Send a code to the phone the owner saved, never another number |
-| `POST /v1/public/links/:token/otp/verify` | `@DebtorLinkAccess('ADD_BILL')` | Confirm the device for 90 days |
-| `POST /v1/public/links/:token/bills` | `@DebtorLinkAccess('ADD_BILL')` + confirmed device | Add a group bill |
-| `POST /v1/public/links/:token/disputes` | `@DebtorLinkAccess('DISPUTE')` | Flag/dispute a bill |
-| `POST /v1/public/links/:token/snooze` | `@DebtorLinkAccess('SNOOZE')` | Snooze reminder or opt out |
-| `POST /v1/public/links/:token/pay` | `@DebtorLinkAccess('PAY')` | Initiate Paystack checkout or fetch the payer's verified transfer details |
+| `GET /v1/public/links/:token` | `@LinkAccess('VIEW')` | Validate link, increment `openCount` (not for link previews), return scoped balance/group breakdown & allowed scopes |
+| `POST /v1/public/links/:token/otp/request` | `@LinkAccess('ADD_EXPENSE')` | Send a code to the phone the owner saved, never another number |
+| `POST /v1/public/links/:token/otp/verify` | `@LinkAccess('ADD_EXPENSE')` | Confirm the device for 90 days |
+| `POST /v1/public/links/:token/expenses` | `@LinkAccess('ADD_EXPENSE')` + confirmed device | Add a group expense |
+| `POST /v1/public/links/:token/disputes` | `@LinkAccess('DISPUTE')` | Flag/dispute an expense |
+| `POST /v1/public/links/:token/snooze` | `@LinkAccess('SNOOZE')` | Snooze reminder or opt out |
+| `POST /v1/public/links/:token/pay` | `@LinkAccess('PAY')` | Initiate Paystack checkout or fetch the owed person's verified transfer details |
 
 ---
 
@@ -458,5 +482,5 @@ Using `@nestjs/throttler` backed by Redis 8:
 - **Offline Tolerance:** On app boot, hydrate `refreshToken` from `expo-secure-store`. If `/auth/refresh` fails due to network offline (not `401`), keep the user in the app with cached state rather than logging them out.
 
 ### Web (`Next.js 16`)
-- Debtor view at `web/app/s/[token]/page.tsx` (Server Component fetches from NestJS with `cache: 'no-store'`).
+- Link view at `web/app/s/[token]/page.tsx` (Server Component fetches from NestJS with `cache: 'no-store'`).
 - Set `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow` for `/s/:path*` in `web/next.config.ts`.

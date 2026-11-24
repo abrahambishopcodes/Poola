@@ -2,7 +2,7 @@
 
 > **Status:** v1. Core decisions agreed. Legal review required before launch.
 > **Scope:** `backend/` (NestJS 12, Prisma 7, PostgreSQL, Redis), `mobile/` (Expo SDK 58)
-> **Depends on:** [Authentication & Authorization](./auth-spec.md), [Bills](./bills-spec.md) (people, bank accounts, photo storage)
+> **Depends on:** [Authentication & Authorization](./auth-spec.md), [Expenses and Groups](./bills-spec.md) (people, bank accounts, photo storage)
 
 ---
 
@@ -96,7 +96,7 @@ Acceptance is stored with the time and terms version. Any change to amount, freq
 | Grace period | Default: 1 day | 0 to 3 days |
 | House rules | No | Up to 500 characters. Cannot change how Poola calculates anything. |
 
-**Payment:** amount, method and an optional screenshot. Screenshots follow the bill photo rules, are visible only to payer and recipient, and are deleted 24 months after the ajo ends.
+**Payment:** amount, method and an optional screenshot. Screenshots follow the expense photo rules, are visible only to payer and recipient, and are deleted 24 months after the ajo ends.
 
 **Not collected:** BVN, NIN, address, or a full contacts upload.
 
@@ -158,7 +158,7 @@ Nobody pays on their own turn. For example, five people at ₦20,000 where Ada h
 - **Changed account:** if a recipient changes it during their open round, payers are notified and the page shows when it changed.
 - **Joining:** by the invited, verified phone only. Forwarding a link does nothing.
 - **Privacy:** the lead cannot tell whether a phone has an account until that person joins.
-- **Report:** invited people and members can report an ajo with the bills spec's reasons.
+- **Report:** invited people and members can report an ajo with the expenses spec's reasons.
 
 ---
 
@@ -214,7 +214,7 @@ Then, between that person and each other member:
 
 - **Before any payment is claimed or recorded:** the lead can cancel, and nothing is owed.
 - **After:** every active member must agree to the same preview. Any change to the ajo resets the votes. Pending payments must be decided first.
-- Everyone's overall balance is turned into closing debts with the bills spec's fewest-payments rule.
+- Everyone's overall balance is turned into closing debts with the expenses spec's fewest-payments rule.
 
 ### Swaps
 
@@ -401,7 +401,7 @@ model AjoPayment {
   contributionId String?         // one of these two
   closingDebtId  String?
   amountKobo     BigInt
-  method         PaymentMethod   // from the bills spec
+  method         PaymentMethod   // from the expenses spec
   state          AjoPaymentState
   screenshotKey  String?
   recordedById   String          // AjoMember
