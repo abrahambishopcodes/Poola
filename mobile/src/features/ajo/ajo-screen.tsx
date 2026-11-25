@@ -1,6 +1,15 @@
-import { EmptyScreen } from '@/features/shell/empty-screen';
+import { AjoPotIllustration } from '@/components/illustrations/ajo-pot';
+import { EmptyState, Screen } from '@/components/ui';
 
-/** Placeholder until the real screen is designed. */
+/** Empty for now: the list of ajo and the start-an-ajo flow are not built yet. */
 export function AjoScreen() {
-  return <EmptyScreen title="No ajo yet." body="Everyone pays each cycle, and one number collects the whole pot." />;
+  return (
+    <Screen>
+      <EmptyState
+        illustration={<AjoPotIllustration />}
+        title="No ajo yet"
+        body="Everyone pays each cycle, and one number collects the whole pot."
+      />
+    </Screen>
+  );
 }
