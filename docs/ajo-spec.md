@@ -40,12 +40,12 @@ Every member pays the same amount per hand each cycle. One member collects the w
 | 7 | Random | One draw, when every slot is filled |
 | 8 | Set upfront | Name, amount, slots, frequency, start date, number method |
 | 9 | Who can join | Invited people, with the app and a verified bank account (no outage deferral) |
-| 10 | How often | Weekly, every two weeks or monthly. Daily comes with a partner bank. |
+| 10 | How often | Daily, weekly, every two weeks or monthly. Daily means every day, or chosen days with at least 3 a week. |
 | 11 | Late payment | Shown as late. The next cycle still starts. |
 | 12 | Pot not complete | The organizer can still pay out, and the recipient sees what is missing |
 | 13 | Push notifications | In the first release |
 
-**Defaults to confirm:** each cycle allows 3 days to pay, and a pot is at most ₦2,000,000. The second carries over from the earlier per-turn limit and is a setting, not a legal figure.
+**Defaults to confirm:** daily ajo is paid by the end of the same day, every other cycle allows 3 days to pay, and a pot is at most ₦2,000,000. The second carries over from the earlier per-turn limit and is a setting, not a legal figure.
 
 ---
 
@@ -84,10 +84,11 @@ Before the start, the organizer can edit, remove people or cancel, and members c
 | Name | Yes | 1 to 60 characters |
 | Amount per hand | Yes | Whole naira, at least ₦100 |
 | Slots | Yes | 3 to 30. The pot must be within the limit. |
-| Frequency | Yes | Weekly, every two weeks, monthly |
+| Frequency | Yes | Daily, weekly, every two weeks, monthly |
+| Days of the week | Daily only. Default: every day | 3 to 7 days |
 | Start date | Yes | Today or later |
 | Number method | Yes | Random, join order, organizer assigns, members pick |
-| Days to pay | Default: 3 | 1 to 6 |
+| Days to pay | Default: 3. Not for daily. | 1 to 6 |
 | Members | Yes | Name and phone |
 | Hands | Default: 1 | Up to 3 each, set by the organizer when inviting |
 
@@ -98,6 +99,25 @@ Before the start, the organizer can edit, remove people or cancel, and members c
 - All dates are in WAT. Cycle 1 opens on the start date, and later cycles open one frequency apart.
 - Monthly cycles keep the original day, or the month's last day if shorter.
 - A contribution is late after the end of the last day to pay.
+
+### Daily ajo
+
+- Every day by default. The organizer can choose how many days a week, from 3 to 7.
+- Poola preselects the days, and the organizer can change which ones:
+
+| Days a week | Preselected |
+| :- | :--- |
+| 7 | Every day |
+| 6 | Monday to Saturday |
+| 5 | Monday to Friday |
+| 4 | Monday, Tuesday, Thursday, Friday |
+| 3 | Monday, Wednesday, Friday |
+
+- Each chosen day is one cycle: everyone pays in, and one number collects. Cycle 1 opens on the first chosen day on or after the start date.
+- The last day to pay is the same day.
+- Like other settings, the days can be changed before the ajo starts.
+
+**Example:** 10 slots on Monday, Wednesday and Friday, starting on a Monday, finish on the fourth Monday.
 
 **Example:** 10 slots at ₦20,000. Each hand pays ₦20,000 for 10 cycles, ₦200,000 in total, and collects ₦200,000 once.
 
@@ -190,7 +210,7 @@ Each active ajo shows its next action: **"Pay ₦20,000 by 4 Dec"**, **"3 paymen
 | A member joined and needs a number | Organizer, if they assign |
 | Number given | Member |
 | Started, cancelled or changed | Members |
-| Cycle open, due tomorrow, now late | Members who have not paid |
+| Cycle open, due tomorrow (not for daily), now late | Members who have not paid |
 | Someone says they paid | Organizer |
 | Payment confirmed or rejected | Payer |
 | Paid out | Recipient |
@@ -240,6 +260,7 @@ enum AjoStatus {
 }
 
 enum AjoFrequency {
+  DAILY
   WEEKLY
   BIWEEKLY
   MONTHLY
@@ -289,7 +310,8 @@ model Ajo {
   slots        Int
   frequency    AjoFrequency
   startsOn     DateTime        @db.Date
-  daysToPay    Int             @default(3)
+  weekdays     Int[]           // daily only: 1 Monday to 7 Sunday
+  daysToPay    Int?            // null for daily, which is due the same day
   numberMethod AjoNumberMethod
   status       AjoStatus       @default(SETUP)
   startedAt    DateTime?
@@ -411,7 +433,7 @@ model Notification {
 
 `User.mutedTypes` (auth spec) lists the notification types a user turned off.
 
-**Rules enforced in SQL:** hands are 1 to 3, slots are 3 to 30, days to pay are 1 to 6, amounts are above zero, and a contribution has at most one pending or confirmed payment.
+**Rules enforced in SQL:** hands are 1 to 3, slots are 3 to 30, days to pay are 1 to 6 and empty for daily, a daily ajo has 3 to 7 different weekdays and any other has none, amounts are above zero, and a contribution has at most one pending or confirmed payment.
 
 ---
 
@@ -458,6 +480,7 @@ Joining, numbers, payments and payouts lock the ajo in one transaction.
 - Bank details appear only to those in section 8.
 - No push shows an amount, and only timer messages are sent from 9 pm to 8 am WAT.
 - Monthly dates from the 31st land on valid days.
+- Daily ajo opens only on chosen days, never with fewer than 3 a week, and the section 4 example matches.
 - Ajo amounts never change a balance.
 
 ---
@@ -477,4 +500,4 @@ Changing terms after people join, agreeing to terms again, replacing members, em
 
 ## 17. Later, with a licensed partner bank
 
-Poola collects and pays out, automatic debit, daily ajo, KYC and higher limits.
+Poola collects and pays out, automatic debit, KYC and higher limits.
