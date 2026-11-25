@@ -8,9 +8,12 @@ export { DueLabel, type DueLabelProps } from './due-label';
 export { Icon, type IconName, type IconProps } from './icon';
 export { IconButton, type IconButtonProps } from './icon-button';
 export { ListRow, type ListRowProps } from './list-row';
+export { NavIcon, type NavIconName, type NavIconProps } from './nav-icon';
 export {
   NAVIGATION_BAR_HEIGHT,
+  NAVIGATION_BAR_OVERHANG,
   NavigationBar,
+  type NavigationAction,
   type NavigationBarProps,
   type NavigationItem,
 } from './navigation-bar';

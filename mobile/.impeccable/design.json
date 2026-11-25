@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-17T17:27:35+00:00",
+  "generatedAt": "2026-11-25T08:40:57+00:00",
   "title": "Design System: Poola (mobile)",
   "extensions": {
     "colorMeta": {
@@ -428,7 +428,7 @@
     "typographyMeta": {
       "amount-hero": {
         "displayName": "Amount Hero",
-        "purpose": "The big balance on Home and an entry total. One per screen. Font-scale cap 1.3."
+        "purpose": "The big balance on a main screen and an expense total. One per screen. Font-scale cap 1.3."
       },
       "display": {
         "displayName": "Display",
@@ -491,7 +491,7 @@
       {
         "name": "button",
         "value": "0px 10px 24px -12px rgba(15,36,24,0.6)",
-        "purpose": "Primary button at rest, light mode only."
+        "purpose": "Primary button and the navigation bar's raised action at rest, light mode only."
       },
       {
         "name": "card",
@@ -501,12 +501,12 @@
       {
         "name": "floating",
         "value": "0px 24px 50px -20px rgba(15,36,24,0.45)",
-        "purpose": "Reserved for sheets, menus and the FAB (not built yet), light mode."
+        "purpose": "Dialogs and snackbars, light mode. Also for menus when they are built."
       },
       {
         "name": "floating-dark",
         "value": "0px 24px 50px -16px rgba(0,0,0,0.6)",
-        "purpose": "Reserved floating shadow, dark mode; the only dark-mode shadow."
+        "purpose": "Dialogs and snackbars, dark mode; the only dark-mode shadow."
       }
     ],
     "motion": [
@@ -539,6 +539,16 @@
         "name": "press-scale",
         "value": "0.97",
         "purpose": "Press scale for buttons and tappable cards; off for full-width rows and under Reduce Motion."
+      },
+      {
+        "name": "snackbar",
+        "value": "220ms in, 150ms out",
+        "purpose": "Fades up in and down out; stays 4s, or 6s with an action."
+      },
+      {
+        "name": "skeleton-pulse",
+        "value": "900ms ease-in-out",
+        "purpose": "Loading blocks between 100% and 45% opacity; static under Reduce Motion."
       }
     ],
     "colorSchemes": {
@@ -568,7 +578,12 @@
         "skyMid": "#6fb3f8",
         "skyLow": "#d6ebff",
         "ripple": "rgba(15,36,24,0.08)",
-        "rippleOnPrimary": "rgba(198,241,53,0.18)"
+        "rippleOnPrimary": "rgba(198,241,53,0.18)",
+        "inverse": "#0f2418",
+        "textOnInverse": "#ffffff",
+        "actionOnInverse": "#c6f135",
+        "textOnError": "#ffffff",
+        "skeleton": "#eaefe8"
       },
       "dark": {
         "background": "#0a1610",
@@ -595,16 +610,21 @@
         "skyMid": "#1b5a9c",
         "skyLow": "#163a5c",
         "ripple": "rgba(238,243,236,0.10)",
-        "rippleOnPrimary": "rgba(15,36,24,0.14)"
+        "rippleOnPrimary": "rgba(15,36,24,0.14)",
+        "inverse": "#1c3429",
+        "textOnInverse": "#eef3ec",
+        "actionOnInverse": "#c6f135",
+        "textOnError": "#0f2418",
+        "skeleton": "#172c22"
       }
     },
     "platform": {
       "touchTarget": "48dp",
       "gutter": "16dp",
       "baseWidth": "360dp",
-      "fontScaling": "follows system; caps per role: amount-hero 1.3, display 1.3, headline 1.5, amount-lg 1.5, title 1.6, pill 1.6",
-      "haptics": "light impact on primary press, selection on segment change, success on PAID landing",
-      "reduceMotion": "press scale and PAID stamp skipped"
+      "fontScaling": "follows system; caps per role: amount-hero 1.3, display 1.3, headline 1.5, amount-lg 1.5, title 1.6, pill 1.6, navigation labels 1.15",
+      "haptics": "light impact on primary press and the navigation bar action, selection on segment change, success on PAID landing",
+      "reduceMotion": "press scale, PAID stamp and skeleton pulse skipped"
     },
     "parent": {
       "path": "../web/DESIGN.md",
@@ -629,12 +649,12 @@
       "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 999px; border: none; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; line-height: 20px; cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; } .ds-night { background: #0a1610; padding: 16px; border-radius: 22px; } .ds-btn-primary-dark { background: #c6f135; color: #0f2418; } .ds-btn-primary-dark:hover { background: #b3dc22; } .ds-btn-primary-dark:focus-visible { outline-color: #c6f135; }"
     },
     {
-      "name": "Secondary, Outline, Ghost and Danger Buttons",
+      "name": "Secondary, Outline, Ghost, Danger and Destructive Buttons",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Tonal fill for supporting actions, hairline ring for alternatives, label-only ghost, error-ring danger.",
-      "html": "<div class=\"ds-row\"><button class=\"ds-btn ds-btn-secondary\">Split</button><button class=\"ds-btn ds-btn-outline\">Edit</button><button class=\"ds-btn ds-btn-ghost\">Later</button><button class=\"ds-btn ds-btn-danger\">Delete</button></div>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 999px; border: none; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; line-height: 20px; cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; } .ds-row { display: flex; flex-wrap: wrap; gap: 8px; } .ds-btn-secondary { background: #f4f7f3; color: #0f2418; } .ds-btn-secondary:hover { background: #eaefe8; } .ds-btn-outline { background: transparent; color: #0f2418; border: 1px solid #cfd8cd; } .ds-btn-outline:hover, .ds-btn-ghost:hover { background: rgba(15,36,24,0.08); } .ds-btn-ghost { background: transparent; color: #0f2418; padding: 0 12px; } .ds-btn-danger { background: transparent; color: #b42318; border: 1px solid #b42318; } .ds-btn-danger:hover { background: rgba(180,35,24,0.06); }"
+      "description": "Tonal fill for supporting actions, hairline ring for alternatives, label-only ghost, error-ring danger. Destructive is the error-filled confirming button inside a confirmation.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-btn ds-btn-secondary\">Split</button><button class=\"ds-btn ds-btn-outline\">Edit</button><button class=\"ds-btn ds-btn-ghost\">Later</button><button class=\"ds-btn ds-btn-danger\">Delete</button><button class=\"ds-btn ds-btn-destructive\">Delete expense</button></div>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 999px; border: none; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; line-height: 20px; cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; } .ds-row { display: flex; flex-wrap: wrap; gap: 8px; } .ds-btn-secondary { background: #f4f7f3; color: #0f2418; } .ds-btn-secondary:hover { background: #eaefe8; } .ds-btn-outline { background: transparent; color: #0f2418; border: 1px solid #cfd8cd; } .ds-btn-outline:hover, .ds-btn-ghost:hover { background: rgba(15,36,24,0.08); } .ds-btn-ghost { background: transparent; color: #0f2418; padding: 0 12px; } .ds-btn-danger { background: transparent; color: #b42318; border: 1px solid #b42318; } .ds-btn-danger:hover { background: rgba(180,35,24,0.06); } .ds-btn-destructive { background: #b42318; color: #ffffff; } .ds-btn-destructive:hover { background: #9c1e15; }"
     },
     {
       "name": "Icon Button",
@@ -677,11 +697,19 @@
       "css": ".ds-seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #f4f7f3; max-width: 360px; } .ds-seg-opt { flex: 1; min-height: 40px; padding: 0 8px; border: none; border-radius: 999px; background: transparent; color: #3b4d42; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 500; font-size: 14px; line-height: 18px; cursor: pointer; } .ds-seg-opt:hover { background: rgba(15,36,24,0.08); } .ds-seg-on, .ds-seg-on:hover { background: #0f2418; color: #c6f135; } .ds-seg-opt:focus-visible { outline: 2px solid #0f2418; outline-offset: 2px; }"
     },
     {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "navigation-bar",
+      "description": "Four destinations either side of one raised action, Add expense, in a fixed notch. The active destination has a duotone icon and an ink semibold label. Light and dark.",
+      "html": "<div class=\"ds-nav-ground\"><div class=\"ds-nav\"><svg class=\"ds-nav-shape\" width=\"360\" height=\"98\" viewBox=\"0 0 360 98\" aria-hidden=\"true\"><path class=\"ds-nav-fill\" d=\"M0 58 A28 28 0 0 1 28 30 H130.96 A14 14 0 0 1 144.42 40.16 A37 37 0 0 0 215.58 40.16 A14 14 0 0 1 229.04 30 H332 A28 28 0 0 1 360 58 V98 H0 Z\"/><path class=\"ds-nav-edge\" d=\"M0 58 A28 28 0 0 1 28 30 H130.96 A14 14 0 0 1 144.42 40.16 A37 37 0 0 0 215.58 40.16 A14 14 0 0 1 229.04 30 H332 A28 28 0 0 1 360 58\"/></svg><div class=\"ds-nav-row\" role=\"tablist\"><button class=\"ds-nav-item\" role=\"tab\" aria-selected=\"true\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"5.75\" width=\"19\" height=\"12.5\" rx=\"3.25\" class=\"ds-nav-tint\"/><circle cx=\"12\" cy=\"12\" r=\"2.75\"/><path d=\"M6.25 12h.01M17.75 12h.01\" stroke-width=\"2.25\"/></svg><span>Expenses</span></button><button class=\"ds-nav-item\" role=\"tab\" aria-selected=\"false\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.5\" class=\"ds-nav-tint\"/><path d=\"M2.5 19.5c.35-3.35 3-5.25 6.5-5.25s6.15 1.9 6.5 5.25Z\" class=\"ds-nav-tint\"/><path d=\"M15.75 4.9a3.5 3.5 0 0 1 0 6.2M18 14.6c2 .75 3.25 2.5 3.5 4.9\"/></svg><span>Groups</span></button><span class=\"ds-nav-slot\" aria-hidden=\"true\">Add expense</span><button class=\"ds-nav-item\" role=\"tab\" aria-selected=\"false\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"2.75\" class=\"ds-nav-tint\"/><path d=\"M3.75 11.25A8.3 8.3 0 0 1 18 6.2l2.25 2.3M20.25 4v4.5h-4.5\"/><path d=\"M20.25 12.75A8.3 8.3 0 0 1 6 17.8l-2.25-2.3M3.75 20v-4.5h4.5\"/></svg><span>Ajo</span></button><button class=\"ds-nav-item\" role=\"tab\" aria-selected=\"false\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.25\"/><circle cx=\"12\" cy=\"9.75\" r=\"3\" class=\"ds-nav-tint\"/><path d=\"M5.9 18.9c.9-2.6 3.2-4.15 6.1-4.15s5.2 1.55 6.1 4.15A9.25 9.25 0 0 1 12 21.25a9.25 9.25 0 0 1-6.1-2.35Z\" class=\"ds-nav-tint\"/></svg><span>Profile</span></button></div><button class=\"ds-nav-action\" aria-label=\"Add expense\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div></div><div class=\"ds-nav-ground ds-nav-ground-dark\"><div class=\"ds-nav ds-nav-dark\"><svg class=\"ds-nav-shape\" width=\"360\" height=\"98\" viewBox=\"0 0 360 98\" aria-hidden=\"true\"><path class=\"ds-nav-fill\" d=\"M0 58 A28 28 0 0 1 28 30 H130.96 A14 14 0 0 1 144.42 40.16 A37 37 0 0 0 215.58 40.16 A14 14 0 0 1 229.04 30 H332 A28 28 0 0 1 360 58 V98 H0 Z\"/><path class=\"ds-nav-edge\" d=\"M0 58 A28 28 0 0 1 28 30 H130.96 A14 14 0 0 1 144.42 40.16 A37 37 0 0 0 215.58 40.16 A14 14 0 0 1 229.04 30 H332 A28 28 0 0 1 360 58\"/></svg><div class=\"ds-nav-row\" role=\"tablist\"><button class=\"ds-nav-item\" role=\"tab\" aria-selected=\"true\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"5.75\" width=\"19\" height=\"12.5\" rx=\"3.25\" class=\"ds-nav-tint\"/><circle cx=\"12\" cy=\"12\" r=\"2.75\"/><path d=\"M6.25 12h.01M17.75 12h.01\" stroke-width=\"2.25\"/></svg><span>Expenses</span></button><button class=\"ds-nav-item\" role=\"tab\" aria-selected=\"false\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"8\" r=\"3.5\" class=\"ds-nav-tint\"/><path d=\"M2.5 19.5c.35-3.35 3-5.25 6.5-5.25s6.15 1.9 6.5 5.25Z\" class=\"ds-nav-tint\"/><path d=\"M15.75 4.9a3.5 3.5 0 0 1 0 6.2M18 14.6c2 .75 3.25 2.5 3.5 4.9\"/></svg><span>Groups</span></button><span class=\"ds-nav-slot\" aria-hidden=\"true\">Add expense</span><button class=\"ds-nav-item\" role=\"tab\" aria-selected=\"false\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"2.75\" class=\"ds-nav-tint\"/><path d=\"M3.75 11.25A8.3 8.3 0 0 1 18 6.2l2.25 2.3M20.25 4v4.5h-4.5\"/><path d=\"M20.25 12.75A8.3 8.3 0 0 1 6 17.8l-2.25-2.3M3.75 20v-4.5h4.5\"/></svg><span>Ajo</span></button><button class=\"ds-nav-item\" role=\"tab\" aria-selected=\"false\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.25\"/><circle cx=\"12\" cy=\"9.75\" r=\"3\" class=\"ds-nav-tint\"/><path d=\"M5.9 18.9c.9-2.6 3.2-4.15 6.1-4.15s5.2 1.55 6.1 4.15A9.25 9.25 0 0 1 12 21.25a9.25 9.25 0 0 1-6.1-2.35Z\" class=\"ds-nav-tint\"/></svg><span>Profile</span></button></div><button class=\"ds-nav-action\" aria-label=\"Add expense\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button></div></div>",
+      "css": ".ds-nav-ground { width: 360px; max-width: 100%; padding-top: 16px; background: #ffffff; } .ds-nav-ground-dark { background: #0a1610; } .ds-nav { position: relative; width: 360px; height: 98px; color: #5f6f64; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 500; font-size: 12px; line-height: 16px; letter-spacing: 0.01em; } .ds-nav-shape { position: absolute; inset: 0; } .ds-nav-fill { fill: #f4f7f3; } .ds-nav-edge { fill: none; stroke: #cfd8cd; stroke-width: 1; } .ds-nav-row { position: absolute; top: 30px; left: 0; right: 0; height: 68px; display: flex; } .ds-nav-item { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 0 0 12px; border: none; border-radius: 16px; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; } .ds-nav-item svg { stroke-width: 1.75; } .ds-nav-tint { fill: currentColor; fill-opacity: 0; } .ds-nav-item:hover { color: #3b4d42; } .ds-nav-item[aria-selected=\"true\"] { color: #0f2418; font-weight: 600; } .ds-nav-item[aria-selected=\"true\"] svg { stroke-width: 2; } .ds-nav-item[aria-selected=\"true\"] .ds-nav-tint { fill-opacity: 0.18; } .ds-nav-item:focus-visible { outline: 2px solid #0f2418; outline-offset: -4px; } .ds-nav-slot { width: 88px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px; white-space: nowrap; color: #0f2418; font-weight: 600; } .ds-nav-action { position: absolute; top: 0; left: 150px; width: 60px; height: 60px; padding: 0; border: none; border-radius: 999px; display: grid; place-items: center; background: #0f2418; color: #c6f135; box-shadow: 0px 10px 24px -12px rgba(15,36,24,0.6); cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-nav-action:hover { background: #1c3a28; } .ds-nav-action:active { transform: scale(0.97); } .ds-nav-action:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; } .ds-nav-dark { color: #8b9d91; } .ds-nav-dark .ds-nav-fill { fill: #172c22; } .ds-nav-dark .ds-nav-edge { stroke: #2c4436; } .ds-nav-dark .ds-nav-item:hover { color: #b4c3b9; } .ds-nav-dark .ds-nav-item[aria-selected=\"true\"], .ds-nav-dark .ds-nav-slot { color: #eef3ec; } .ds-nav-dark .ds-nav-item:focus-visible { outline-color: #c6f135; } .ds-nav-dark .ds-nav-action { background: #c6f135; color: #0f2418; box-shadow: none; } .ds-nav-dark .ds-nav-action:hover { background: #b3dc22; } .ds-nav-dark .ds-nav-action:focus-visible { outline-color: #c6f135; } @media (prefers-reduced-motion: reduce) { .ds-nav-action { transition: none; } .ds-nav-action:active { transform: none; } }"
+    },
+    {
       "name": "Sky Panel",
       "kind": "custom",
       "refersTo": "sky-panel",
       "description": "The brand moment: inset 28dp daytime-sky gradient panel for onboarding and empty states only; small text sits in its lower, lighter half.",
-      "html": "<div class=\"ds-sky\"><h2 class=\"ds-sky-h\">Nobody owes you yet.</h2><p class=\"ds-sky-p\">Add an expense and split it in seconds.</p><button class=\"ds-sky-btn\">Add an entry <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button></div>",
+      "html": "<div class=\"ds-sky\"><h2 class=\"ds-sky-h\">Nobody owes you yet.</h2><p class=\"ds-sky-p\">Add an expense and split it in seconds.</p><button class=\"ds-sky-btn\">Add expense <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button></div>",
       "css": ".ds-sky { max-width: 360px; box-sizing: border-box; padding: 24px; border-radius: 28px; overflow: hidden; background: #6fb3f8; background-image: linear-gradient(180deg, #2f86ee 0%, #6fb3f8 55%, #d6ebff 100%); display: flex; flex-direction: column; gap: 12px; padding-top: 96px; } .ds-sky-h { margin: 0; font-family: 'Bricolage Grotesque', Helvetica, Arial, sans-serif; font-weight: 800; font-size: 34px; line-height: 38px; letter-spacing: -0.04em; color: #0f2418; } .ds-sky-p { margin: 0; font-family: 'Geist', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #0f2418; } .ds-sky-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border: none; border-radius: 999px; background: #0f2418; color: #c6f135; font-family: 'Geist', Helvetica, Arial, sans-serif; font-weight: 600; font-size: 16px; box-shadow: 0px 10px 24px -12px rgba(15,36,24,0.6); cursor: pointer; transition: transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-sky-btn:active { transform: scale(0.97); } .ds-sky-btn:focus-visible { outline: 2px solid #0f2418; outline-offset: 3px; }"
     }
   ],

@@ -41,10 +41,10 @@ const tones = [
 ] as const;
 
 const destinations = [
-  { key: 'home', label: 'Home', icon: 'home' },
-  { key: 'groups', label: 'Groups', icon: 'people', badge: 3 },
-  { key: 'activity', label: 'Activity', icon: 'list' },
-  { key: 'account', label: 'Account', icon: 'person' },
+  { key: 'expenses', label: 'Expenses', icon: 'expenses' },
+  { key: 'groups', label: 'Groups', icon: 'groups', badge: 3 },
+  { key: 'ajo', label: 'Ajo', icon: 'ajo' },
+  { key: 'profile', label: 'Profile', icon: 'profile' },
 ] as const;
 
 const splitTypes = [
@@ -79,7 +79,7 @@ export default function DesignSystem() {
   const [tone, setTone] = useState<(typeof tones)[number]['value']>('friendly');
   const [paidKey, setPaidKey] = useState(0);
   const [amount, setAmount] = useState('');
-  const [tab, setTab] = useState<(typeof destinations)[number]['key']>('home');
+  const [tab, setTab] = useState<(typeof destinations)[number]['key']>('expenses');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [split, setSplit] = useState<(typeof splitTypes)[number]['value']>('equal');
   const [dueDate, setDueDate] = useState<Date | null>(null);
@@ -214,10 +214,14 @@ export default function DesignSystem() {
         <TextField label="Phone number" placeholder="0803 000 0000" error="Enter an 11-digit number, like 0803 000 0000." />
       </Section>
 
-      <Section title="Navigation bar (example destinations)">
-        <Card padding="none">
-          <NavigationBar items={destinations} active={tab} onSelect={setTab} pinned={false} />
-        </Card>
+      <Section title="Navigation bar">
+        <NavigationBar
+          items={destinations}
+          active={tab}
+          onSelect={setTab}
+          action={{ label: 'Add expense', icon: 'add', onPress: () => snackbar.show({ message: 'Add expense' }) }}
+          pinned={false}
+        />
       </Section>
 
       <Section title="Bottom sheet">

@@ -16,7 +16,7 @@ Account holders: anyone who logs expenses, runs a group or joins an ajo. The sam
 
 ## Product Purpose
 
-Make shared money simple: log an expense faster than remembering it (≤5s median entry), keep a running group balance, raise a pool, and run an ajo everyone can check. Home shows people and what is owed between you, not a list of expenses. Reminders and settle-up support that; they are not the lead.
+Make shared money simple: log an expense faster than remembering it (≤5s median entry), keep a running group balance, raise a pool, and run an ajo everyone can check. The Expenses tab is the main screen: it shows people and what is owed between you, not a list of expenses. The bottom bar holds Expenses, Groups, Add expense, Ajo and Profile. Reminders and settle-up support that; they are not the lead.
 
 ## Operating Context
 

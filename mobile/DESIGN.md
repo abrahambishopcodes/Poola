@@ -183,6 +183,20 @@ components:
     rounded: "{rounded.pill}"
     padding: "0 24px"
     height: "52px"
+  button-destructive:
+    backgroundColor: "{colors.error}"
+    textColor: "{colors.paper}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "0 24px"
+    height: "52px"
+  button-destructive-dark:
+    backgroundColor: "{colors.error-bright}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "0 24px"
+    height: "52px"
   icon-button:
     textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
@@ -249,6 +263,34 @@ components:
     typography: "{typography.label-sm}"
     rounded: "{rounded.pill}"
     height: "40px"
+  navigation-bar:
+    backgroundColor: "{colors.paper-2}"
+    textColor: "{colors.ink-mute}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.xl}"
+    height: "68px"
+  navigation-bar-active:
+    textColor: "{colors.ink}"
+    typography: "{typography.caption}"
+  navigation-bar-action:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.lime}"
+    rounded: "{rounded.pill}"
+    size: "60px"
+  navigation-bar-dark:
+    backgroundColor: "{colors.night-2}"
+    textColor: "{colors.night-mute}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.xl}"
+    height: "68px"
+  navigation-bar-active-dark:
+    textColor: "{colors.night-text}"
+    typography: "{typography.caption}"
+  navigation-bar-action-dark:
+    backgroundColor: "{colors.lime}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    size: "60px"
   avatar:
     backgroundColor: "{colors.paper-2}"
     textColor: "{colors.ink-soft}"
@@ -338,7 +380,7 @@ Forest ink, one acid lime and a rust, on faintly green-grey paper by day and a n
 Every weight is its own named face (Bricolage-800, Geist-600...) and styles pick the face by name, never by fontWeight, because Android does not map weights onto custom families reliably. Text reaches the screen only through the `Text` component with a role; sizes follow the system font size, with caps on the large roles.
 
 ### Hierarchy
-- **Amount Hero** (Bricolage 800, 44/48, -0.03em, tabular, scale cap 1.3): the big balance on Home and an entry's total. One per screen.
+- **Amount Hero** (Bricolage 800, 44/48, -0.03em, tabular, scale cap 1.3): the big balance on a main screen and an expense's total. One per screen.
 - **Display** (Bricolage 800, 34/38, -0.04em, cap 1.3): onboarding and empty-state headlines, usually on the sky panel.
 - **Headline** (Bricolage 800, 26/32, -0.03em, cap 1.5): top-level screen titles.
 - **Title** (Bricolage 700, 20/26, -0.015em, cap 1.6): section headings, sheet and detail-screen titles.
@@ -374,9 +416,9 @@ Navigation is a native stack: flat header on the screen ground (no header shadow
 Tonal first. In light, the ground and cards are both paper; cards separate with a 1dp hairline ring, and inset elements step down to paper-2 and paper-3. In dark, surfaces step up in lightness (night-0 ground, night-1 card, night-2 muted, night-3 raised) and shadows disappear except on floating things. There is no blur anywhere: mid and low-end Android set the floor.
 
 ### Shadow Vocabulary
-- **Button** (`0px 10px 24px -12px rgba(15,36,24,0.6)`): the primary button at rest, light only.
+- **Button** (`0px 10px 24px -12px rgba(15,36,24,0.6)`): the primary button and the navigation bar's raised action at rest, light only.
 - **Card** (`0px 12px 28px -18px rgba(15,36,24,0.35), 0px 1px 3px 0px rgba(15,36,24,0.06)`): a lifted card floating over a sky panel, light only.
-- **Floating** (`0px 24px 50px -20px rgba(15,36,24,0.45)`; dark `0px 24px 50px -16px rgba(0,0,0,0.6)`): reserved for sheets, menus and the FAB, which are not built yet.
+- **Floating** (`0px 24px 50px -20px rgba(15,36,24,0.45)`; dark `0px 24px 50px -16px rgba(0,0,0,0.6)`): dialogs and snackbars. Also for menus, which are not built yet. Sheets are native and draw their own.
 
 ### Named Rules
 **The Tonal Elevation Rule.** Containers are flat with a hairline ring; depth comes from tone. A shadow appears only on the primary button and on things that float.
@@ -429,11 +471,11 @@ Initials (first and last) in ink-soft on a paper-2 disc, 40dp (Label Small) or 3
 - **Error / Disabled:** the ring turns error red and the hint below is replaced by an error caption that names the problem and the fix, announced politely. Disabled fields drop to 45% opacity, the same as buttons.
 
 ### Icons
-One semantic icon set mapped to SF Symbols on iOS and Material Symbols on Android, 24dp (20dp inside buttons), coloured only by text roles. New icons are added to the map, never inlined.
+One semantic icon set mapped to SF Symbols on iOS and Material Symbols on Android, 24dp (20dp inside buttons), coloured only by text roles. New icons are added to the map, never inlined. The four navigation icons are drawn in `NavIcon` instead, on the same 24dp grid, because their selected state is duotone.
 
 ### Navigation
 - **Top bar:** a native stack with a flat header on the screen ground, a Title-role (Bricolage 700, 20sp) title, ink tint, minimal back, no shadow.
-- **Navigation bar (bottom):** for 3 to 5 top-level destinations, never actions. 68dp plus the bottom inset, on the screen ground with a top hairline. Each item shows a 20dp icon in a 56×32dp indicator over a Caption label; labels always show. The active item's indicator is a primary pill (ink with a lime icon in light, lime with an ink icon in dark) and its label turns ink semibold; inactive icons and labels are ink-soft. Badges are an ink count pill ringed in the ground colour, never lime (an open count is not "settled"). It registers its height so snackbars sit above it. Destinations are not decided yet; the app shell will plug it into Expo Router's Tabs.
+- **Navigation bar (bottom):** four destinations either side of one raised action: Expenses, Groups, **Add expense**, Ajo, Profile. A paper-2 bar (night-2 in dark) laid over the screen, 68dp plus the bottom inset, with 28dp top corners and a 1dp strong hairline that follows its edge. A fixed notch in the middle holds a 60dp primary circle (ink with a lime plus in light, lime with an ink plus in dark) whose centre sits on the bar's top edge, with a 7dp gap showing the screen behind and 14dp rounded shoulders. The notch never moves. Labels always show, in Caption type, growing to 1.15× at most. The active destination has a duotone icon (2dp ink line, 18% ink tint) and an ink semibold label; inactive ones are a 1.75dp ink-mute line and label. Badges are an ink count pill ringed in the bar colour, never lime. Add expense opens a modal and is never shown as selected. Content clears the bar by itself inside `Screen`, and snackbars sit above it.
 
 ### Bottom sheets
 For a focused sub-task that can be dismissed: choose a split type, pick people, set a date. Native on each platform through `@expo/ui` (Material bottom sheet on Android, the system sheet on iOS), so drag-to-dismiss, Back and screen readers behave natively. Raised surface, scrim behind, drag handle, 16dp gutters; an optional Title-role title with a Body Small ink-soft line, then content, then footer actions pinned above the bottom inset. Sizes to content by default; half or full for long lists.
@@ -489,4 +531,4 @@ At the instant something becomes paid, the PAID pill stamps in: after an 80ms de
 
 ## Open gaps
 
-Not yet designed or built, so not part of the system: the app shell (navigation bar destinations and their routes), switch and checkbox, menus, empty-state patterns beyond the sky panel. Dark mode and large font scales have only been checked on a web render; they still need an Android emulator or device pass.
+Not yet designed or built, so not part of the system: the real Expenses, Groups, Ajo, Profile and Add expense screens (placeholders for now), a navigation rail for tablets, switch and checkbox, menus, empty-state patterns beyond the sky panel. Dark mode and large font scales have only been checked on a web render; they still need an Android emulator or device pass.

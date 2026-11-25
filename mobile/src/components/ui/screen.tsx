@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
+import { use, type ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,12 +15,14 @@ export type ScreenProps = Omit<ScrollViewProps, 'contentContainerStyle'> & {
 
 /**
  * Screen scaffold: themed ground, 16dp gutters, bottom safe area, optional
- * sticky footer action. The top inset belongs to the Stack header.
+ * sticky footer action. The top inset belongs to the header. Inside the tabs,
+ * content also clears the navigation bar, which is laid over the screen.
  */
 export function Screen({ children, footer, scroll = true, ...rest }: ScreenProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const bottom = Math.max(insets.bottom, 16);
+  const tabBar = use(BottomTabBarHeightContext) ?? 0;
+  const bottom = tabBar || Math.max(insets.bottom, 16);
 
   return (
     <View style={styles.root}>

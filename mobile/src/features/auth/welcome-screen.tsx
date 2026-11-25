@@ -22,7 +22,7 @@ export function WelcomeScreen() {
 
   // Placeholder sign-in: both buttons go straight to the main screen until the
   // phone and Google flows are built. `replace` so Back can't return here.
-  const continueToApp = () => router.replace('/home');
+  const continueToApp = () => router.replace('/expenses');
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
