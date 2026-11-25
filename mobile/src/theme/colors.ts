@@ -47,10 +47,16 @@ export type ColorRoles = {
   /** Behind sheets and dialogs. */
   scrim: string;
 
-  /** Sky panel gradient stops (top → bottom). Onboarding and empty states only. */
+  /** Sky panel gradient stops (top → bottom). Onboarding and sign-in only. */
   skyTop: string;
   skyMid: string;
   skyLow: string;
+
+  /** Empty-state illustrations: the soft halo, the outline ink, the main fill, small accents. */
+  illoHalo: string;
+  illoLine: string;
+  illoFill: string;
+  illoAccent: string;
 
   /** Snackbars: an ink bar in light, a raised night bar in dark. */
   inverse: string;
@@ -100,6 +106,11 @@ export const lightColors: ColorRoles = {
   skyMid: p.skyMid,
   skyLow: p.skyLow,
 
+  illoHalo: 'rgba(198, 241, 53, 0.28)',
+  illoLine: p.ink,
+  illoFill: p.lime,
+  illoAccent: p.inkMute,
+
   inverse: p.ink,
   textOnInverse: p.paper,
   actionOnInverse: p.lime, // 12.5:1 on ink
@@ -141,6 +152,11 @@ export const darkColors: ColorRoles = {
   skyTop: '#0f3d73',
   skyMid: '#1b5a9c',
   skyLow: '#163a5c',
+
+  illoHalo: 'rgba(198, 241, 53, 0.10)',
+  illoLine: p.nightText,
+  illoFill: p.lime,
+  illoAccent: p.nightMute,
 
   inverse: p.night3,
   textOnInverse: p.nightText,

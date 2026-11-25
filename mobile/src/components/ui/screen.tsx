@@ -46,6 +46,7 @@ export function Screen({ children, footer, scroll = true, ...rest }: ScreenProps
 const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   content: {
+    flexGrow: 1,
     paddingHorizontal: t.size.gutter,
     paddingTop: t.space.md,
     gap: t.space.xl,

@@ -318,7 +318,7 @@ components:
 
 The landing page's Sky & Lime, put to work. This is an everyday tool, used one-handed on a bus, at the suya spot, in bright sun and in a dark hostel room, so the brand steps back from layout and controls and lives in three places only: the type (Bricolage Grotesque shouting screen titles and headline amounts), the palette (forest ink, one acid lime that means settled, rust for Owes), and one signature move (the PAID pill landing). Everything else is calm, dense and conventional enough to be operated without thought.
 
-Screens are paper (or night forest) grounds with 16dp gutters, grouped lists in hairline-ringed cards, 64dp two-line rows, and pills for every control. Depth is tonal: surfaces step in colour, rings are hairlines, and the only shadow is a soft ink-tinted one on the primary button and on things that float, in light mode only. The sky survives as a single inset gradient panel reserved for onboarding and empty states. One Poola look runs on both Android and iOS, respecting each platform's conventions (Android ripple, system back, safe areas, 48dp targets, system font scaling).
+Screens are paper (or night forest) grounds with 16dp gutters, grouped lists in hairline-ringed cards, 64dp two-line rows, and pills for every control. Depth is tonal: surfaces step in colour, rings are hairlines, and the only shadow is a soft ink-tinted one on the primary button and on things that float, in light mode only. The sky survives as a single inset gradient panel reserved for onboarding and sign-in. Empty states inside the app sit on the plain ground with a small custom illustration. One Poola look runs on both Android and iOS, respecting each platform's conventions (Android ripple, system back, safe areas, 48dp targets, system font scaling).
 
 The mobile system adapts the parent `web/DESIGN.md` rather than copying it. Carried over: the palette and its rules, the font trio and their jobs, tabular naira, pills, round containers stepping down as they nest, ink-tinted soft shadows, the PAID landing. Changed: a dark scheme exists; Ink Mute is darkened (web #66756b to #5f6f64) to hold 4.5:1 on every light surface; a separate error red exists; no tilted lime highlight block on app screens; type sizes are fixed sp roles rather than fluid clamps; motion is shorter and haptic-backed.
 
@@ -381,7 +381,7 @@ Every weight is its own named face (Bricolage-800, Geist-600...) and styles pick
 
 ### Hierarchy
 - **Amount Hero** (Bricolage 800, 44/48, -0.03em, tabular, scale cap 1.3): the big balance on a main screen and an expense's total. One per screen.
-- **Display** (Bricolage 800, 34/38, -0.04em, cap 1.3): onboarding and empty-state headlines, usually on the sky panel.
+- **Display** (Bricolage 800, 34/38, -0.04em, cap 1.3): onboarding headlines, on the sky panel.
 - **Headline** (Bricolage 800, 26/32, -0.03em, cap 1.5): top-level screen titles.
 - **Title** (Bricolage 700, 20/26, -0.015em, cap 1.6): section headings, sheet and detail-screen titles.
 - **Amount Large** (Bricolage 800, 24/28, -0.02em, tabular, cap 1.5): an amount inside a card or summary.
@@ -498,8 +498,11 @@ One way of speaking about time, from `lib/dates.ts`, fixed formats so every phon
 - **Screen readers** hear the full date: "Friday 13 November 2026".
 - **Date field:** looks like a text field with a calendar icon and opens the platform's own picker (the Material date dialog on Android, an inline calendar in a sheet on iOS).
 
+### Empty State
+Inside the app, an empty screen centres a custom SVG illustration (about 220dp wide) on its soft halo, then a Title, a one- or two-line bodySm in text-soft, and at most one primary action. Illustrations share one style: a pale lime halo, 2.5dp outline in the line colour (ink in light, night text in dark), lime fills with ink detail, a dark coin or object for contrast, and a few doodles (squiggles, motion marks, sparkles, dots). Colours come from the `illo*` roles. Decorative only, hidden from screen readers.
+
 ### Sky Panel
-The brand moment: an inset 28dp panel of daytime sky (deep night sky in dark), a vertical CSS gradient (top, mid at 55%, low) with 24dp padding, holding Display headline, body and a primary action. Onboarding, sign-in and empty states only, never on working screens. Ink on sky-top is 4.48:1, so small text sits in the panel's lower, lighter half.
+The brand moment: an inset 28dp panel of daytime sky (deep night sky in dark), a vertical CSS gradient (top, mid at 55%, low) with 24dp padding, holding Display headline, body and a primary action. Onboarding and sign-in only, never inside the app (including its empty states). Ink on sky-top is 4.48:1, so small text sits in the panel's lower, lighter half.
 
 ### PAID landing (signature)
 At the instant something becomes paid, the PAID pill stamps in: after an 80ms delay it fades in (144ms) while scaling from 1.5x down past 0.94 and settling at 1 (two 216ms phases, out-expo), with a success haptic. It fires only on that transition, never on lists that merely show paid items. Under Reduce Motion the haptic remains and the stamp is skipped.
@@ -521,7 +524,7 @@ At the instant something becomes paid, the PAID pill stamps in: after an 80ms de
 ### Don't:
 - **Don't** fill anything with Due Rust or colour owing as an error.
 - **Don't** set lime text on paper or sky.
-- **Don't** use the sky panel on working screens.
+- **Don't** use the sky panel on working screens or their empty states.
 - **Don't** add the web's tilted lime highlight block, or any eyebrow, kicker or overline above a heading.
 - **Don't** use blur, continuous or looping animation, or grey shadows, glows and hard offsets.
 - **Don't** add shadows in dark mode except on floating surfaces.
@@ -531,4 +534,4 @@ At the instant something becomes paid, the PAID pill stamps in: after an 80ms de
 
 ## Open gaps
 
-Not yet designed or built, so not part of the system: the real Expenses, Groups, Ajo, Profile and Add expense screens (placeholders for now), a navigation rail for tablets, switch and checkbox, menus, empty-state patterns beyond the sky panel. Dark mode and large font scales have only been checked on a web render; they still need an Android emulator or device pass.
+Not yet designed or built, so not part of the system: the real Expenses, Groups, Ajo, Profile and Add expense screens (placeholders for now), a navigation rail for tablets, switch and checkbox, menus, empty-state illustrations for Groups and Ajo. Dark mode and large font scales have only been checked on a web render; they still need an Android emulator or device pass.

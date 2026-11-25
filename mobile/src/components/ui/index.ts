@@ -5,6 +5,7 @@ export { Card, type CardProps } from './card';
 export { DateField, type DateFieldProps } from './date-field';
 export { Dialog, DialogProvider, useConfirm, type ConfirmOptions, type DialogProps } from './dialog';
 export { DueLabel, type DueLabelProps } from './due-label';
+export { EmptyState, type EmptyStateProps } from './empty-state';
 export { Icon, type IconName, type IconProps } from './icon';
 export { IconButton, type IconButtonProps } from './icon-button';
 export { ListRow, type ListRowProps } from './list-row';

@@ -4,7 +4,7 @@ import { makeStyles } from '@/theme';
 
 /**
  * The brand moment: an inset rounded panel of daytime sky (deep at night).
- * Onboarding, sign-in and empty states only, never on working screens.
+ * Onboarding and sign-in only, never inside the app.
  * The gradient is a native CSS gradient, so it costs no image or library.
  */
 export function SkyPanel({ style, ...rest }: ViewProps) {

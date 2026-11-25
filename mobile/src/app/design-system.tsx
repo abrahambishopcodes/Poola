@@ -338,7 +338,7 @@ export default function DesignSystem() {
         />
       </Section>
 
-      <Section title="Sky panel (onboarding and empty states only)">
+      <Section title="Sky panel (onboarding only)">
         <SkyPanel style={styles.sky}>
           <Text variant="headline" color="textOnSky">
             Nobody owes you yet.
