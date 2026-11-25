@@ -301,7 +301,7 @@ Forest ink, one acid lime and a rust, on faintly green-grey paper by day and a n
 
 ### Tertiary
 - **Due Rust** (due; due-bright in dark): the Owes status only, as text with a 30% ring of itself. 5.2:1 on paper and 4.8:1 on paper-2, so it never sits on paper-3. In dark it brightens (8.0:1 down to 5.7:1 across night grounds).
-- **Error Red** (error; error-bright in dark): form errors and destructive actions only (field ring, error caption, danger button). Kept distinct from Due Rust so an unpaid bill never reads as a mistake.
+- **Error Red** (error; error-bright in dark): form errors and destructive actions only (field ring, error caption, danger button). Kept distinct from Due Rust so an unpaid amount never reads as a mistake.
 - **Deep Sky, Mid Sky, Haze** (sky-top, sky-mid, sky-low): the three stops of the sky panel gradient. In dark they become a deep, quiet night sky (night-sky-top, night-sky-mid, night-sky-low) so the panel never glares in a dark room.
 
 ### Neutral
@@ -439,10 +439,10 @@ One semantic icon set mapped to SF Symbols on iOS and Material Symbols on Androi
 For a focused sub-task that can be dismissed: choose a split type, pick people, set a date. Native on each platform through `@expo/ui` (Material bottom sheet on Android, the system sheet on iOS), so drag-to-dismiss, Back and screen readers behave natively. Raised surface, scrim behind, drag handle, 16dp gutters; an optional Title-role title with a Body Small ink-soft line, then content, then footer actions pinned above the bottom inset. Sizes to content by default; half or full for long lists.
 
 ### Dialogs and confirmations
-Only for a decision that must be made now: delete a bill, discard changes, leave a group. A 28dp raised card (max 400dp) on the scrim with the Floating shadow, 24dp padding: Title-role title, Body ink-soft message, then full-width stacked actions, the confirming button first. `useConfirm()` returns a promise for the common case. The confirm label names the action ("Delete bill"), never "OK" or "Yes". Destructive confirmations use the Destructive button. Back and a scrim tap cancel unless the step must be answered.
+Only for a decision that must be made now: delete an expense, discard changes, leave a group. A 28dp raised card (max 400dp) on the scrim with the Floating shadow, 24dp padding: Title-role title, Body ink-soft message, then full-width stacked actions, the confirming button first. `useConfirm()` returns a promise for the common case. The confirm label names the action ("Delete bill"), never "OK" or "Yes". Destructive confirmations use the Destructive button. Back and a scrim tap cancel unless the step must be answered.
 
 ### Snackbars
-Brief feedback after something happened: "Bill added", "Reminder sent". One at a time, bottom-centred above the safe area or the navigation bar, max 560dp: an ink bar in light (raised night in dark) with paper Body Small text and at most one action in lime Label (usually Undo), 16dp radius and the Floating shadow. It fades up in 220ms and out in 150ms, stays 4s (6s with an action), and is announced to screen readers. Never for errors that need fixing; those stay inline.
+Brief feedback after something happened: "Expense added", "Reminder sent". One at a time, bottom-centred above the safe area or the navigation bar, max 560dp: an ink bar in light (raised night in dark) with paper Body Small text and at most one action in lime Label (usually Undo), 16dp radius and the Floating shadow. It fades up in 220ms and out in 150ms, stays 4s (6s with an action), and is announced to screen readers. Never for errors that need fixing; those stay inline.
 
 ### Loading skeletons
 Placeholders shaped like the content that is loading (`SkeletonRow` mirrors a list row: disc, two lines, amount), never a spinner in the middle of content. Blocks use the skeleton role (paper-3 in light, night-2 in dark) and pulse slowly between 100% and 45% opacity (900ms, in-out), static under Reduce Motion. A `SkeletonGroup` is announced once as "Loading…".

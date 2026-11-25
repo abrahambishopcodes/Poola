@@ -1,6 +1,6 @@
 # Poola backend
 
-The API server for Poola: accounts, bills, groups, ajo, payments and notifications. See the [root README](../README.md) for how this project fits into the monorepo, and [`PRODUCT.md`](../PRODUCT.md) for what the product does.
+The API server for Poola: accounts, expenses, groups, ajo, payments and notifications. See the [root README](../README.md) for how this project fits into the monorepo, and [`PRODUCT.md`](../PRODUCT.md) for what the product does.
 
 ## Stack
 

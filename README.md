@@ -2,7 +2,7 @@
 
 > Shared money, managed together.
 
-Poola is a shared money management platform, for whenever money involves more than one person. It starts with three features: **individual bills** (split one bill, once), **group bills** (keep adding bills and settle up together) and **ajo/esusu** (a savings rotation where members pay each other directly). For bills, only the person logging needs the app; everyone else gets a link to view what they owe, and in a group, add bills. For ajo, every member needs the app.
+Poola is a shared money management platform, for whenever money involves more than one person. It starts with four features: **expenses** (log a shared cost, with one balance per person), **expense groups** (keep logging costs and settle up together), **contribution groups** (raise a pool, with a fixed target or a fixed amount each) and **ajo/esusu** (everyone pays each cycle and members take turns collecting). For expenses and groups, only the person keeping track needs the app; everyone else gets a link to view what they owe, and in an expense group, add expenses. For ajo, every member needs the app.
 
 > **Note:** "Poola" is a working name. The final name depends on naming tests and trademark checks, so keep the name easy to swap in code and copy.
 
@@ -22,8 +22,8 @@ poola/
 | Project    | Stack                                   | Purpose                                                                 |
 | ---------- | --------------------------------------- | ----------------------------------------------------------------------- |
 | `web/`     | Next.js 16, React 19, Tailwind CSS 4    | Public landing page: pre-launch interest and pricing tests. Will later host the link view. |
-| `mobile/`  | Expo SDK 58, React Native, Expo Router  | The main app for bills, groups and ajo.                                 |
-| `backend/` | NestJS 12, Prisma 7, PostgreSQL, Redis, Vitest | API for accounts, bills, groups, ajo, payments and notifications. |
+| `mobile/`  | Expo SDK 58, React Native, Expo Router  | The main app for expenses, groups and ajo.                              |
+| `backend/` | NestJS 12, Prisma 7, PostgreSQL, Redis, Vitest | API for accounts, expenses, groups, ajo, payments and notifications. |
 
 **Each project is self-contained.** It has its own `package.json`, lockfile, `node_modules`, tooling config and `README.md`. There is no root-level workspace or shared build step. You install, run and test each project from inside its own folder.
 
@@ -69,8 +69,8 @@ Typical commands (check each project's `package.json` for the full list):
 
 | File                | What it covers                                                                 |
 | ------------------- | ------------------------------------------------------------------------------ |
-| `PRODUCT.md`        | Shared product truth: users, positioning, release phases, constraints and principles. **Read this first.** |
-| `docs/`             | Technical specifications and architecture docs for auth, bills and ajo.     |
+| `PRODUCT.md`        | Shared product truth: users, positioning, plan, constraints and principles. **Read this first.** |
+| `docs/`             | Technical specifications and architecture docs for auth, expenses, groups and ajo. |
 | `web/DESIGN.md`     | Design system: colours, typography and component rules for the Poola brand.    |
 | `*/README.md`       | Setup and development guide for each project.                                  |
 | `*/AGENTS.md`       | Notes for AI coding assistants working in that project.                        |

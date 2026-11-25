@@ -12,11 +12,11 @@ Android-first, with full iOS parity. One Poola look on both platforms (not a per
 
 ## Users
 
-Account holders: anyone who logs bills, runs a group or joins an ajo. The same person can owe and be owed. For bills, people without the app use the link view (served from `web/`). For ajo, every member needs the app.
+Account holders: anyone who logs expenses, runs a group or joins an ajo. The same person can owe and be owed. For expenses and groups, people without the app use the link view (served from `web/`). For ajo, every member needs the app.
 
 ## Product Purpose
 
-Make shared money simple: split a bill faster than remembering it (≤5s median entry), keep a running group balance, and run an ajo everyone can check. Home always shows who owes you and who you owe. Reminders and settle-up support that; they are not the lead.
+Make shared money simple: log an expense faster than remembering it (≤5s median entry), keep a running group balance, raise a pool, and run an ajo everyone can check. Home shows people and what is owed between you, not a list of expenses. Reminders and settle-up support that; they are not the lead.
 
 ## Operating Context
 
@@ -28,13 +28,13 @@ Make shared money simple: split a bill faster than remembering it (≤5s median 
 
 - Stack: Expo SDK 58, React Native 0.88, Expo Router (routes in `src/app/`), React Compiler on. Styling is typed design tokens with React Native `StyleSheet` and a `useTheme` hook; no styling library.
 - Light is the default theme regardless of the system setting. A dark theme is fully specified so an in-app setting can offer it later.
-- Starting scope follows the root PRODUCT.md release phases. Specs: `docs/auth-spec.md`, `docs/bills-spec.md`, `docs/ajo-spec.md`.
+- Scope follows the plan in the root PRODUCT.md. Specs: `docs/auth-spec.md`, `docs/bills-spec.md`, `docs/ajo-spec.md`.
 - Split receipts: direction undecided; do not design receipt screens or components until the user decides.
 
 ## Brand Commitments
 
 - Adapts the web "Sky & Lime" brand (`web/DESIGN.md`) for daily app use: same palette, fonts and colour rules, calmer and denser than the landing page.
-- Interface copy is English. Pidgin appears only as a reminder tone, when reminders ship.
+- Interface copy is English. Pidgin appears only as a reminder tone.
 
 ## Accessibility & Inclusion
 

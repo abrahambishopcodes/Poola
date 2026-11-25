@@ -291,7 +291,7 @@ Part A's rules for splits, photos, people and privacy apply unless this part say
 | B1 | Who settles up | The owner only. Manual only. |
 | B2 | Unpaid amounts | Carry forward into the next settle-up. |
 | B3 | Payments | At any time, to someone you directly owe in the group. |
-| B4 | Fewest payments | On by default. Never needs more payments than paying back directly. |
+| B4 | Simplify payments | On by default. Never needs more payments than paying back directly. |
 | B5 | Editing | By the expense's creator or the owner, until settle-up. Then corrections are new expenses. |
 | B6 | Joining late | Not added to earlier expenses. |
 | B7 | Leaving | Only when owing nobody and owed by nobody. The owner hands over first. |
@@ -325,7 +325,7 @@ Expenses are added from inside the group, with everyone current preselected and 
 | End date | No | Today or later. Prompts to settle up, and late expenses are still allowed. |
 | Emoji, colour | No | From a fixed set |
 | Who can add expenses | Default: everyone | Everyone or owner only |
-| Fewest payments | Default: on | Off means everyone pays back directly |
+| Simplify payments | Default: on | Off means everyone pays back directly |
 
 A group expense collects the same data as Part A. A payment collects who paid, who received, amount and method.
 
@@ -390,7 +390,7 @@ Group expenses do not lock when someone pays, so an edit can change who owes who
 ### Working out the payments
 
 1. Take every direct debt.
-2. If **fewest payments** is on, also calculate a simplified plan: match the person owed most with the person who owes most, pay the smaller amount, and repeat. Ties go to the lowest position.
+2. If **Simplify payments** is on, also calculate a simplified plan: match the person owed most with the person who owes most, pay the smaller amount, and repeat. Ties go to the lowest position.
 3. Use the simplified plan **only if it needs fewer payments**. Otherwise use direct debts.
 
 Every overall balance is the same either way.
@@ -719,7 +719,7 @@ model BillGroup {
   // Expense groups
   splitType SplitType @default(EQUAL)
   ownerOnly Boolean   @default(false) // who can add expenses
-  simplify  Boolean   @default(true)  // fewest payments
+  simplify  Boolean   @default(true)  // Simplify payments
 
   // Contribution groups
   contributionType ContributionType?
