@@ -62,7 +62,7 @@ Until the partner is in place, pool money is paid to the group owner and ajo mon
 
 Keep the first version simple: capture the core flow and refine edge cases during testing.
 
-Words: use **expense** (not "bill" or "entry"), **group** (not "tab"; `BillGroup` in code), **owner** and **pool** for contribution groups, and for ajo **organizer**, **recipient**, **slot**, **number**, **hand** and **cycle**.
+Words: use **expense** (not "bill" or "entry"), **group** (not "tab"), **owner** and **pool** for contribution groups, and for ajo **organizer**, **recipient**, **slot**, **number**, **hand** and **cycle**.
 
 Hard constraints for any public claim:
 - Poola is not a bank and holds no customer funds until a licensed partner does. Until then, money goes directly between people: to the person owed, the group owner or the ajo organizer.

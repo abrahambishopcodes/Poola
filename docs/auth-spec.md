@@ -284,6 +284,7 @@ enum AuthProvider {
 }
 
 enum UserStatus {
+  ONBOARDING
   ACTIVE
   SUSPENDED
   DELETED
@@ -300,6 +301,13 @@ enum PlanTier {
   PRO
 }
 
+enum ReminderTone {
+  FRIENDLY
+  NEUTRAL
+  FIRM
+  PIDGIN
+}
+
 model User {
   id              String       @id @default(uuid(7))
   firstName       String?
@@ -309,9 +317,9 @@ model User {
   email           String?      @unique
   emailVerifiedAt DateTime?
   payoutDeferredAt DateTime?   // Set only by a payments provider outage; cleared once a PayoutAccount is verified
-  status          UserStatus   @default(ACTIVE)
+  status          UserStatus   @default(ONBOARDING) // ACTIVE needs a verified phone, first and last name
   planTier        PlanTier     @default(FREE)
-  defaultTone     String       @default("FRIENDLY") // FRIENDLY | NEUTRAL | FIRM | PIDGIN
+  defaultTone     ReminderTone @default(FRIENDLY)
   mutedTypes      NotificationType[] // ajo spec; types turned off
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt

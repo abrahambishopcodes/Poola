@@ -1,5 +1,9 @@
 // Poola database schema. Docs: https://www.prisma.io/docs/orm/prisma-schema
 // After changing it: pnpm db:migrate --name <change>
+//
+// - Money is whole kobo in BigInt. Dates are UTC, except @db.Date fields, which are WAT days.
+// - Balances and statuses such as late or paid are calculated, so they have no columns.
+// - Checks and partial unique indexes that Prisma can't express are in prisma/migrations.
 
 generator client {
   provider               = "prisma-client"
@@ -12,4 +16,749 @@ generator client {
 // The connection URL lives in prisma.config.ts (Prisma 7+).
 datasource db {
   provider = "postgresql"
+}
+
+// ---------- Accounts and sign-in (docs/auth-spec.md) ----------
+
+enum UserStatus {
+  ONBOARDING
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum PlanTier {
+  FREE
+  PRO
+}
+
+enum ReminderTone {
+  FRIENDLY
+  NEUTRAL
+  FIRM
+  PIDGIN
+}
+
+enum AuthProvider {
+  PHONE
+  GOOGLE
+  APPLE
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
+model User {
+  id               String             @id @default(uuid(7))
+  firstName        String?
+  lastName         String?
+  phoneE164        String?            @unique // +234...; required once ACTIVE
+  phoneVerifiedAt  DateTime?
+  email            String?            @unique
+  emailVerifiedAt  DateTime?
+  payoutDeferredAt DateTime? // Set only by a payments provider outage; cleared once a PayoutAccount is verified
+  status           UserStatus         @default(ONBOARDING)
+  planTier         PlanTier           @default(FREE)
+  defaultTone      ReminderTone       @default(FRIENDLY)
+  mutedTypes       NotificationType[] @default([]) // types turned off
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  deletedAt        DateTime?
+
+  identities     AuthIdentity[]
+  sessions       Session[]
+  auditLogs      AuthAuditLog[]
+  payoutAccounts PayoutAccount[]
+  addedPeople    Person[]        @relation("Person_createdBy")
+  contacts       Contact[]
+  ownedGroups    Group[]
+  createdLinks   AccessLink[]
+  reports        Report[]
+  organizedAjos  Ajo[]
+  pushDevices    PushDevice[]
+  notifications  Notification[]
+  person         Person?         @relation("Person_user")
+}
+
+model AuthIdentity {
+  id             String       @id @default(uuid(7))
+  userId         String
+  provider       AuthProvider
+  providerUserId String // +234... E.164, Google sub, or Apple sub
+  email          String?
+  createdAt      DateTime     @default(now())
+  lastUsedAt     DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model Session {
+  id               String          @id @default(uuid(7))
+  userId           String
+  tokenFamilyId    String // Groups rotated refresh tokens for reuse detection
+  refreshTokenHash String          @unique // SHA-256 hex
+  replacedById     String?
+  rotatedAt        DateTime? // Supports 15s flaky-network grace window
+  revokedAt        DateTime?
+  revokedReason    String?
+  expiresAt        DateTime
+  absoluteExpiryAt DateTime // Max 90d regardless of sliding refresh
+  deviceName       String?
+  devicePlatform   DevicePlatform?
+  appVersion       String?
+  ipAddress        String?
+  lastUsedAt       DateTime        @default(now())
+  createdAt        DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([tokenFamilyId])
+}
+
+model AuthAuditLog {
+  id        String   @id @default(uuid(7))
+  userId    String?
+  event     String // OTP_REQUESTED, LOGIN_SUCCESS, LOGIN_FAILED, ACCOUNT_MERGED, TOKEN_REUSE_DETECTED, LOGOUT, ACCOUNT_DELETED
+  provider  String?
+  ipAddress String?
+  userAgent String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+// ---------- People and bank accounts (docs/bills-spec.md) ----------
+
+enum PayoutType {
+  BANK_ACCOUNT
+}
+
+model Person {
+  id          String   @id @default(uuid(7))
+  userId      String?  @unique
+  phoneE164   String?  @unique // only without an account; the user's phone lives on User
+  createdById String? // User who first added them; null if they signed up first
+  createdAt   DateTime @default(now())
+
+  createdBy User? @relation("Person_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  user      User? @relation("Person_user", fields: [userId], references: [id], onDelete: Restrict)
+
+  contacts            Contact[]
+  participants        Participant[]
+  shares              ExpenseShare[]
+  links               AccessLink[]
+  authoredExpenses    Expense[]       @relation("Expense_author")
+  paidExpenses        Expense[]       @relation("Expense_payer")
+  paymentsMade        Payment[]       @relation("Payment_from")
+  paymentsReceived    Payment[]       @relation("Payment_to")
+  paymentsRecorded    Payment[]       @relation("Payment_recordedBy")
+  paymentsDecided     Payment[]       @relation("Payment_decidedBy")
+  ledgerLines         LedgerLine[]    @relation("LedgerLine_person")
+  ledgerCounterLines  LedgerLine[]    @relation("LedgerLine_counterparty")
+  settleUps           SettleUp[]
+  transfersOwed       Transfer[]      @relation("Transfer_from")
+  transfersDue        Transfer[]      @relation("Transfer_to")
+  activity            ActivityEvent[]
+  ajoMemberships      AjoMember[]
+  ajoPaymentsRecorded AjoPayment[]
+}
+
+model Contact {
+  id          String   @id @default(uuid(7))
+  ownerId     String // User
+  personId    String
+  displayName String
+  phoneE164   String? // as the owner typed it
+  sharesBank  Boolean  @default(false)
+  lastUsedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  owner  User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, personId])
+  @@unique([ownerId, phoneE164])
+}
+
+model PayoutAccount {
+  id               String     @id @default(uuid(7))
+  userId           String
+  type             PayoutType @default(BANK_ACCOUNT)
+  bankCode         String
+  bankName         String
+  accountNumberEnc String // encrypted
+  accountLast4     String
+  accountName      String // resolved by the provider
+  verifiedAt       DateTime
+  replacedAt       DateTime? // null = current; one current per user
+  createdAt        DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, replacedAt])
+}
+
+// ---------- Expenses (docs/bills-spec.md) ----------
+
+enum ExpenseCategory {
+  FOOD
+  TRANSPORT
+  DATA
+  GROCERIES
+  RENT
+  UTILITIES
+  FUN
+  OTHER
+}
+
+enum SplitType {
+  EQUAL
+  EXACT
+  PERCENTAGE
+  SHARES
+  FULL
+}
+
+model Expense {
+  id         String          @id @default(uuid(7))
+  groupId    String? // null outside groups
+  authorId   String // Person
+  payerId    String // Person
+  viaLink    Boolean         @default(false)
+  settleUpId String? // set = frozen
+  totalKobo  BigInt
+  splitType  SplitType
+  name       String
+  category   ExpenseCategory @default(OTHER)
+  occurredAt DateTime
+  photoKey   String?
+  version    Int             @default(1)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  deletedAt  DateTime?
+
+  group    Group?    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  settleUp SettleUp? @relation(fields: [settleUpId], references: [id], onDelete: Restrict)
+  author   Person    @relation("Expense_author", fields: [authorId], references: [id], onDelete: Restrict)
+  payer    Person    @relation("Expense_payer", fields: [payerId], references: [id], onDelete: Restrict)
+
+  shares      ExpenseShare[]
+  ledgerLines LedgerLine[]
+  events      ActivityEvent[]
+  reports     Report[]
+
+  @@index([groupId, settleUpId])
+}
+
+model ExpenseShare {
+  id              String    @id @default(uuid(7))
+  expenseId       String
+  personId        String
+  displayName     String // name used on this expense
+  position        Int
+  shareKobo       BigInt // only the payer can have 0
+  splitValue      Int? // basis points or weight
+  answerableUntil DateTime? // end of the "Not mine" window; null in groups and without an account
+  rejectedAt      DateTime? // on the payer's row, the whole expense is out
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  person  Person  @relation(fields: [personId], references: [id], onDelete: Restrict)
+
+  @@unique([expenseId, personId])
+  @@unique([expenseId, position])
+  @@index([personId])
+}
+
+// ---------- Groups and settling up (docs/bills-spec.md) ----------
+
+enum GroupType {
+  EXPENSE
+  CONTRIBUTION
+}
+
+enum ContributionType {
+  FIXED_TARGET
+  FIXED_AMOUNT
+}
+
+enum TransferState {
+  ACTIVE
+  CARRIED
+}
+
+model Group {
+  id               String            @id @default(uuid(7))
+  type             GroupType
+  name             String
+  purpose          String?
+  ownerId          String // User
+  emoji            String?
+  color            String?
+  endsAt           DateTime?
+  closedAt         DateTime?
+  version          Int               @default(1) // bumped by every expense, payment, member or setting change
+  createdAt        DateTime          @default(now())
+  // Expense groups
+  splitType        SplitType         @default(EQUAL)
+  ownerOnly        Boolean           @default(false) // who can add expenses
+  simplify         Boolean           @default(true) // Simplify payments
+  // Contribution groups
+  contributionType ContributionType?
+  targetKobo       BigInt? // fixed target only
+  partKobo         BigInt? // fixed amount: at creation; fixed target: at the lock
+  lockedAt         DateTime? // fixed target only
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+
+  participants Participant[]
+  expenses     Expense[]
+  payments     Payment[]
+  settleUps    SettleUp[]
+  ledgerLines  LedgerLine[]
+  events       ActivityEvent[]
+  reports      Report[]
+
+  @@index([ownerId])
+}
+
+model Participant {
+  id          String    @id @default(uuid(7))
+  groupId     String
+  personId    String
+  displayName String
+  position    Int
+  weight      Int       @default(1) // usual split by shares
+  contributes Boolean   @default(true) // only the owner can be false
+  acceptedAt  DateTime? // set at once for the owner
+  declinedAt  DateTime?
+  leftAt      DateTime?
+
+  group  Group  @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+
+  devices LinkDevice[]
+  links   AccessLink[]
+
+  @@unique([groupId, personId])
+  @@unique([groupId, position])
+  @@index([personId])
+}
+
+model SettleUp {
+  id          String   @id @default(uuid(7))
+  groupId     String
+  number      Int // 1, 2, 3 within the group
+  createdById String // Person
+  simplified  Boolean // true if the simplified plan was used
+  createdAt   DateTime @default(now())
+
+  group     Group  @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  createdBy Person @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  expenses    Expense[]
+  transfers   Transfer[]
+  ledgerLines LedgerLine[]
+
+  @@unique([groupId, number])
+}
+
+model Transfer {
+  id         String        @id @default(uuid(7))
+  settleUpId String
+  fromId     String // Person
+  toId       String // Person
+  amountKobo BigInt
+  state      TransferState @default(ACTIVE)
+
+  settleUp SettleUp @relation(fields: [settleUpId], references: [id], onDelete: Restrict)
+  from     Person   @relation("Transfer_from", fields: [fromId], references: [id], onDelete: Restrict)
+  to       Person   @relation("Transfer_to", fields: [toId], references: [id], onDelete: Restrict)
+
+  payments Payment[]
+
+  @@unique([settleUpId, fromId, toId])
+}
+
+// ---------- Payments and balances (docs/bills-spec.md) ----------
+
+enum PaymentMethod {
+  TRANSFER
+  CASH
+  OTHER
+  WAIVER
+}
+
+enum PaymentState {
+  PENDING
+  CONFIRMED
+  SELF_MARKED
+  REJECTED
+  REVERSED
+}
+
+model Payment {
+  id           String        @id @default(uuid(7))
+  groupId      String?
+  fromId       String // Person who paid
+  toId         String // Person who received
+  transferId   String? // expense groups, when counted towards a transfer
+  amountKobo   BigInt
+  method       PaymentMethod
+  state        PaymentState
+  recordedById String // Person
+  decidedById  String? // Person who confirmed, rejected or reversed
+  decidedAt    DateTime?
+  createdAt    DateTime      @default(now())
+
+  group      Group?    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  transfer   Transfer? @relation(fields: [transferId], references: [id], onDelete: Restrict)
+  from       Person    @relation("Payment_from", fields: [fromId], references: [id], onDelete: Restrict)
+  to         Person    @relation("Payment_to", fields: [toId], references: [id], onDelete: Restrict)
+  recordedBy Person    @relation("Payment_recordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+  decidedBy  Person?   @relation("Payment_decidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  ledgerLines LedgerLine[]
+  events      ActivityEvent[]
+
+  @@index([groupId, fromId, toId, state])
+  @@index([fromId, toId, state])
+  @@index([transferId])
+}
+
+model LedgerLine {
+  id             String   @id @default(uuid(7))
+  batchId        String
+  groupId        String? // null outside groups
+  expenseId      String?
+  paymentId      String?
+  settleUpId     String?
+  personId       String
+  counterpartyId String
+  amountKobo     BigInt // + is owed, - owes
+  createdAt      DateTime @default(now())
+
+  person       Person    @relation("LedgerLine_person", fields: [personId], references: [id], onDelete: Restrict)
+  counterparty Person    @relation("LedgerLine_counterparty", fields: [counterpartyId], references: [id], onDelete: Restrict)
+  group        Group?    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  expense      Expense?  @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  payment      Payment?  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  settleUp     SettleUp? @relation(fields: [settleUpId], references: [id], onDelete: Restrict)
+
+  @@index([personId, counterpartyId, groupId])
+  @@index([groupId, personId])
+  @@index([batchId])
+  @@index([expenseId])
+  @@index([paymentId])
+}
+
+// ---------- Web links (docs/auth-spec.md and docs/bills-spec.md) ----------
+
+enum LinkScope {
+  VIEW
+  ADD_EXPENSE
+  DISPUTE
+  SNOOZE
+  PAY
+}
+
+model AccessLink {
+  id            String      @id @default(uuid(7))
+  tokenHash     String      @unique // SHA-256 of 22-char Base62 token
+  createdById   String // User who shared it
+  personId      String? // balance link; exactly one of personId and participantId
+  participantId String? // group link
+  scopes        LinkScope[]
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  lastOpenedAt  DateTime?
+  openCount     Int         @default(0)
+  createdAt     DateTime    @default(now())
+
+  createdBy   User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  person      Person?      @relation(fields: [personId], references: [id], onDelete: Restrict)
+  participant Participant? @relation(fields: [participantId], references: [id], onDelete: Restrict)
+
+  @@index([createdById, personId])
+  @@index([participantId])
+}
+
+model LinkDevice {
+  id            String    @id @default(uuid(7))
+  participantId String
+  tokenHash     String    @unique // SHA-256
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Restrict)
+
+  @@index([participantId])
+}
+
+// ---------- Ajo and esusu (docs/ajo-spec.md) ----------
+
+enum AjoStatus {
+  SETUP
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum AjoFrequency {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+enum AjoNumberMethod {
+  RANDOM
+  JOIN_ORDER
+  ORGANIZER_ASSIGNS
+  MEMBERS_PICK
+}
+
+enum AjoMemberStatus {
+  INVITED
+  JOINED
+  DECLINED
+  LEFT
+}
+
+enum AjoPaymentState {
+  PENDING
+  CONFIRMED
+  REJECTED
+  REVERSED
+}
+
+model Ajo {
+  id           String          @id @default(uuid(7))
+  name         String
+  organizerId  String // User
+  amountKobo   BigInt // per hand
+  slots        Int
+  frequency    AjoFrequency
+  startsOn     DateTime        @db.Date
+  weekdays     Int[]           @default([]) // daily only: 1 Monday to 7 Sunday
+  daysToPay    Int? // null for daily, which is due the same day
+  numberMethod AjoNumberMethod
+  status       AjoStatus       @default(SETUP)
+  startedAt    DateTime?
+  endedAt      DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  organizer User @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+
+  members AjoMember[]
+  cycles  AjoCycle[]
+  events  ActivityEvent[]
+  reports Report[]
+
+  @@index([organizerId])
+}
+
+model AjoMember {
+  id             String          @id @default(uuid(7))
+  ajoId          String
+  personId       String // Person
+  displayName    String
+  hands          Int             @default(1)
+  status         AjoMemberStatus @default(INVITED)
+  joinPosition   Int? // first position, counted in hands
+  numberDeadline DateTime? // end of the 1-hour timer
+  joinedAt       DateTime?
+
+  ajo    Ajo    @relation(fields: [ajoId], references: [id], onDelete: Restrict)
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+
+  cycles        AjoCycle[]
+  contributions AjoContribution[]
+
+  @@unique([ajoId, personId])
+  @@index([personId, status])
+}
+
+model AjoCycle {
+  id          String    @id @default(uuid(7))
+  ajoId       String
+  number      Int
+  recipientId String? // AjoMember who holds this number
+  opensOn     DateTime? @db.Date // set at the start
+  dueOn       DateTime? @db.Date
+  openedAt    DateTime?
+
+  ajo       Ajo        @relation(fields: [ajoId], references: [id], onDelete: Restrict)
+  recipient AjoMember? @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+
+  contributions AjoContribution[]
+  payouts       AjoPayout[]
+
+  @@unique([ajoId, number])
+  @@index([opensOn])
+}
+
+model AjoContribution {
+  id         String @id @default(uuid(7))
+  cycleId    String
+  memberId   String
+  amountKobo BigInt // hands x amount
+
+  cycle  AjoCycle  @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  member AjoMember @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  payments AjoPayment[]
+
+  @@unique([cycleId, memberId])
+}
+
+model AjoPayment {
+  id             String          @id @default(uuid(7))
+  contributionId String
+  method         PaymentMethod // from the expenses spec, never WAIVER
+  state          AjoPaymentState
+  recordedById   String // Person
+  decidedAt      DateTime?
+  createdAt      DateTime        @default(now())
+
+  contribution AjoContribution @relation(fields: [contributionId], references: [id], onDelete: Restrict)
+  recordedBy   Person          @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([contributionId, state])
+}
+
+model AjoPayout {
+  id         String          @id @default(uuid(7))
+  cycleId    String
+  amountKobo BigInt
+  method     PaymentMethod
+  state      AjoPaymentState
+  decidedAt  DateTime?
+  createdAt  DateTime        @default(now())
+
+  cycle AjoCycle @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+
+  @@index([cycleId, state])
+}
+
+// ---------- Shared (docs/bills-spec.md and docs/ajo-spec.md) ----------
+
+enum ReportReason {
+  UNKNOWN_PERSON
+  NOT_MINE
+  HARASSMENT
+  OTHER
+}
+
+enum NotificationType {
+  AJO_INVITATION
+  AJO_NUMBER_NEEDED
+  AJO_NUMBER_GIVEN
+  AJO_CHANGED
+  AJO_CYCLE_OPEN
+  AJO_DUE_SOON
+  AJO_LATE
+  AJO_PAYMENT_CLAIMED
+  AJO_PAYMENT_DECIDED
+  AJO_PAYOUT_SENT
+  AJO_PAYOUT_DECIDED
+  ACCOUNT_CHANGED
+}
+
+model ActivityEvent {
+  id        String   @id @default(uuid(7))
+  groupId   String?
+  expenseId String?
+  paymentId String?
+  ajoId     String?
+  actorId   String? // Person; null for the system
+  action    String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  actor   Person?  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  group   Group?   @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  expense Expense? @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  ajo     Ajo?     @relation(fields: [ajoId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, createdAt])
+  @@index([expenseId, createdAt])
+  @@index([ajoId, createdAt])
+}
+
+model Report {
+  id         String       @id @default(uuid(7))
+  expenseId  String? // one of expenseId, groupId or ajoId
+  groupId    String?
+  ajoId      String?
+  reporterId String // User
+  reason     ReportReason
+  details    String?
+  reviewedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  reporter User     @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  group    Group?   @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  expense  Expense? @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  ajo      Ajo?     @relation(fields: [ajoId], references: [id], onDelete: Restrict)
+
+  @@unique([expenseId, reporterId])
+  @@unique([groupId, reporterId])
+  @@unique([ajoId, reporterId])
+}
+
+model Notification {
+  id        String           @id @default(uuid(7))
+  userId    String
+  type      NotificationType
+  dedupeKey String           @unique // stops a retried job sending twice
+  data      Json
+  readAt    DateTime?
+  sentAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model PushDevice {
+  id         String         @id @default(uuid(7))
+  userId     String
+  token      String         @unique
+  platform   DevicePlatform
+  disabledAt DateTime?
+  updatedAt  DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model IdempotencyKey {
+  id          String   @id @default(uuid(7))
+  principal   String // user or link that sent it
+  key         String
+  route       String
+  requestHash String
+  statusCode  Int?
+  response    Json?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@unique([principal, key])
+  @@index([expiresAt])
 }

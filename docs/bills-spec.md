@@ -26,7 +26,7 @@ Poola is a shared money management platform: it helps whenever money involves mo
 | **Payer** | Whoever paid. The others owe the payer. |
 | **Creator** | Whoever logged the expense. Not always the payer. |
 | **Balance** | The single amount between two people, across all their expenses outside groups. |
-| **Group** | People sharing expenses or contributing to a pool. `BillGroup` in code. |
+| **Group** | People sharing expenses or contributing to a pool. |
 | **Owner** | The user who runs a group. |
 | **Member** | One person in a group, with or without an account. `Participant` in code. |
 | **Settle up** | Work out an expense group's final payments and start a new period. |
@@ -677,7 +677,7 @@ model Expense {
   updatedAt  DateTime        @updatedAt
   deletedAt  DateTime?
 
-  group    BillGroup?     @relation(fields: [groupId], references: [id])
+  group    Group?     @relation(fields: [groupId], references: [id])
   settleUp SettleUp?      @relation(fields: [settleUpId], references: [id])
   shares   ExpenseShare[]
 
@@ -703,7 +703,7 @@ model ExpenseShare {
   @@index([personId])
 }
 
-model BillGroup {
+model Group {
   id        String    @id @default(uuid(7))
   type      GroupType
   name      String
@@ -747,7 +747,7 @@ model Participant {
   declinedAt  DateTime?
   leftAt      DateTime?
 
-  group   BillGroup    @relation(fields: [groupId], references: [id])
+  group   Group    @relation(fields: [groupId], references: [id])
   person  Person       @relation(fields: [personId], references: [id])
   devices LinkDevice[]
 
@@ -771,7 +771,7 @@ model Payment {
   decidedAt    DateTime?
   createdAt    DateTime      @default(now())
 
-  group    BillGroup? @relation(fields: [groupId], references: [id])
+  group    Group? @relation(fields: [groupId], references: [id])
   transfer Transfer?  @relation(fields: [transferId], references: [id])
 
   @@index([groupId, fromId, toId, state])
@@ -804,7 +804,7 @@ model SettleUp {
   simplified  Boolean  // true if the simplified plan was used
   createdAt   DateTime @default(now())
 
-  group     BillGroup  @relation(fields: [groupId], references: [id])
+  group     Group  @relation(fields: [groupId], references: [id])
   expenses  Expense[]
   transfers Transfer[]
 
@@ -903,6 +903,7 @@ model IdempotencyKey {
 - An expense, settle-up or transfer payment never belongs to a contribution group (checked in the service).
 - A report names exactly one expense, group or ajo, and an activity event at least one subject.
 - Each user has at most one current bank account.
+- An active user has a verified phone, first name and last name.
 
 ---
 

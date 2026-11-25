@@ -97,6 +97,8 @@ This is one test database for the whole team:
 2. Run `pnpm db:migrate --name <short-description>`, for example `pnpm db:migrate --name add_groups`. This creates a migration, applies it to the Neon database and regenerates the client.
 3. Commit the schema change and the new folder in `prisma/migrations/` together.
 
+Some rules can't be written in `schema.prisma`, such as checks on amounts and "one current bank account per user". They are at the end of the `init` migration. To add another, run `pnpm db:migrate --create-only --name <short-description>`, add the SQL to the new file, then run `pnpm db:migrate`. Never edit a migration that has been applied.
+
 ### Using the database in code
 
 `PrismaModule` is global, so any provider can inject `PrismaService` without importing the module:
