@@ -534,4 +534,4 @@ At the instant something becomes paid, the PAID pill stamps in: after an 80ms de
 
 ## Open gaps
 
-Not yet designed or built, so not part of the system: the real Expenses, Groups, Ajo, Profile and Add expense screens (placeholders for now), a navigation rail for tablets, switch and checkbox, menus, empty-state illustrations for Groups and Ajo. Dark mode and large font scales have only been checked on a web render; they still need an Android emulator or device pass.
+Not yet designed or built, so not part of the system: the real Expenses, Groups, Ajo, Profile and Add expense screens (placeholders for now), a navigation rail for tablets, switch and checkbox, menus, the empty-state illustration for Ajo. Dark mode and large font scales have only been checked on a web render; they still need an Android emulator or device pass.

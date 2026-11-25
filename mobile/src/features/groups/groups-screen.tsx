@@ -1,6 +1,15 @@
-import { EmptyScreen } from '@/features/shell/empty-screen';
+import { GroupCircleIllustration } from '@/components/illustrations/group-circle';
+import { EmptyState, Screen } from '@/components/ui';
 
-/** Placeholder until the real screen is designed. */
+/** Empty for now: the list of groups and the create-group flow are not built yet. */
 export function GroupsScreen() {
-  return <EmptyScreen title="No groups yet." body="Share costs in an expense group, or raise money together in a contribution group." />;
+  return (
+    <Screen>
+      <EmptyState
+        illustration={<GroupCircleIllustration />}
+        title="No groups yet"
+        body="Share costs in an expense group, or raise money together in a contribution group."
+      />
+    </Screen>
+  );
 }
