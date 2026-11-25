@@ -839,13 +839,14 @@ model LinkDevice {
   @@index([participantId])
 }
 
-// History of expenses and groups.
+// History of expenses, balances, groups and ajo.
 model ActivityEvent {
   id        String   @id @default(uuid(7))
   groupId   String?
   expenseId String?
   paymentId String?
-  actorId   String   // Person
+  ajoId     String?
+  actorId   String?  // Person; null for the system
   action    String
   before    Json?
   after     Json?
@@ -853,12 +854,14 @@ model ActivityEvent {
 
   @@index([groupId, createdAt])
   @@index([expenseId, createdAt])
+  @@index([ajoId, createdAt])
 }
 
 model Report {
   id         String       @id @default(uuid(7))
-  expenseId  String?      // one of expenseId or groupId
+  expenseId  String?      // one of expenseId, groupId or ajoId
   groupId    String?
+  ajoId      String?
   reporterId String       // User
   reason     ReportReason
   details    String?
@@ -867,6 +870,23 @@ model Report {
 
   @@unique([expenseId, reporterId])
   @@unique([groupId, reporterId])
+  @@unique([ajoId, reporterId])
+}
+
+// Remembers a request, so a retry never creates a second record.
+model IdempotencyKey {
+  id          String   @id @default(uuid(7))
+  principal   String   // user or link that sent it
+  key         String
+  route       String
+  requestHash String
+  statusCode  Int?
+  response    Json?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@unique([principal, key])
+  @@index([expiresAt])
 }
 ```
 
@@ -881,7 +901,7 @@ model Report {
 - A `Person` with an account has no phone of its own.
 - A contribution group has a contribution type. A fixed target has a target, and a fixed amount has a part. An expense group has none of these.
 - An expense, settle-up or transfer payment never belongs to a contribution group (checked in the service).
-- A report names exactly one expense or group, and an activity event at least one subject.
+- A report names exactly one expense, group or ajo, and an activity event at least one subject.
 - Each user has at most one current bank account.
 
 ---

@@ -1,28 +1,29 @@
 # Poola: Ajo/Esusu Specification
 
-> **Status:** v1. Core decisions agreed. Legal review required before launch.
+> **Status:** v2. Core flow agreed and kept simple on purpose. Section 15 lists what waits for testing. Legal review required before launch.
 > **Scope:** `backend/` (NestJS 12, Prisma 7, PostgreSQL, Redis), `mobile/` (Expo SDK 58)
-> **Depends on:** [Authentication & Authorization](./auth-spec.md), [Expenses and Groups](./bills-spec.md) (people, bank accounts, photo storage)
+> **Depends on:** [Authentication & Authorization](./auth-spec.md), [Expenses and Groups](./bills-spec.md) (people, bank accounts, reports, activity)
 
 ---
 
 ## 1. What it is
 
-A fixed group contributes the same amount per hand each round, and one member receives each time until everyone has had their turn.
+Every member pays the same amount per hand each cycle. One member collects the whole pot each cycle, until every number has collected.
 
-**Poola tracks and members pay each other directly.** It never collects, holds, pays out, guarantees or recovers the money.
+**For now, members pay the organizer, and the organizer pays the recipient.** Poola records it. It never collects, holds, pays out, guarantees or recovers the money.
 
 ### Words we use
 
 | Term | Meaning |
 | :--- | :--- |
-| **Ajo** | One rotation. `AjoCircle` in code. |
-| **Lead** | The member who organises it. Handles no money. |
-| **Member** | Someone in the ajo, always with the app. |
-| **Hand** | One place in the rotation: one contribution each round and one turn to receive. |
-| **Round** | One due date with one recipient. |
-| **Recipient** | Whose turn it is. Not "collector", which can mean the person who gathers everyone's money. |
-| **Contribution** | What one member pays in one round: their hands × the amount. |
+| **Ajo** | One rotation. |
+| **Organizer** | The member who creates it, collects each cycle and pays out. |
+| **Slot** | One place in the rotation, with one number. |
+| **Number** | The cycle in which that slot collects. |
+| **Hand** | One slot held by a member. Two hands means two numbers. |
+| **Cycle** | One period: everyone pays in, and one number collects. |
+| **Recipient** | The member collecting in a cycle. |
+| **Pot** | Slots × the amount. |
 
 ---
 
@@ -30,18 +31,21 @@ A fixed group contributes the same amount per hand each round, and one member re
 
 | # | Decision | Choice |
 | :- | :--- | :--- |
-| 1 | Money movement | Member to recipient, outside Poola |
-| 2 | Who can join | Invited people only. Everyone needs the app and a verified bank account, with no outage deferral. |
-| 3 | Start | Only after every member accepts the same terms |
-| 4 | Hands | One by default, more allowed |
-| 5 | How often | Weekly, every two weeks or monthly. Daily comes with a partner bank. |
-| 6 | Limit | ₦2,000,000 per turn. A setting, not a legal figure. |
-| 7 | Confirmation | Only the recipient confirms. The lead cannot. |
-| 8 | Missed payments | Offset against the recipient's later contribution. Section 7. |
-| 9 | Dropping out, ending early | Section 8 |
-| 10 | Late payments | Never delay the next round |
-| 11 | Push notifications | In the first release |
-| 12 | Not supported | Deposits, trust scores, interest, late fees, lead fees, public links |
+| 1 | Pay in | To the organizer's account, outside Poola |
+| 2 | Confirmation | Member taps **I've paid**, and the organizer confirms |
+| 3 | Pay out | Organizer taps **I've paid out**, and the recipient confirms |
+| 4 | Who pays | Everyone, every cycle, including that cycle's recipient |
+| 5 | Numbers | Random, join order, organizer assigns, or members pick |
+| 6 | Timer | 1 hour from when a member joins |
+| 7 | Random | One draw, when every slot is filled |
+| 8 | Set upfront | Name, amount, slots, frequency, start date, number method |
+| 9 | Who can join | Invited people, with the app and a verified bank account (no outage deferral) |
+| 10 | How often | Weekly, every two weeks or monthly. Daily comes with a partner bank. |
+| 11 | Late payment | Shown as late. The next cycle still starts. |
+| 12 | Pot not complete | The organizer can still pay out, and the recipient sees what is missing |
+| 13 | Push notifications | In the first release |
+
+**Defaults to confirm:** each cycle allows 3 days to pay, and a pot is at most ₦2,000,000. The second carries over from the earlier per-turn limit and is a setting, not a legal figure.
 
 ---
 
@@ -49,36 +53,27 @@ A fixed group contributes the same amount per hand each round, and one member re
 
 ```mermaid
 flowchart LR
-    A["Lead sets up"] --> B["Members join"]
-    B --> C["Order is set"]
-    C --> D["Everyone accepts terms"]
-    D -->|Lead starts| E["Round opens"]
-    E --> F["Members pay recipient"]
-    F --> G["Recipient confirms"]
-    G -->|More turns| E
-    G -->|Last turn, nothing owed| H["Completed"]
+    A["Set up"] --> B["Invite"]
+    B --> C["Members join"]
+    C --> D["Numbers given"]
+    D -->|Start date| E["Cycle opens"]
+    E --> F["Members pay organizer"]
+    F --> G["Organizer confirms"]
+    G --> H["Organizer pays out"]
+    H --> I["Recipient confirms"]
+    I -->|More numbers| E
+    I -->|Last number| J["Completed"]
 ```
 
-1. **Set up:** amount, how often, first date and members.
-2. **Join:** members with an account get an invitation. Others get an install link from the lead, and see the invitation once they verify that phone.
-3. **Order:** set once everyone has joined.
-4. **Accept:** each member sees the terms, their turns and what they will have paid by then.
-5. **Start:** the lead starts it. The first date must be at least 3 days away.
-6. **Each round:** pay directly, tap **I've paid**, recipient confirms.
-7. **Finish:** completed when every turn has passed and nothing is owed.
+1. **Set up:** the organizer fills in section 4 and is the first to join.
+2. **Invite:** by phone. People with an account see an invitation. Others get an install link from the organizer, and see it once they verify that phone.
+3. **Join:** the screen shows the terms and **"Poola doesn't hold, guarantee or recover this money. Only join with people you trust."**
+4. **Numbers:** section 5.
+5. **Start:** on the start date, once every number has a member. Until then it waits, and the organizer can move the date.
+6. **Each cycle:** pay in, confirm, pay out, confirm.
+7. **Finish:** completed when the last recipient confirms. Late amounts can still be recorded after that.
 
-If the first date arrives before the start, the lead picks a new one and everyone accepts again.
-
-### Accepting
-
-The screen shows:
-
-- Every date, recipient and amount
-- **"You'll have paid ₦120,000 before your turn"** for someone seventh with one hand at ₦20,000 and 10 hands, or what they will still owe after an early turn
-- House rules
-- **"Poola doesn't hold, guarantee or recover this money. Only join with people you trust."**
-
-Acceptance is stored with the time and terms version. Any change to amount, frequency, dates, members, hands, order, grace period or house rules creates a new version and clears every acceptance.
+Before the start, the organizer can edit, remove people or cancel, and members can leave. A number that is given up becomes available again.
 
 ---
 
@@ -87,150 +82,103 @@ Acceptance is stored with the time and terms version. Any change to amount, freq
 | Field | Required | Rules |
 | :--- | :--- | :--- |
 | Name | Yes | 1 to 60 characters |
-| Contribution per hand | Yes | At least ₦100, within the turn limit |
-| How often | Yes | Weekly, every two weeks, monthly |
-| First date | Yes | At least 3 days after starting |
-| Members | Yes | 3 to 30 including the lead, with name and phone |
-| Hands | Default: 1 | Up to 3 each, 30 in total |
-| Order | Default: lead chooses | Lead chooses, random draw, or order of joining |
-| Grace period | Default: 1 day | 0 to 3 days |
-| House rules | No | Up to 500 characters. Cannot change how Poola calculates anything. |
-
-**Payment:** amount, method and an optional screenshot. Screenshots follow the expense photo rules, are visible only to payer and recipient, and are deleted 24 months after the ajo ends.
+| Amount per hand | Yes | Whole naira, at least ₦100 |
+| Slots | Yes | 3 to 30. The pot must be within the limit. |
+| Frequency | Yes | Weekly, every two weeks, monthly |
+| Start date | Yes | Today or later |
+| Number method | Yes | Random, join order, organizer assigns, members pick |
+| Days to pay | Default: 3 | 1 to 6 |
+| Members | Yes | Name and phone |
+| Hands | Default: 1 | Up to 3 each, set by the organizer when inviting |
 
 **Not collected:** BVN, NIN, address, or a full contacts upload.
 
-### Order
-
-- **Random draw** runs on the server. Every draw is recorded and members see how many were made, so a lead cannot quietly redraw until they like the result.
-- The order locks at the start. Only swaps change it.
-- The lead is warned that the first turns carry the most risk for everyone else, and that going last carries the most risk for that member.
-
 ### Dates
 
-- All dates are in WAT. Monthly dates keep the original day, or the month's last day if shorter.
-- A round opens 3 days before its due date.
-- A contribution is late after the end of the due date plus the grace period.
+- All dates are in WAT. Cycle 1 opens on the start date, and later cycles open one frequency apart.
+- Monthly cycles keep the original day, or the month's last day if shorter.
+- A contribution is late after the end of the last day to pay.
 
-### Hands
-
-Nobody pays on their own turn. For example, five people at ₦20,000 where Ada has two hands makes 6 rounds:
-
-| | Ada | Each other member |
-| :--- | :--- | :--- |
-| Pays on others' turns | ₦40,000 | ₦20,000 |
-| Total paid | ₦160,000 | ₦100,000 |
-| Total received | 2 × ₦80,000 = ₦160,000 | ₦100,000 |
-
-**Turn amount** = (total hands − recipient's hands) × contribution. Every turn must be within the limit.
+**Example:** 10 slots at ₦20,000. Each hand pays ₦20,000 for 10 cycles, ₦200,000 in total, and collects ₦200,000 once.
 
 ---
 
-## 5. Contributions and payments
+## 5. Numbers
+
+| Method | How a member gets a number | If 1 hour passes |
+| :--- | :--- | :--- |
+| **Random** | One draw on the server, when every slot is filled | No timer |
+| **Join order** | Next position in order of joining | No timer. If that number is taken, a random available one. |
+| **Organizer assigns** | The organizer gives a number | Their join position, or a random available number if taken |
+| **Members pick** | The member picks an available number | A random available number |
+
+- The timer starts when the member joins. The organizer's starts when the ajo is created.
+- Join position counts hands. If the first three members hold four hands, the next position is 5.
+- Two hands means two numbers. Any not chosen in time are given by the rule above.
+- Someone can join only while enough slots are left for their hands.
+- Two people can never get the same number, even at the same moment.
+- Any open timer ends when the ajo starts.
+
+**Example:** Tobi joins 4th in an ajo where the organizer assigns. After an hour with no action, Tobi gets 4. If 4 is taken, Tobi gets a random number from those left.
+
+---
+
+## 6. Paying in
+
+1. A cycle opens, and each member owes their hands × the amount.
+2. Members see the amount, last day to pay and organizer's account. They transfer it and tap **I've paid**.
+3. The organizer confirms, or rejects it and the member can try again.
+4. The organizer can also record a payment they received.
 
 | Status | Meaning |
 | :--- | :--- |
-| `UPCOMING` | Round not open |
 | `DUE` | Open and unpaid |
-| `PENDING` | Payer says they paid. Waiting for the recipient. |
-| `PART_PAID` | Some confirmed, some left |
-| `PAID` | Fully confirmed |
-| `LATE` | Past the grace period |
-| `DISAGREED` | Rejected twice. Poola does not decide who is right. |
-| `OFFSET` | Fully cancelled by a missed payment. Section 7. |
-| `WAIVED` | The recipient forgave the rest |
-| `CANCELLED` | Replaced by a drop-out or early ending |
+| `PENDING` | Waiting for the organizer |
+| `PAID` | Confirmed |
+| `LATE` | Unpaid after the last day, with nothing pending |
 
-- Payments can be recorded once the round opens, by transfer, cash or other.
-- A payment cannot exceed what is outstanding, including pending amounts.
-- The recipient confirms or rejects. Nothing is confirmed automatically and the lead cannot step in.
-- A rejection returns it to due, and the payer can try again.
-- `PENDING` and `DISAGREED` contributions are not late.
-- The recipient can record a payment they received, waive the rest, or undo a confirmation. All of it stays in history.
-- A round can stay open for late payments while the next one starts.
+- A contribution is paid in full, in one payment.
+- The organizer's own contribution is marked paid when the cycle opens.
+- The organizer can undo a confirmation. It stays in history.
+- Nothing is confirmed automatically.
 
 ---
 
-## 6. Visibility and safety
+## 7. Paying out
 
-- **Members see** the order, dates and every contribution's status. Nothing about an ajo is visible outside it.
-- **Bank details:** the recipient's verified account is shown only to people who owe them, from the day the round opens and while anything is owed.
-- **Changed account:** if a recipient changes it during their open round, payers are notified and the page shows when it changed.
-- **Joining:** by the invited, verified phone only. Forwarding a link does nothing.
-- **Privacy:** the lead cannot tell whether a phone has an account until that person joins.
-- **Report:** invited people and members can report an ajo with the expenses spec's reasons.
+1. The organizer sees the recipient's verified account, how much is confirmed, and who has not paid.
+2. They send the money, enter the amount (default: the confirmed total) and tap **I've paid out**.
+3. The recipient confirms, or taps **I didn't receive it** and the organizer can try again.
 
----
+- A cycle can have more than one payout, for example when a late member pays. Pending and confirmed payouts together cannot exceed the pot.
+- If less than the pot was sent, the recipient sees the difference and how many members have not paid.
+- When the organizer is the recipient, recording the payout confirms it.
 
-## 7. Missed payments
-
-**Every two members owe each other the same total by the end.** With one hand each, that is one contribution in each direction. This makes the rules possible without holding money.
-
-When a round opens, for each payer:
-
-1. Find what the recipient still owes that payer from late contributions.
-2. Cancel that amount against the payer's new contribution, up to its full value.
-3. Reduce both and record the offset. Both members see why.
-
-**Example:** James missed Tobi's turn. When James's turn opens, Tobi's contribution to James becomes ₦0 and James no longer owes Tobi.
-
-- Pending and disagreed amounts are not offset. If one is later rejected or becomes late while the matching contribution is still unpaid, the check runs again.
-- Waived amounts are not offset.
-- Offsets work between two members, not hand by hand, so someone owed money is covered sooner.
-
----
-
-## 8. Leaving and ending
-
-Nobody can simply leave once it starts.
-
-### Dropping out
-
-A member drops out when:
-
-- they choose **Stop taking part**, or
-- the lead marks them as stopped, allowed once a contribution is 7 days late for weekly, or 14 days for other frequencies. They get 3 days' notice, and it is cancelled if they clear what is late, or
-- their account is deleted.
-
-Then, between that person and each other member:
-
-1. Add up what each has paid the other, including waived amounts.
-2. Cancel all unpaid contributions between them.
-3. The one who paid less owes the difference, as a **closing debt** due now.
-
-| James, one hand, 10 people at ₦20,000 | Result |
+| Cycle status | Meaning |
 | :--- | :--- |
-| Seventh, pays the first three, then stops | Those three each owe him ₦20,000 |
-| First, receives ₦180,000, pays two, then stops | He owes the other seven ₦20,000 each |
-
-- His unopened turns are removed, and later turns move up.
-- Other members keep their terms, with smaller turns. They are told the new amounts.
-- A pending payment confirmed later recalculates that closing debt.
-- If only one member remains, the ajo ends.
-- If the lead drops out, the longest-standing active member becomes lead.
-- Before deleting an account, the user sees what they owe. Deletion still goes ahead.
-
-### Ending early
-
-- **Before any payment is claimed or recorded:** the lead can cancel, and nothing is owed.
-- **After:** every active member must agree to the same preview. Any change to the ajo resets the votes. Pending payments must be decided first.
-- Everyone's overall balance is turned into closing debts with the expenses spec's fewest-payments rule.
-
-### Swaps
-
-- Two members can swap turns when both agree, neither round has opened, and neither has a late contribution.
-- Everyone is told, and history records it.
-
-### Lead handover
-
-The lead can hand over to any active member who agrees.
+| `UPCOMING` | Not open |
+| `COLLECTING` | Open, nothing paid out |
+| `PAYOUT_PENDING` | Waiting for the recipient |
+| `PART_PAID_OUT` | Confirmed payouts are below the pot |
+| `PAID_OUT` | Confirmed payouts equal the pot |
 
 ---
 
-## 9. Home
+## 8. Visibility and safety
 
-- Each active ajo shows its next action: **"Pay Tobi ₦20,000 by 30 Dec"** or **"Your turn: 30 Jun"**.
-- Open and late contributions, and closing debts, count in **You owe** and **Owes you**. Future rounds do not.
+- **Members see** every number, date, contribution status and payout. Nothing is visible outside the ajo.
+- **Organizer's account:** shown to members with something to pay, from the day the cycle opens.
+- **Recipient's account:** shown to the organizer only, during that cycle and until the pot is paid out.
+- **Changed account:** those who would pay into it are notified, and the page shows when it changed.
+- **Joining:** by the invited, verified phone only. Forwarding a link does nothing.
+- **Privacy:** the organizer cannot tell whether a phone has an account until that person joins.
+- **Report:** members and invited people can report an ajo with the expenses spec's reasons.
+
+---
+
+## 9. Main screen
+
+Each active ajo shows its next action: **"Pay ₦20,000 by 4 Dec"**, **"3 payments to confirm"**, or **"You collect on 1 Mar"**. Ajo amounts are not debts between people, so they never enter a balance, **Owes you** or **You owe**.
 
 ---
 
@@ -238,47 +186,50 @@ The lead can hand over to any active member who agrees.
 
 | When | To |
 | :--- | :--- |
-| Invitation, terms changed, ready to accept | Member |
-| Due in 2 days, due today, now late | Payer |
-| Your round has opened | Recipient |
-| Someone says they paid, again after 24 hours | Recipient |
-| Confirmed, or not received | Payer |
-| Swap request, stop notice, early ending vote | Those involved |
-| Order, lead, account or turn amount changed | Members affected |
+| Invitation | Invited person |
+| A member joined and needs a number | Organizer, if they assign |
+| Number given | Member |
+| Started, cancelled or changed | Members |
+| Cycle open, due tomorrow, now late | Members who have not paid |
+| Someone says they paid | Organizer |
+| Payment confirmed or rejected | Payer |
+| Paid out | Recipient |
+| Payout confirmed or not received | Organizer |
+| Bank account changed | Those who would pay into it |
 
 - Sent through Expo Notifications. Permission is asked when joining the first ajo, not at install.
-- Nothing is sent from 9 pm to 8 am WAT. Messages wait until 8 am.
-- At most one reminder per contribution per day.
+- Nothing is sent from 9 pm to 8 am WAT, except messages about a running 1-hour timer.
 - Lock-screen text has no amounts or account numbers.
-- Reminders stop when paid, pending, waived or offset.
 - Each type can be turned off, except account changes.
-- The app works without permission. The same items appear in an in-app activity list.
+- The same items appear in an in-app activity list.
 
-**Jobs (BullMQ on Redis):** open rounds, mark late, apply offsets, send pushes, stop-notice expiry. All have idempotent keys, so a retry never acts twice.
+**Jobs (BullMQ on Redis):** number timers, start, open cycles, reminders, pushes. All have idempotent keys, so a retry never acts twice.
 
 ---
 
 ## 11. Permissions
 
-| Action | Lead | Recipient | Other member | Invited |
+| Action | Organizer | Recipient | Other member | Invited |
 | :--- | :---: | :---: | :---: | :---: |
 | View the ajo | Yes | Yes | Yes | Terms only |
-| Change terms, people or order before start | Yes | No | No | No |
-| Start, or cancel before any payment | Yes | No | No | No |
-| Join, accept or decline | Yes | Yes | Yes | Yes |
-| Say "I've paid" | Own | N/A | Own | No |
-| Confirm, reject, waive, undo | Only as recipient | Yes | No | No |
-| Mark someone as stopped | Yes, with notice | No | No | No |
-| Stop taking part, vote to end, request a swap | Yes | Yes | Yes | No |
-| Report | Yes | Yes | Yes | Yes |
+| Edit, invite, remove, cancel before start | Yes | No | No | No |
+| Join or decline | N/A | N/A | N/A | Yes |
+| Leave before start | No | N/A | Yes | N/A |
+| Assign a number | If that method | No | No | No |
+| Pick a number | Own | N/A | Own | No |
+| Say "I've paid" | N/A | Yes | Yes | No |
+| Confirm, reject, record or undo a payment | Yes | No | No | No |
+| Record a payout | Yes | No | No | No |
+| Confirm or reject a payout | Only as recipient | Yes | No | No |
+| Report | No | Yes | Yes | Yes |
 
-The lead is always a member. Anyone else gets `404`.
+Anyone else gets `404`.
 
 ---
 
 ## 12. Data model
 
-Relations to `User` are shortened. Final schema is checked against Prisma 7 docs at implementation.
+Relations are shortened. `Report` and `ActivityEvent` are shared with the expenses spec.
 
 ```prisma
 enum AjoStatus {
@@ -286,7 +237,6 @@ enum AjoStatus {
   ACTIVE
   COMPLETED
   CANCELLED
-  ENDED_EARLY
 }
 
 enum AjoFrequency {
@@ -295,18 +245,18 @@ enum AjoFrequency {
   MONTHLY
 }
 
-enum AjoOrderMethod {
-  LEAD
+enum AjoNumberMethod {
   RANDOM
-  JOINED
+  JOIN_ORDER
+  ORGANIZER_ASSIGNS
+  MEMBERS_PICK
 }
 
 enum AjoMemberStatus {
   INVITED
   JOINED
   DECLINED
-  ACTIVE
-  STOPPED
+  LEFT
 }
 
 enum AjoPaymentState {
@@ -316,250 +266,215 @@ enum AjoPaymentState {
   REVERSED
 }
 
-enum AjoSettlementMode { // PARTNER later
-  DIRECT
+enum NotificationType {
+  AJO_INVITATION
+  AJO_NUMBER_NEEDED
+  AJO_NUMBER_GIVEN
+  AJO_CHANGED
+  AJO_CYCLE_OPEN
+  AJO_DUE_SOON
+  AJO_LATE
+  AJO_PAYMENT_CLAIMED
+  AJO_PAYMENT_DECIDED
+  AJO_PAYOUT_SENT
+  AJO_PAYOUT_DECIDED
+  ACCOUNT_CHANGED
 }
 
-model AjoCircle {
-  id             String            @id @default(uuid(7))
-  name           String
-  leadId         String            // User
-  amountKobo     BigInt            // per hand
-  frequency      AjoFrequency
-  firstDueOn     DateTime          @db.Date
-  orderMethod    AjoOrderMethod    @default(LEAD)
-  drawCount      Int               @default(0)
-  graceDays      Int               @default(1)
-  houseRules     String?
-  termsVersion   Int               @default(1)
-  settlementMode AjoSettlementMode @default(DIRECT)
-  status         AjoStatus         @default(SETUP)
-  version        Int               @default(1)
-  startedAt      DateTime?
-  endedAt        DateTime?
-  createdAt      DateTime          @default(now())
+model Ajo {
+  id           String          @id @default(uuid(7))
+  name         String
+  organizerId  String          // User
+  amountKobo   BigInt          // per hand
+  slots        Int
+  frequency    AjoFrequency
+  startsOn     DateTime        @db.Date
+  daysToPay    Int             @default(3)
+  numberMethod AjoNumberMethod
+  status       AjoStatus       @default(SETUP)
+  startedAt    DateTime?
+  endedAt      DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   members AjoMember[]
-  rounds  AjoRound[]
+  cycles  AjoCycle[]
+
+  @@index([organizerId])
 }
 
 model AjoMember {
-  id              String          @id @default(uuid(7))
-  circleId        String
-  userId          String?         // set when the invited phone is verified
-  phoneE164       String
-  displayName     String
-  hands           Int             @default(1)
-  status          AjoMemberStatus @default(INVITED)
-  joinedAt        DateTime?
-  acceptedVersion Int?
-  acceptedAt      DateTime?
-  stopNoticeAt    DateTime?
-  stoppedAt       DateTime?
+  id             String          @id @default(uuid(7))
+  ajoId          String
+  personId       String          // Person
+  displayName    String
+  hands          Int             @default(1)
+  status         AjoMemberStatus @default(INVITED)
+  joinPosition   Int?            // first position, counted in hands
+  numberDeadline DateTime?       // end of the 1-hour timer
+  joinedAt       DateTime?
 
-  circle AjoCircle  @relation(fields: [circleId], references: [id])
-  turns  AjoRound[]
-
-  @@unique([circleId, phoneE164])
-  @@unique([circleId, userId])
-  @@index([userId, status])
-}
-
-// One per hand. Removed when its recipient stops before it opens.
-model AjoRound {
-  id          String    @id @default(uuid(7))
-  circleId    String
-  position    Int
-  recipientId String
-  dueOn       DateTime  @db.Date
-  openedAt    DateTime?
-
-  circle        AjoCircle         @relation(fields: [circleId], references: [id])
-  recipient     AjoMember         @relation(fields: [recipientId], references: [id])
+  ajo           Ajo               @relation(fields: [ajoId], references: [id])
+  cycles        AjoCycle[]
   contributions AjoContribution[]
 
-  @@unique([circleId, position])
-  @@index([dueOn])
+  @@unique([ajoId, personId])
+  @@index([personId, status])
 }
 
-// Status is calculated. Created when the round opens.
-model AjoContribution {
+// One per slot, created with the ajo. Its number is its turn.
+model AjoCycle {
   id          String    @id @default(uuid(7))
-  roundId     String
-  payerId     String    // AjoMember
-  amountKobo  BigInt    // hands x amount
-  cancelledAt DateTime?
+  ajoId       String
+  number      Int
+  recipientId String?   // AjoMember who holds this number
+  opensOn     DateTime? @db.Date // set at the start
+  dueOn       DateTime? @db.Date
+  openedAt    DateTime?
 
-  round    AjoRound     @relation(fields: [roundId], references: [id])
+  ajo           Ajo               @relation(fields: [ajoId], references: [id])
+  recipient     AjoMember?        @relation(fields: [recipientId], references: [id])
+  contributions AjoContribution[]
+  payouts       AjoPayout[]
+
+  @@unique([ajoId, number])
+  @@index([opensOn])
+}
+
+// Created when the cycle opens. Status is calculated.
+model AjoContribution {
+  id         String @id @default(uuid(7))
+  cycleId    String
+  memberId   String
+  amountKobo BigInt // hands x amount
+
+  cycle    AjoCycle     @relation(fields: [cycleId], references: [id])
+  member   AjoMember    @relation(fields: [memberId], references: [id])
   payments AjoPayment[]
 
-  @@unique([roundId, payerId])
+  @@unique([cycleId, memberId])
 }
 
+// One attempt to pay a contribution. At most one is pending or confirmed.
 model AjoPayment {
   id             String          @id @default(uuid(7))
-  contributionId String?         // one of these two
-  closingDebtId  String?
-  amountKobo     BigInt
-  method         PaymentMethod   // from the expenses spec
+  contributionId String
+  method         PaymentMethod   // from the expenses spec, never WAIVER
   state          AjoPaymentState
-  screenshotKey  String?
-  recordedById   String          // AjoMember
-  decidedById    String?
+  recordedById   String          // Person
   decidedAt      DateTime?
   createdAt      DateTime        @default(now())
 
-  contribution AjoContribution? @relation(fields: [contributionId], references: [id])
-  closingDebt  AjoClosingDebt?  @relation(fields: [closingDebtId], references: [id])
+  contribution AjoContribution @relation(fields: [contributionId], references: [id])
 
   @@index([contributionId, state])
-  @@index([closingDebtId, state])
 }
 
-model AjoOffset {
-  id                 String   @id @default(uuid(7))
-  lateContributionId String
-  newContributionId  String
-  amountKobo         BigInt
-  createdAt          DateTime @default(now())
-
-  @@unique([lateContributionId, newContributionId])
-}
-
-model AjoClosingDebt {
-  id         String   @id @default(uuid(7))
-  circleId   String
-  fromId     String   // AjoMember
-  toId       String   // AjoMember
+model AjoPayout {
+  id         String          @id @default(uuid(7))
+  cycleId    String
   amountKobo BigInt
-  reason     String   // STOPPED, ENDED_EARLY
-  createdAt  DateTime @default(now())
+  method     PaymentMethod
+  state      AjoPaymentState
+  decidedAt  DateTime?
+  createdAt  DateTime        @default(now())
 
-  payments AjoPayment[]
+  cycle AjoCycle @relation(fields: [cycleId], references: [id])
 
-  @@unique([circleId, fromId, toId])
-}
-
-model AjoSwap {
-  id            String    @id @default(uuid(7))
-  circleId      String
-  requestedById String
-  fromRoundId   String
-  toRoundId     String
-  acceptedAt    DateTime?
-  closedAt      DateTime? // declined, withdrawn or no longer allowed
-  createdAt     DateTime  @default(now())
-
-  @@index([circleId])
-}
-
-model AjoEndVote {
-  circleId  String
-  memberId  String
-  version   Int      // circle version voted on
-  createdAt DateTime @default(now())
-
-  @@id([circleId, memberId])
-}
-
-model AjoReport {
-  id         String    @id @default(uuid(7))
-  circleId   String
-  reporterId String    // User
-  reason     String
-  details    String?
-  reviewedAt DateTime?
-  createdAt  DateTime  @default(now())
-
-  @@unique([circleId, reporterId])
-}
-
-model AjoEvent {
-  id        String   @id @default(uuid(7))
-  circleId  String
-  actorId   String?  // null for the system
-  action    String
-  before    Json?
-  after     Json?
-  createdAt DateTime @default(now())
-
-  @@index([circleId, createdAt])
+  @@index([cycleId, state])
 }
 
 model PushDevice {
   id         String    @id @default(uuid(7))
   userId     String
   token      String    @unique
-  platform   String
+  platform   DevicePlatform
   disabledAt DateTime?
   updatedAt  DateTime  @updatedAt
 
   @@index([userId])
 }
+
+model Notification {
+  id        String           @id @default(uuid(7))
+  userId    String
+  type      NotificationType
+  dedupeKey String           @unique // stops a retried job sending twice
+  data      Json
+  readAt    DateTime?
+  sentAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}
 ```
+
+`User.mutedTypes` (auth spec) lists the notification types a user turned off.
+
+**Rules enforced in SQL:** hands are 1 to 3, slots are 3 to 30, days to pay are 1 to 6, amounts are above zero, and a contribution has at most one pending or confirmed payment.
 
 ---
 
 ## 13. API
 
-All routes need an onboarded user. Amounts are integer kobo. Creating an ajo or payment, and starting, needs an `Idempotency-Key`.
+All routes need an onboarded user. Amounts are integer kobo. Creating an ajo, payment or payout needs an `Idempotency-Key`.
 
 | Method & path | Purpose |
 | :--- | :--- |
 | `POST`, `GET /v1/ajo` | Create or list |
-| `GET`, `PATCH /v1/ajo/:id` | Read, or change terms before start |
-| `POST`, `DELETE /v1/ajo/:id/members`, `/:memberId` | Add or remove people before start |
-| `POST /v1/ajo/:id/join`, `/decline`, `/accept` | Respond. Accept sends the terms version. |
-| `PUT /v1/ajo/:id/order`, `POST /v1/ajo/:id/draw` | Set or draw the order |
-| `POST /v1/ajo/:id/start`, `/cancel` | Start or cancel |
-| `GET /v1/ajo/:id/rounds`, `/rounds/:roundId` | Schedule, round details |
-| `POST /v1/ajo/:id/contributions/:cid/payments` | Claim, record or waive |
-| `POST /v1/ajo/:id/closing-debts/:did/payments` | The same for a closing debt |
-| `POST /v1/ajo/payments/:pid/confirm`, `/reject`, `/reverse` | Decide or undo |
-| `POST /v1/ajo/:id/swaps`, `/swaps/:sid/accept`, `/decline` | Swaps |
-| `POST /v1/ajo/:id/stop` | Stop taking part |
-| `POST`, `DELETE /v1/ajo/:id/members/:memberId/stop-notice` | Lead gives or withdraws notice |
-| `POST /v1/ajo/:id/end/preview`, `/end/vote` | End early |
-| `POST /v1/ajo/:id/lead` | Hand over |
+| `GET`, `PATCH /v1/ajo/:id` | Read, or edit before start |
+| `POST`, `DELETE /v1/ajo/:id/members`, `/:memberId` | Invite or remove before start |
+| `POST /v1/ajo/:id/join`, `/decline`, `/leave`, `/cancel` | Respond, leave or cancel |
+| `PUT /v1/ajo/:id/members/:memberId/numbers` | Assign or pick numbers |
+| `GET /v1/ajo/:id/cycles`, `/cycles/:number` | Schedule, cycle details |
+| `POST /v1/ajo/contributions/:cid/payments` | Say you paid, or record one |
+| `POST /v1/ajo/payments/:pid/confirm`, `/reject`, `/reverse` | Organizer decides or undoes |
+| `POST /v1/ajo/:id/cycles/:number/payouts` | Record a payout |
+| `POST /v1/ajo/payouts/:pid/confirm`, `/reject` | Recipient decides |
 | `GET /v1/ajo/:id/activity` | History |
 | `POST /v1/ajo/:id/report` | Report |
 | `PUT`, `DELETE /v1/users/me/push-devices` | Register or remove a device |
+| `GET /v1/notifications`, `POST /:id/read` | Activity list |
 | `GET`, `PATCH /v1/users/me/notification-settings` | Notification choices |
 
-Changes that depend on current state send `version`, and an old one returns `409`. Payments, offsets, stops and endings lock the ajo in one transaction.
+Joining, numbers, payments and payouts lock the ajo in one transaction.
 
-**Backend modules:** `ajo`, `notifications`. Schedule, offset and closing calculations are pure functions. **Mobile screens:** ajo list, set up, invite, order, accept terms, ajo, round, record payment, confirm payment, swap, stop, end early.
+**Backend modules:** `ajo`, `notifications`. Dates, positions and the draw are pure functions. **Mobile screens:** ajo list, set up, invite, join, numbers, ajo, cycle, confirm payments, pay out.
 
 ---
 
 ## 14. Acceptance tests
 
-- For random ajos with several hands, missed payments, offsets and drop-outs, every two members end even once all debts are paid.
-- Ending early gives closing debts that match everyone's overall balance.
-- The examples in sections 4, 7 and 8 match exactly.
-- It cannot start until every member accepted the current terms and has a verified account.
-- Any terms change clears every acceptance.
-- No turn exceeds the limit, checked again after every change.
-- A round with a missed payment does not delay the next one.
-- Only the recipient can confirm, and nothing confirms itself.
-- Pending and disagreed contributions are never late, offset, or a reason to stop someone.
-- Opening a round twice, or any job retry, changes nothing more.
-- Two simultaneous payments cannot exceed the outstanding amount.
-- Every draw is recorded and visible.
-- Bank details appear only to people who owe that recipient, and never before the round opens.
-- A screenshot is visible only to payer and recipient.
-- No push is sent from 9 pm to 8 am WAT or shows an amount.
+- Every number ends with exactly one member, for all four methods, random hands, timeouts and simultaneous joins.
+- Over a full ajo, every member pays in exactly what they collect.
+- The Tobi example in section 5 matches.
+- An organizer's or member's timer ends after 1 hour, and a retried job changes nothing more.
+- The random draw happens once, and only when every slot is filled.
+- It never starts while a number has no member.
+- Only the organizer can confirm a payment, and only the recipient can confirm a payout.
+- Two simultaneous claims leave one pending payment.
+- Payouts never exceed the pot, including two at the same moment.
+- A late payment does not delay the next cycle.
+- Bank details appear only to those in section 8.
+- No push shows an amount, and only timer messages are sent from 9 pm to 8 am WAT.
 - Monthly dates from the 31st land on valid days.
+- Ajo amounts never change a balance.
 
 ---
 
-## 15. Before launch
+## 15. Waits for testing
 
-1. **Legal review** of this model, the wording, and whether the turn limit is suitable.
+Changing terms after people join, agreeing to terms again, replacing members, empty slots at the start date, dropping out, missed payment rules, swaps, ending early, grace periods, house rules, payment screenshots, part payments, organizer handover, and an organizer or member deleting their account mid-ajo.
+
+---
+
+## 16. Before launch
+
+1. **Legal review** of this model. The organizer now collects everyone's money, so it must cover that, the wording and the pot limit.
 2. **Terms of service** saying Poola only keeps records, with no guarantee or recovery.
-3. **Risk to accept:** Poola cannot stop someone receiving early and disappearing, and the turn limit does not stop them joining several ajos.
-4. **Public copy:** the landing page calls ajo "Later" and mentions automatic payouts. It must not imply Poola holds or guarantees money.
+3. **Risk to accept:** an organizer can disappear with a pot, and a member can collect early and stop paying. Poola cannot prevent either yet.
+4. **Public copy:** the landing page must not imply Poola holds or guarantees money.
 
-## 16. Later, with a licensed partner bank
+## 17. Later, with a licensed partner bank
 
-Automatic debit and payout, daily ajo, deposits, KYC and higher limits. `settlementMode` lets a partner be added without changing the rotation.
+Poola collects and pays out, automatic debit, daily ajo, KYC and higher limits.

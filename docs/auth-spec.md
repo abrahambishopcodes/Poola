@@ -289,6 +289,12 @@ enum UserStatus {
   DELETED
 }
 
+enum DevicePlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
 enum PlanTier {
   FREE
   PRO
@@ -306,6 +312,7 @@ model User {
   status          UserStatus   @default(ACTIVE)
   planTier        PlanTier     @default(FREE)
   defaultTone     String       @default("FRIENDLY") // FRIENDLY | NEUTRAL | FIRM | PIDGIN
+  mutedTypes      NotificationType[] // ajo spec; types turned off
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   deletedAt       DateTime?
@@ -342,7 +349,7 @@ model Session {
   expiresAt        DateTime
   absoluteExpiryAt DateTime  // Max 90d regardless of sliding refresh
   deviceName       String?
-  devicePlatform   String?   // "android" | "ios" | "web"
+  devicePlatform   DevicePlatform?
   appVersion       String?
   ipAddress        String?
   lastUsedAt       DateTime  @default(now())
