@@ -10,7 +10,7 @@ const ENTRIES = [
 export function TabCard() {
   return (
     <article
-      aria-label="Example shared tab with simplified balances"
+      aria-label="Example expense group with simplified payments"
       className="w-full rounded-[22px] bg-paper p-4 shadow-[0_30px_60px_-30px_rgba(15,36,24,0.45),0_2px_6px_-2px_rgba(15,36,24,0.08)] ring-1 ring-ink/5"
     >
       <header className="flex items-center justify-between">
@@ -18,10 +18,10 @@ export function TabCard() {
           <p className="font-display text-[17px] leading-tight font-bold tracking-[-0.01em]">
             Flat 3B
           </p>
-          <p className="text-[11.5px] text-ink-mute">Ongoing tab · November</p>
+          <p className="text-[11.5px] text-ink-mute">Expense group · November</p>
         </div>
         <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
-          14 entries
+          14 expenses
         </span>
       </header>
 
@@ -40,7 +40,7 @@ export function TabCard() {
       <div className="mt-2 rounded-xl bg-paper-2 p-3">
         <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-ink-soft">
           <Arrows size={14} />
-          Simplified to 2 transfers
+          Simplified to 2 payments
         </p>
         <div className="mt-2 space-y-1.5 text-[12.5px]">
           <p className="flex justify-between">

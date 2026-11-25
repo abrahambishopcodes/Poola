@@ -17,8 +17,8 @@ The landing page speaks to young Nigerians broadly, not to one campus. Later, `w
 **Landing page decisions (confirmed 2026-11-17):**
 - Job: pre-launch interest + fake-door pricing test (Pro, organiser fees).
 - No sign-up form for now. CTAs are fully designed but visual-only: clicking shows a friendly "we'll let you know at launch" state; nothing stored. Form/backend wired later.
-- Scope: full vision. Shared subscriptions and pots appear as part of the platform but clearly labelled as later releases, with no claims about holding money.
-- **Out of date since 2026-11-24:** the page still leads with bill splitting, says "tab" and "bill", says "fewest transfers" (now Simplify payments), and labels ajo and pots as later. Ajo and contribution groups are now in the starting scope. The new direction is in the root `PRODUCT.md`. Page copy has not been changed yet.
+- Copy updated 2026-11-25 to the direction in the root `PRODUCT.md`: the headline is "Shared money, managed together." Expenses, expense groups, contribution groups and ajo are presented as the launch features.
+- Shared subscriptions are labelled "Later". Paying in the app, the wallet and Poola holding money are not offered as features until the partnership is sealed.
 - Split receipts are not shown or mentioned on the site until the receipt direction is decided.
 
 ## Brand Commitments

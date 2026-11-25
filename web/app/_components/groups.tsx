@@ -10,16 +10,16 @@ type Feature = {
 
 const FEATURES: Feature[] = [
   {
-    label: "Soon after launch",
-    title: "Collections and pots",
-    body: `Set the amount and a deadline, share one link in the group chat, and see who has paid. ${BRAND.name} reminds the ones who haven't, and the money goes straight to your account.`,
+    label: "At launch",
+    title: "Contribution groups",
+    body: "Raise money for one purpose. Share a target among everyone, or set the same amount each. Members pay the group owner, who confirms each payment, and everyone can see how much has been raised.",
     points: ["Class and departmental dues", "Trips, parties and aso-ebi", "Church and association levies"],
   },
   {
-    label: "Later",
-    title: "Ajo and esusu circles",
-    body: "A fair payout order everyone can see, with every contribution and payout tracked month by month. Automatic debits and payouts will only come with a licensed partner bank.",
-    points: ["Payout order agreed upfront", "Everyone sees who has paid in"],
+    label: "At launch",
+    title: "Ajo and esusu",
+    body: "Each cycle, everyone pays the organizer and one number collects the whole pot. Numbers can be random, by order of joining, given by the organizer or picked by members. Every payment and payout is confirmed in the app.",
+    points: ["Daily, weekly, every two weeks or monthly", "Everyone sees who has paid and whose turn it is", "Every member uses the app"],
   },
   {
     label: "Later",
@@ -43,19 +43,18 @@ export function Groups() {
               id="groups-title"
               className="isolate font-display text-[clamp(2.4rem,5.4vw,4.5rem)] leading-[0.98] font-extrabold tracking-[-0.04em] text-balance"
             >
-              Collect from five people or{" "}
+              Raise money together.{" "}
               <span className="relative inline-block whitespace-nowrap text-ink">
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-[-0.08em] top-[0.14em] bottom-[0.02em] -z-10 -rotate-[1.5deg] rounded-[0.16em] bg-lime"
                 />
-                five hundred.
+                Save in turns.
               </span>
             </h2>
             <p className="max-w-[46ch] text-[17px] leading-relaxed text-[#c9d6cd] sm:text-[18px]">
-              Class dues, trip pots, aso-ebi money. Everyone gets their own link,
-              and you see who&rsquo;s paid without matching transfer screenshots
-              to names.
+              Class dues, trip money, aso-ebi, ajo. See who&rsquo;s paid and
+              what&rsquo;s left without matching transfer screenshots to names.
             </p>
           </div>
 

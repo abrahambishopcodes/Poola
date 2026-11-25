@@ -9,7 +9,7 @@ const PEOPLE = [
 export function SplitCard() {
   return (
     <article
-      aria-label="Example split, with who has paid"
+      aria-label="Example expense, with who has paid"
       className="relative w-full rounded-[24px] bg-paper p-5 shadow-[0_40px_80px_-36px_rgba(15,36,24,0.55),0_2px_8px_-2px_rgba(15,36,24,0.08)] ring-1 ring-ink/5 sm:p-6"
     >
       <header className="flex items-start justify-between gap-4">
