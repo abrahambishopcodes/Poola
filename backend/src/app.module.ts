@@ -7,6 +7,7 @@ import { validateEnvironment } from './config/env.schema.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { RedisModule } from './modules/redis/redis.module.js';
 import { TokenModule } from './modules/tokens/token.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { TokenModule } from './modules/tokens/token.module.js';
     RedisModule,
     TokenModule,
     MailModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

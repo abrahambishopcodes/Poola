@@ -59,9 +59,13 @@ pnpm start:dev
 | `OTP_HMAC_SECRET`   | 32+ characters                                 | OTP challenge hashes               |
 | `SMTP_URL`          | unset                                          | Optional email OTP delivery        |
 | `MAIL_FROM`         | `no-reply@poola.app`                           | Outgoing email sender              |
+| `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ACCESS_TOKEN` | unset | WhatsApp OTP delivery (set both) |
+| `TERMII_API_KEY` / `TERMII_SENDER_ID` / `TERMII_BASE_URL` | unset / Nigeria default | DND SMS fallback |
+| `GOOGLE_OAUTH_CLIENT_IDS` | unset (comma-separated) | Google ID token audiences |
+| `APPLE_OAUTH_CLIENT_IDS` | unset (comma-separated) | Apple ID token audiences |
 
 If you change the Postgres user, password, database or port, update `DATABASE_URL` to match.
-Set both auth secrets to independently generated random values in every environment. Email delivery returns a service-unavailable error until `SMTP_URL` is configured.
+Set both auth secrets to independently generated random values in every environment. OTP delivery requires WhatsApp credentials, Termii credentials, or both. Google and Apple sign-in require their corresponding allowed client ID list.
 
 ## Local services (Docker)
 
@@ -87,10 +91,11 @@ docker compose exec redis redis-cli                   # open a Redis shell
 | `prisma/migrations/`    | SQL migrations, created by `pnpm db:migrate`. Commit these.                  |
 | `prisma.config.ts`      | Prisma CLI config. In Prisma 7 the database URL lives here, read from `.env`. |
 | `src/generated/prisma/` | The generated, typed client. Gitignored, so never edit it.                   |
-| `src/modules/`          | Feature and infrastructure modules (`prisma`, `redis`, `tokens`, `mail`).    |
-| `src/config/`            | Validated application environment schema.                                    |
-| `test/unit/`             | Unit specs grouped by config and module.                                     |
-| `test/`                  | E2E specs and their shared setup.                                            |
+| `src/common/`           | Cross-cutting guards, decorators, pipes and request types.                    |
+| `src/modules/`          | Feature and infrastructure modules (`auth`, `prisma`, `redis`, `tokens`, `mail`). |
+| `src/config/`           | Validated application environment schema.                                    |
+| `test/unit/`            | Unit specs grouped by config and module.                                      |
+| `test/e2e/`             | End-to-end specs.                                                             |
 
 ### Changing the schema
 
