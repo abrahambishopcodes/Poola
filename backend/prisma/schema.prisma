@@ -1,5 +1,4 @@
 // Poola database schema. Docs: https://www.prisma.io/docs/orm/prisma-schema
-// After changing it: pnpm db:migrate --name <change>
 
 generator client {
   provider               = "prisma-client"
@@ -9,7 +8,116 @@ generator client {
   generatedFileExtension = "ts"
 }
 
-// The connection URL lives in prisma.config.ts (Prisma 7+).
 datasource db {
   provider = "postgresql"
+}
+
+enum AuthProvider {
+  PHONE
+  GOOGLE
+  APPLE
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum PlanTier {
+  FREE
+  PRO
+}
+
+model User {
+  id              String       @id @default(uuid(7))
+  firstName       String?
+  lastName        String?
+  phoneE164       String?      @unique(map: "User_phoneE164_active_key") @db.VarChar(16)
+  phoneVerifiedAt DateTime?
+  email           String?      @unique(map: "User_email_active_key") @db.VarChar(320)
+  emailVerifiedAt DateTime?
+  status          UserStatus   @default(ACTIVE)
+  planTier        PlanTier     @default(FREE)
+  defaultTone     String       @default("FRIENDLY")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  deletedAt       DateTime?
+
+  identities      AuthIdentity[]
+  sessions        Session[]
+  auditLogs       AuthAuditLog[]
+
+}
+
+model AuthIdentity {
+  id             String       @id @default(uuid(7))
+  userId         String
+  provider       AuthProvider
+  providerUserId String
+  email          String?
+  createdAt      DateTime     @default(now())
+  lastUsedAt     DateTime     @default(now())
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model Session {
+  id               String    @id @default(uuid(7))
+  userId           String
+  tokenFamilyId    String
+  refreshTokenHash String    @unique
+  replacedById     String?
+  rotatedAt        DateTime?
+  revokedAt        DateTime?
+  revokedReason    String?
+  expiresAt        DateTime
+  absoluteExpiryAt DateTime
+  deviceName       String?
+  devicePlatform   String?
+  appVersion       String?
+  ipAddress        String?
+  lastUsedAt       DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([tokenFamilyId])
+}
+
+model DebtorAccessLink {
+  id            String    @id @default(uuid(7))
+  tokenHash     String    @unique
+  participantId String
+  tabId         String?
+  splitId       String?
+  scopes        String[]
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  lastOpenedAt  DateTime?
+  openCount     Int       @default(0)
+  createdAt     DateTime  @default(now())
+
+  @@index([participantId])
+  @@index([tabId])
+  @@index([splitId])
+}
+
+model AuthAuditLog {
+  id        String   @id @default(uuid(7))
+  userId    String?
+  event     String
+  provider  String?
+  ipAddress String?
+  userAgent String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
 }

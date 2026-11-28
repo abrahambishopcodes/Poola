@@ -55,8 +55,13 @@ pnpm start:dev
 | `DATABASE_URL`      | `postgresql://poola:poola@localhost:5432/poola` | Prisma CLI and `PrismaService`     |
 | `REDIS_PORT`        | `6379`                                         | Docker Compose (host port)         |
 | `REDIS_URL`         | `redis://localhost:6379`                       | The API (queues, cache)            |
+| `JWT_ACCESS_SECRET` | 32+ characters                                 | HS256 access tokens                |
+| `OTP_HMAC_SECRET`   | 32+ characters                                 | OTP challenge hashes               |
+| `SMTP_URL`          | unset                                          | Optional email OTP delivery        |
+| `MAIL_FROM`         | `no-reply@poola.app`                           | Outgoing email sender              |
 
 If you change the Postgres user, password, database or port, update `DATABASE_URL` to match.
+Set both auth secrets to independently generated random values in every environment. Email delivery returns a service-unavailable error until `SMTP_URL` is configured.
 
 ## Local services (Docker)
 
@@ -82,7 +87,10 @@ docker compose exec redis redis-cli                   # open a Redis shell
 | `prisma/migrations/`    | SQL migrations, created by `pnpm db:migrate`. Commit these.                  |
 | `prisma.config.ts`      | Prisma CLI config. In Prisma 7 the database URL lives here, read from `.env`. |
 | `src/generated/prisma/` | The generated, typed client. Gitignored, so never edit it.                   |
-| `src/prisma/`           | `PrismaService` and the global `PrismaModule` that provides it.              |
+| `src/modules/`          | Feature and infrastructure modules (`prisma`, `redis`, `tokens`, `mail`).    |
+| `src/config/`            | Validated application environment schema.                                    |
+| `test/unit/`             | Unit specs grouped by config and module.                                     |
+| `test/`                  | E2E specs and their shared setup.                                            |
 
 ### Changing the schema
 
