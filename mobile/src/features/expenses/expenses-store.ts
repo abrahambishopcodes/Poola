@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type SplitMode = 'equally' | 'percentage' | 'shares' | 'unequally' | 'custom';
+export type SplitMode = 'equally' | 'percentage' | 'shares' | 'unequally';
 
 export type ExpenseCategory =
   | 'FOOD'
@@ -124,7 +124,7 @@ export function calculateSplitDistribution(params: {
   const count = participants.length;
   if (!count || totalKobo <= 0) return [];
 
-  if (mode === 'custom' || mode === 'unequally') {
+  if (mode === 'unequally') {
     return exactKoboValues;
   }
 
@@ -324,8 +324,7 @@ function formatSplitModeSummary(mode: SplitMode): string {
     case 'shares':
       return 'split by shares';
     case 'unequally':
-    case 'custom':
-      return 'custom split';
+      return 'split unequally';
   }
 }
 

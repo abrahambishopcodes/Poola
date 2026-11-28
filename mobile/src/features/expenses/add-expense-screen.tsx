@@ -5,7 +5,6 @@ import { Pressable, View } from 'react-native';
 
 import {
   Amount,
-  Avatar,
   Button,
   Card,
   Icon,
@@ -33,8 +32,7 @@ const modes: { value: SplitMode; label: string }[] = [
   { value: 'equally', label: 'Equal' },
   { value: 'percentage', label: '%' },
   { value: 'shares', label: 'Shares' },
-  { value: 'unequally', label: 'Exact' },
-  { value: 'custom', label: 'Custom' },
+  { value: 'unequally', label: 'Unequal' },
 ];
 
 const QUICK_GROUPS = ['Weekend Trip', 'Flatmates', 'Friday Suya', 'Office Lunch'] as const;
@@ -53,11 +51,7 @@ export function AddExpenseScreen() {
   );
   const [newPersonInput, setNewPersonInput] = useState('');
   const [participants, setParticipants] = useState<string[]>(() => {
-    const initial = ['you'];
-    if (params.personId && params.personId !== 'you') {
-      initial.push(params.personId);
-    }
-    return initial;
+    return params.personId && params.personId !== 'you' ? [params.personId] : [];
   });
   const [payers, setPayers] = useState<string[]>(['you']);
   const [contributions, setContributions] = useState<Record<string, string>>({});
@@ -175,6 +169,7 @@ export function AddExpenseScreen() {
   const togglePayer = (id: string) => {
     const isPayer = payers.includes(id);
     setPayers((all) => (isPayer ? all.filter((item) => item !== id) : [...all, id]));
+    if (!isPayer) setParticipants((all) => all.filter((item) => item !== id));
   };
 
   const toggleParticipant = (id: string) => {
@@ -182,6 +177,7 @@ export function AddExpenseScreen() {
     setParticipants((all) =>
       isParticipant ? all.filter((item) => item !== id) : [...all, id],
     );
+    if (!isParticipant) setPayers((all) => all.filter((item) => item !== id));
   };
 
   const submit = () => {
@@ -202,7 +198,7 @@ export function AddExpenseScreen() {
     if (mode === 'shares' && !splitIsValid) {
       return setError('Enter at least one share.');
     }
-    if ((mode === 'custom' || mode === 'unequally') && !splitIsValid) {
+    if (mode === 'unequally' && !splitIsValid) {
       return setError('Split amounts must add up to the expense total.');
     }
 
@@ -352,9 +348,6 @@ export function AddExpenseScreen() {
             <Text variant="label" color="text">
               Who paid?
             </Text>
-            <Text variant="caption" color="textMute">
-              Default: You
-            </Text>
           </View>
           <Card padding="none">
             {people.map((person, index) => {
@@ -370,10 +363,8 @@ export function AddExpenseScreen() {
                     <View style={[styles.checkbox, selected && styles.checked]}>
                       {selected ? <Icon name="check" size={14} color="textOnPrimary" /> : null}
                     </View>
-                    <Avatar name={person.name} size="sm" />
                     <Text variant="body" color="text">
                       {person.name}
-                      {person.id === 'you' ? ' · default' : ''}
                     </Text>
                   </Pressable>
                   {selected && payers.length > 1 ? (
@@ -408,7 +399,7 @@ export function AddExpenseScreen() {
             <Text variant="label" color="text">
               Split between
             </Text>
-            <Text variant="caption" color="textMute">
+            <Text variant="labelSm" color="due">
               Uncheck yourself if they owe the full amount
             </Text>
           </View>
@@ -429,7 +420,6 @@ export function AddExpenseScreen() {
                       <View style={[styles.checkbox, selected && styles.checked]}>
                         {selected ? <Icon name="check" size={14} color="textOnPrimary" /> : null}
                       </View>
-                      <Avatar name={person.name} size="sm" />
                       <View style={styles.personMeta}>
                         <Text variant="body" color="text" numberOfLines={1}>
                           {person.name}
