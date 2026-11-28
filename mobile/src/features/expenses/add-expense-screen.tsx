@@ -51,7 +51,9 @@ export function AddExpenseScreen() {
   );
   const [newPersonInput, setNewPersonInput] = useState('');
   const [participants, setParticipants] = useState<string[]>(() => {
-    return params.personId && params.personId !== 'you' ? [params.personId] : [];
+    const initial = ['you'];
+    if (params.personId && params.personId !== 'you') initial.push(params.personId);
+    return initial;
   });
   const [payers, setPayers] = useState<string[]>(['you']);
   const [contributions, setContributions] = useState<Record<string, string>>({});
@@ -169,7 +171,6 @@ export function AddExpenseScreen() {
   const togglePayer = (id: string) => {
     const isPayer = payers.includes(id);
     setPayers((all) => (isPayer ? all.filter((item) => item !== id) : [...all, id]));
-    if (!isPayer) setParticipants((all) => all.filter((item) => item !== id));
   };
 
   const toggleParticipant = (id: string) => {
@@ -177,7 +178,6 @@ export function AddExpenseScreen() {
     setParticipants((all) =>
       isParticipant ? all.filter((item) => item !== id) : [...all, id],
     );
-    if (!isParticipant) setPayers((all) => all.filter((item) => item !== id));
   };
 
   const submit = () => {
@@ -399,7 +399,7 @@ export function AddExpenseScreen() {
             <Text variant="label" color="text">
               Split between
             </Text>
-            <Text variant="labelSm" color="due">
+            <Text variant="caption" color="textMute">
               Uncheck yourself if they owe the full amount
             </Text>
           </View>
