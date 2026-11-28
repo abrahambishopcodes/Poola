@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Contact } from 'expo-contacts';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -6,7 +7,7 @@ import { Button, Card, Icon, Screen, SegmentedControl, Text, TextField, useSnack
 import { makeStyles } from '@/theme';
 
 type SplitMode = 'equally' | 'percentage' | 'shares' | 'unequally' | 'custom';
-type Person = { id: string; name: string };
+type Person = { id: string; name: string; email?: string };
 const modes: { value: SplitMode; label: string }[] = [
   { value: 'equally', label: 'Equal' },
   { value: 'percentage', label: '%' },
@@ -22,8 +23,8 @@ export function AddExpenseScreen() {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [people, setPeople] = useState(initialPeople);
-  const [newPerson, setNewPerson] = useState('');
-  const [participants, setParticipants] = useState<string[]>(['you']);
+  const [newEmail, setNewEmail] = useState('');
+  const [participants, setParticipants] = useState<string[]>([]);
   const [payers, setPayers] = useState<string[]>(['you']);
   const [contributions, setContributions] = useState<Record<string, string>>({});
   const [mode, setMode] = useState<SplitMode>('equally');
@@ -62,17 +63,50 @@ export function AddExpenseScreen() {
     return inputValues;
   }, [inputValues, mode, participants, rawValues, totalKobo]);
 
-  const addPerson = () => {
-    const name = newPerson.trim();
-    if (!name || people.some((p) => p.name.toLowerCase() === name.toLowerCase())) return;
-    const person = { id: `${Date.now()}`, name };
+  const addPerson = (person: Person) => {
+    const duplicate = people.find((p) => (!!person.email && p.email?.toLowerCase() === person.email.toLowerCase())
+      || (p.id.startsWith('contact:') && p.id === person.id));
+    if (duplicate) {
+      setParticipants((all) => all.includes(duplicate.id) ? all : [...all, duplicate.id]);
+      setPayers((all) => all.filter((id) => id !== duplicate.id));
+      return;
+    }
     setPeople((all) => [...all, person]);
     setParticipants((all) => [...all, person.id]);
-    setNewPerson('');
+    setPayers((all) => all.filter((id) => id !== person.id));
   };
 
-  const toggle = (ids: string[], setIds: (ids: string[]) => void, id: string) => {
-    setIds(ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]);
+  const addEmail = () => {
+    const email = newEmail.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Enter a valid email address.');
+    addPerson({ id: `email:${email}`, name: email, email });
+    setNewEmail('');
+    setError('');
+  };
+
+  const addContact = async () => {
+    try {
+      const contact = await Contact.presentPicker();
+      if (!contact) return;
+      const [name, emails] = await Promise.all([contact.getFullName(), contact.getEmails()]);
+      const email = emails[0]?.address;
+      addPerson({ id: `contact:${contact.id}`, name: name || email || 'Contact', email });
+      setError('');
+    } catch {
+      snackbar.show({ message: 'Could not open contacts' });
+    }
+  };
+
+  const togglePayer = (id: string) => {
+    const isPayer = payers.includes(id);
+    setPayers((all) => isPayer ? all.filter((item) => item !== id) : [...all, id]);
+    if (!isPayer) setParticipants((all) => all.filter((item) => item !== id));
+  };
+
+  const toggleParticipant = (id: string) => {
+    const isParticipant = participants.includes(id);
+    setParticipants((all) => isParticipant ? all.filter((item) => item !== id) : [...all, id]);
+    if (!isParticipant) setPayers((all) => all.filter((item) => item !== id));
   };
 
   const submit = () => {
@@ -108,7 +142,7 @@ export function AddExpenseScreen() {
               const selected = payers.includes(person.id);
               return (
                 <View key={person.id} style={[styles.personRow, index > 0 && styles.divided]}>
-                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => toggle(payers, setPayers, person.id)} style={styles.personSelect}>
+                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => togglePayer(person.id)} style={styles.personSelect}>
                     <View style={[styles.checkbox, selected && styles.checked]}>{selected ? <Icon name="check" size={14} color="textOnPrimary" /> : null}</View>
                     <Text variant="body" color="text">{person.name}{person.id === 'you' ? ' · default' : ''}</Text>
                   </Pressable>
@@ -127,7 +161,7 @@ export function AddExpenseScreen() {
               const selected = participants.includes(person.id);
               return (
                 <View key={person.id} style={[styles.personRow, index > 0 && styles.divided]}>
-                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => toggle(participants, setParticipants, person.id)} style={styles.personSelect}>
+                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: selected }} onPress={() => toggleParticipant(person.id)} style={styles.personSelect}>
                     <View style={[styles.checkbox, selected && styles.checked]}>{selected ? <Icon name="check" size={14} color="textOnPrimary" /> : null}</View>
                     <Text variant="body" color="text">{person.name}</Text>
                   </Pressable>
@@ -135,9 +169,11 @@ export function AddExpenseScreen() {
               );
             })}
           </Card>
+          <Text variant="caption" color="textMute">Payers are excluded from the split. Tap a payer above to include them.</Text>
+          <Button label="Use contacts" variant="secondary" icon="people" onPress={addContact} />
           <View style={styles.addPerson}>
-            <View style={styles.addInput}><TextField label="Add a person" placeholder="Name" value={newPerson} onChangeText={setNewPerson} onSubmitEditing={addPerson} returnKeyType="done" /></View>
-            <Button label="Add" variant="secondary" size="sm" onPress={addPerson} disabled={!newPerson.trim()} />
+            <View style={styles.addInput}><TextField label="Add by email" placeholder="name@example.com" value={newEmail} onChangeText={setNewEmail} onSubmitEditing={addEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} returnKeyType="done" /></View>
+            <Button label="Add" variant="secondary" size="sm" onPress={addEmail} disabled={!newEmail.trim()} />
           </View>
         </View>
 
@@ -159,7 +195,7 @@ export function AddExpenseScreen() {
               </Text>
             </Card>
           ) : null}
-          {participants.length && totalKobo > 0 ? <Text variant="bodySm" color="textSoft">{people.filter((p) => participants.includes(p.id)).map((p, i) => `${p.name}: ₦${((distribution[i] ?? 0) / 100).toLocaleString()}`).join('   ·   ')}</Text> : null}
+          {participants.length && totalKobo > 0 ? <Text variant="bodySm" color="textSoft">{participants.map((id, i) => `${people.find((p) => p.id === id)?.name ?? 'Person'}: ₦${((distribution[i] ?? 0) / 100).toLocaleString()}`).join('   ·   ')}</Text> : null}
         </View>
         {error ? <Text variant="bodySm" color="error" accessibilityRole="alert">{error}</Text> : null}
       </View>
