@@ -3,17 +3,12 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
-import { OAuthTokenVerifier } from './oauth-token-verifier.service.js';
-import { OtpDeliveryService } from './otp-delivery.service.js';
+import { OtpModule } from '../otp/otp.module.js';
 
 @Module({
+  imports: [OtpModule],
   controllers: [AuthController],
-  providers: [
-    AuthService,
-    OAuthTokenVerifier,
-    OtpDeliveryService,
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
-  ],
+  providers: [AuthService, { provide: APP_GUARD, useClass: JwtAuthGuard }],
   exports: [AuthService],
 })
 export class AuthModule {}

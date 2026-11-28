@@ -66,18 +66,12 @@ describe('AuthService OTP and session security', () => {
       session: { create: vi.fn().mockResolvedValue({ id: 'session-1' }) },
       authAuditLog: { create: vi.fn().mockResolvedValue({}) },
     };
-    const redis = makeRedis({
-      get: vi.fn().mockResolvedValue(
-        JSON.stringify({
-          phone: '+2348012345678',
-          codeHash: tokenService.hashOtp(challengeId, '+2348012345678', code),
-        }),
-      ),
-    });
+    const otp = { verify: vi.fn().mockResolvedValue('+2348012345678') };
+    const redis = makeRedis();
     const service = new AuthService(
       prisma as unknown as PrismaService,
       tokenService,
-      {} as never,
+      otp as never,
       {} as never,
       redis,
     );
@@ -95,61 +89,11 @@ describe('AuthService OTP and session security', () => {
     expect(result.accessToken).toMatch(/^ey/);
     expect(result.refreshToken).toMatch(/^pl_rt_/);
     expect(transaction.authIdentity.upsert).toHaveBeenCalled();
-  });
-
-  it('returns a WhatsApp-first challenge and stores only a challenge HMAC', async () => {
-    const redis = makeRedis();
-    const delivery = { deliver: vi.fn().mockResolvedValue('WHATSAPP') };
-    const prisma = { authAuditLog: { create: vi.fn().mockResolvedValue({}) } };
-    const service = new AuthService(
-      prisma as unknown as PrismaService,
-      tokenService,
-      delivery as never,
-      {} as never,
-      redis,
-    );
-
-    const response = await service.requestOtp(
-      { phone: '08012345678', channel: 'WHATSAPP' },
-      { ip: '127.0.0.1' } as never,
-    );
-
-    expect(response).toMatchObject({
-      channel: 'WHATSAPP',
-      expiresIn: 300,
-      resendAfter: 45,
+    expect(otp.verify).toHaveBeenCalledWith({
+      challengeId,
+      phone: '08012345678',
+      code,
     });
-    const storedPayload = JSON.parse(
-      String(vi.mocked(redis.set).mock.calls[1][1]),
-    );
-    expect(storedPayload.phone).toBe('+2348012345678');
-    expect(storedPayload.codeHash).toMatch(/^[a-f0-9]{64}$/);
-    expect(storedPayload.code).toBeUndefined();
-    expect(delivery.deliver).toHaveBeenCalledWith(
-      '+2348012345678',
-      expect.stringMatching(/^\d{6}$/),
-      'WHATSAPP',
-      undefined,
-    );
-  });
-
-  it('rejects OTP requests after the per-phone limit', async () => {
-    const redis = makeRedis({ incr: vi.fn().mockResolvedValue(4) });
-    const delivery = { deliver: vi.fn() };
-    const service = new AuthService(
-      {} as PrismaService,
-      tokenService,
-      delivery as never,
-      {} as never,
-      redis,
-    );
-
-    await expect(
-      service.requestOtp({ phone: '08012345678', channel: 'WHATSAPP' }, {
-        ip: '127.0.0.1',
-      } as never),
-    ).rejects.toMatchObject({ status: 429 });
-    expect(delivery.deliver).not.toHaveBeenCalled();
   });
 
   it('invalidates a token family when a rotated refresh token is reused outside grace', async () => {

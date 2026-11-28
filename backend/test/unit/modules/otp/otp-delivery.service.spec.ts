@@ -1,5 +1,5 @@
 import { ConfigService } from '@nestjs/config';
-import { OtpDeliveryService } from '../../../../src/modules/auth/otp-delivery.service.js';
+import { OtpDeliveryService } from '../../../../src/modules/otp/otp-delivery.service.js';
 
 describe('OtpDeliveryService', () => {
   afterEach(() => vi.unstubAllGlobals());

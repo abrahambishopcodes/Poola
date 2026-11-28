@@ -35,7 +35,7 @@ const PROVIDERS = {
 } as const;
 
 @Injectable()
-export class OAuthTokenVerifier {
+export class ProviderIdentityTokenVerifier {
   constructor(
     private readonly config: ConfigService,
     @Inject(REDIS_CLIENT) private readonly redis: RedisClientType,

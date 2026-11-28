@@ -4,7 +4,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { DeviceInfo } from './auth.schemas.js';
+import type { DeviceInfo } from '../../common/schemas/device.schema.js';
 
 @Injectable()
 export class OtpDeliveryService {

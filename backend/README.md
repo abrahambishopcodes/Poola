@@ -92,10 +92,17 @@ docker compose exec redis redis-cli                   # open a Redis shell
 | `prisma.config.ts`      | Prisma CLI config. In Prisma 7 the database URL lives here, read from `.env`. |
 | `src/generated/prisma/` | The generated, typed client. Gitignored, so never edit it.                   |
 | `src/common/`           | Cross-cutting guards, decorators, pipes and request types.                    |
-| `src/modules/`          | Feature and infrastructure modules (`auth`, `prisma`, `redis`, `tokens`, `mail`). |
+| `src/common/filters/`   | Standard API exception mapping.                                               |
+| `src/common/interceptors/` | Standard API response envelope.                                           |
+| `src/common/middleware/` | Request IDs and structured HTTP logs.                                        |
+| `src/modules/`          | Feature and infrastructure modules (`auth`, `otp`, `prisma`, `redis`, `tokens`, `mail`). |
 | `src/config/`           | Validated application environment schema.                                    |
 | `test/unit/`            | Unit specs grouped by config and module.                                      |
 | `test/e2e/`             | End-to-end specs.                                                             |
+
+### API response shape
+
+Successful responses use `{ data, status, message, error: null }`. Errors use `{ data: null, status, message, error: { code, details? } }`. The HTTP middleware adds an `X-Request-Id` header and logs the method, route template, status and duration without logging request bodies or dynamic path values.
 
 ### Changing the schema
 

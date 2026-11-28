@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { normalizeNigerianPhone } from '../../../../src/modules/auth/phone.util.js';
+import { normalizeNigerianPhone } from '../../../../src/modules/otp/phone.util.js';
 
 describe('normalizeNigerianPhone', () => {
   it.each([

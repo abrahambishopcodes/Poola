@@ -18,13 +18,9 @@ import {
 } from '../../common/decorators/auth.decorators.js';
 import type { AccessTokenClaims } from '../tokens/token.service.js';
 import { AuthService } from './auth.service.js';
-import {
-  OAuthSchema,
-  OtpRequestSchema,
-  OtpVerifySchema,
-  RefreshSchema,
-} from './auth.schemas.js';
+import { OAuthSchema, RefreshSchema } from './auth.schemas.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
+import { OtpRequestSchema, OtpVerifySchema } from '../otp/otp.schemas.js';
 
 @Controller('v1/auth')
 export class AuthController {

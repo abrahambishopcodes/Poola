@@ -9,26 +9,20 @@ import {
 import { Inject } from '@nestjs/common';
 import type { AuthProvider, User } from '../../generated/prisma/client.js';
 import type { RedisClientType } from 'redis';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { REDIS_CLIENT } from '../redis/redis.constants.js';
 import { TokenService } from '../tokens/token.service.js';
-import type {
-  DeviceInfo,
-  OAuthRequest,
-  OtpRequest,
-  OtpVerify,
-  RefreshRequest,
-} from './auth.schemas.js';
-import { normalizeNigerianPhone } from './phone.util.js';
+import type { OAuthRequest, RefreshRequest } from './auth.schemas.js';
+import type { DeviceInfo } from '../../common/schemas/device.schema.js';
+import type { OtpRequest, OtpVerify } from '../otp/otp.schemas.js';
+import { OtpService } from '../otp/otp.service.js';
 import {
-  OAuthTokenVerifier,
+  ProviderIdentityTokenVerifier,
   type OAuthProvider,
-} from './oauth-token-verifier.service.js';
-import { OtpDeliveryService } from './otp-delivery.service.js';
+} from '../tokens/provider-identity-token-verifier.service.js';
 
-const OTP_TTL_SECONDS = 300;
 const SESSION_TTL_DAYS = 30;
 const SESSION_ABSOLUTE_DAYS = 90;
 const REFRESH_GRACE_SECONDS = 15;
@@ -43,131 +37,35 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: TokenService,
-    private readonly delivery: OtpDeliveryService,
-    private readonly oauthVerifier: OAuthTokenVerifier,
+    private readonly otp: OtpService,
+    private readonly oauthVerifier: ProviderIdentityTokenVerifier,
     @Inject(REDIS_CLIENT) private readonly redis: RedisClientType,
   ) {}
 
   async requestOtp(input: OtpRequest, request: Request) {
-    const phone = normalizeNigerianPhone(input.phone);
-    const ip = request.ip || 'unknown';
-    const cooldownKey = `auth:otp:cooldown:${phone}`;
-    const cooldown = await this.redis.set(cooldownKey, '1', {
-      NX: true,
-      EX: 45,
+    const result = await this.otp.request(input, request.ip);
+    await this.writeAudit({
+      event: 'OTP_REQUESTED',
+      provider: 'PHONE',
+      ipAddress: request.ip,
     });
-    if (cooldown !== 'OK') {
-      throw new HttpException(
-        {
-          code: 'AUTH_OTP_RESEND_COOLDOWN',
-          message: 'Wait before requesting another code',
-          resendAfter: 45,
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
-    try {
-      await this.incrementLimit(`auth:otp:phone:10m:${phone}`, 600, 3);
-      await this.incrementLimit(`auth:otp:phone:day:${phone}`, 86_400, 10);
-      await this.incrementLimit(`auth:otp:ip:15m:${ip}`, 900, 10);
-
-      const challengeId = randomUUID();
-      const code = this.tokens.createOtp();
-      const codeHash = this.tokens.hashOtp(challengeId, phone, code);
-      await this.redis.set(
-        `auth:otp:challenge:${challengeId}`,
-        JSON.stringify({ phone, codeHash }),
-        { EX: OTP_TTL_SECONDS },
-      );
-
-      let channel: 'WHATSAPP' | 'SMS';
-      try {
-        channel = await this.delivery.deliver(
-          phone,
-          code,
-          input.channel,
-          input.device,
-        );
-      } catch (error) {
-        await this.redis.del(`auth:otp:challenge:${challengeId}`);
-        await this.redis.del(cooldownKey);
-        throw error;
-      }
-
-      await this.writeAudit({
-        event: 'OTP_REQUESTED',
-        provider: 'PHONE',
-        ipAddress: ip,
-      });
-      return {
-        challengeId,
-        channel,
-        expiresIn: OTP_TTL_SECONDS,
-        resendAfter: 45,
-      };
-    } catch (error) {
-      if (
-        error instanceof HttpException &&
-        error.getStatus() === HttpStatus.TOO_MANY_REQUESTS
-      ) {
-        await this.redis.del(cooldownKey);
-      }
-      throw error;
-    }
+    return result;
   }
 
   async verifyOtp(input: OtpVerify, request: Request) {
-    const phone = normalizeNigerianPhone(input.phone);
-    const challengeKey = `auth:otp:challenge:${input.challengeId}`;
-    const serialized = await this.redis.get(challengeKey);
-    if (!serialized) throw this.otpError('AUTH_OTP_EXPIRED');
-
-    const challenge = JSON.parse(serialized) as {
-      phone: string;
-      codeHash: string;
-    };
-    const attemptsKey = `auth:otp:attempts:${input.challengeId}`;
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, OTP_TTL_SECONDS);
-    if (attempts > 5) {
-      await this.redis.del(challengeKey);
-      throw this.otpError('AUTH_OTP_INVALID');
+    let phone: string;
+    try {
+      phone = await this.otp.verify(input);
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        await this.writeAudit({
+          event: 'LOGIN_FAILED',
+          provider: 'PHONE',
+          ipAddress: request.ip,
+        });
+      }
+      throw error;
     }
-
-    const actualHash = Buffer.from(
-      this.tokens.hashOtp(input.challengeId, phone, input.code),
-      'hex',
-    );
-    const expectedHash = Buffer.from(challenge.codeHash, 'hex');
-    const hashMatches =
-      actualHash.length === expectedHash.length &&
-      timingSafeEqual(actualHash, expectedHash);
-    const matches = challenge.phone === phone && hashMatches;
-    if (!matches) {
-      await this.writeAudit({
-        event: 'LOGIN_FAILED',
-        provider: 'PHONE',
-        ipAddress: request.ip,
-      });
-      if (attempts === 5) await this.redis.del(challengeKey);
-      throw this.otpError('AUTH_OTP_INVALID');
-    }
-
-    const consumeKey = `auth:otp:consumed:${input.challengeId}`;
-    if (
-      (await this.redis.set(consumeKey, '1', {
-        NX: true,
-        EX: OTP_TTL_SECONDS,
-      })) !== 'OK'
-    ) {
-      throw this.otpError('AUTH_OTP_INVALID');
-    }
-    await this.redis.del([
-      challengeKey,
-      attemptsKey,
-      `auth:otp:cooldown:${phone}`,
-    ]);
 
     const now = new Date();
     const { user, isNewUser } = await this.prisma.$transaction(
