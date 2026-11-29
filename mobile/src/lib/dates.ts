@@ -66,6 +66,24 @@ export function formatRelative(date: Date, now: Date = new Date()): string {
   return formatDate(date, now);
 }
 
+/**
+ * Inline age for device sessions: "just now", "5 min ago", "2 hr ago",
+ * "yesterday", "2 days ago". Lowercase and never a calendar date, so it sits
+ * inside a sentence like "Android · Last active 2 days ago".
+ */
+export function formatLastActive(date: Date, now: Date = new Date()): string {
+  const seconds = Math.round((now.getTime() - date.getTime()) / 1000);
+  if (seconds < 60 && seconds > -60) return 'just now';
+  if (seconds > 0 && seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds > 0 && seconds < 6 * 3600 && calendarDaysBetween(date, now) === 0) {
+    return `${Math.floor(seconds / 3600)} hr ago`;
+  }
+  const days = calendarDaysBetween(date, now);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  return `${days} days ago`;
+}
+
 /** Full, unambiguous form for screen readers and detail screens: "Friday 14 November 2025". */
 export function formatDateLong(date: Date): string {
   return `${WEEKDAYS_LONG[date.getDay()]} ${date.getDate()} ${MONTHS_LONG[date.getMonth()]} ${date.getFullYear()}`;
