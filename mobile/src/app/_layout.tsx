@@ -47,7 +47,7 @@ export default function RootLayout() {
               headerShadowVisible: false,
               headerStyle: { backgroundColor: theme.colors.background },
               headerTintColor: theme.colors.text,
-              headerTitleStyle: { fontFamily: theme.type.title.fontFamily, fontSize: theme.type.title.fontSize },
+                            headerTitleStyle: { fontFamily: theme.type.title.fontFamily, fontSize: theme.type.title.fontSize },
               headerLargeTitleStyle: { fontFamily: theme.fontFamily.display },
               headerBackButtonDisplayMode: 'minimal',
               contentStyle: { backgroundColor: theme.colors.background },
@@ -57,6 +57,9 @@ export default function RootLayout() {
             <Stack.Screen name="add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
             <Stack.Screen name="person/[id]" options={{ title: 'Shared expenses' }} />
             <Stack.Screen name="create-group" options={{ title: 'New group', presentation: 'modal' }} />
+            <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
+            <Stack.Screen name="settings/notifications" options={{ title: 'Notifications' }} />
+            <Stack.Screen name="settings/devices" options={{ title: 'Devices' }} />
           </Stack>
         </DialogProvider>
       </SnackbarProvider>

@@ -30,6 +30,7 @@ export function ListRow({
   trailing,
   chevron = false,
   onPress,
+  accessible = true,
   accessibilityLabel,
   ...rest
 }: ListRowProps) {
@@ -54,7 +55,7 @@ export function ListRow({
 
   if (!onPress) {
     return (
-      <View style={styles.row} accessible accessibilityLabel={accessibilityLabel}>
+      <View style={styles.row} accessible={accessible} accessibilityLabel={accessibilityLabel}>
         {content}
       </View>
     );
@@ -63,6 +64,7 @@ export function ListRow({
   return (
     <PressableScale
       scale={false}
+      accessible={accessible}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}

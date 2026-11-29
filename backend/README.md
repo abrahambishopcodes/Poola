@@ -4,15 +4,15 @@ The API server for Poola: accounts, expenses, groups, ajo, payments and notifica
 
 ## Stack
 
-| Part            | Tool                                                                 |
-| --------------- | -------------------------------------------------------------------- |
-| Framework       | [NestJS 12](https://docs.nestjs.com) on Express, ESM only            |
-| Database        | PostgreSQL 18                                                        |
-| ORM             | [Prisma 7](https://www.prisma.io/docs) with the `pg` driver adapter  |
-| Queues / cache  | Redis 8 (for BullMQ ajo and notification jobs, caching and rate limiting)        |
-| Config          | `@nestjs/config`, reading `.env`                                     |
-| Tests           | Vitest (unit and e2e)                                                |
-| Lint / format   | oxlint, Prettier                                                     |
+| Part           | Tool                                                                      |
+| -------------- | ------------------------------------------------------------------------- |
+| Framework      | [NestJS 12](https://docs.nestjs.com) on Express, ESM only                 |
+| Database       | PostgreSQL 18                                                             |
+| ORM            | [Prisma 7](https://www.prisma.io/docs) with the `pg` driver adapter       |
+| Queues / cache | Redis 8 (for BullMQ ajo and notification jobs, caching and rate limiting) |
+| Config         | `@nestjs/config`, reading `.env`                                          |
+| Tests          | Vitest (unit and e2e)                                                     |
+| Lint / format  | oxlint, Prettier                                                          |
 
 The team shares a **Neon** Postgres database for testing. Redis runs locally in Docker through `docker-compose.yml`.
 
@@ -43,13 +43,23 @@ pnpm start:dev
 
 `.env` is gitignored. `.env.example` shows the format, without real database values.
 
-| Variable            | Default                                        | Used by                            |
-| ------------------- | ---------------------------------------------- | ---------------------------------- |
-| `PORT`              | `5500`                                         | The API server                     |
-| `DATABASE_URL`      | none                                           | The API. Neon's **pooled** URL     |
-| `DIRECT_URL`        | falls back to `DATABASE_URL`                   | Prisma CLI. Neon's **direct** URL  |
-| `REDIS_PORT`        | `6379`                                         | Docker Compose (host port)         |
-| `REDIS_URL`         | `redis://localhost:6379`                       | The API (queues, cache)            |
+| Variable                                                  | Default                      | Used by                           |
+| --------------------------------------------------------- | ---------------------------- | --------------------------------- |
+| `PORT`                                                    | `5500`                       | The API server                    |
+| `DATABASE_URL`                                            | none                         | The API. Neon's **pooled** URL    |
+| `DIRECT_URL`                                              | falls back to `DATABASE_URL` | Prisma CLI. Neon's **direct** URL |
+| `REDIS_PORT`                                              | `6379`                       | Docker Compose (host port)        |
+| `REDIS_URL`                                               | `redis://localhost:6379`     | The API (queues, cache)           |
+| `JWT_ACCESS_SECRET`                                       | 32+ characters               | HS256 access tokens               |
+| `OTP_HMAC_SECRET`                                         | 32+ characters               | OTP challenge hashes              |
+| `SMTP_URL`                                                | unset                        | Optional email OTP delivery       |
+| `MAIL_FROM`                                               | `no-reply@poola.app`         | Outgoing email sender             |
+| `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ACCESS_TOKEN`      | unset                        | WhatsApp OTP delivery             |
+| `TERMII_API_KEY` / `TERMII_SENDER_ID` / `TERMII_BASE_URL` | unset / Nigeria default      | DND SMS fallback                  |
+| `GOOGLE_OAUTH_CLIENT_IDS`                                 | unset (comma-separated)      | Google ID token audiences         |
+| `APPLE_OAUTH_CLIENT_IDS`                                  | unset (comma-separated)      | Apple ID token audiences          |
+
+Set the auth secrets to independent randomly generated values. OTP delivery needs WhatsApp credentials, Termii credentials, or both. Google and Apple sign-in need their corresponding client ID lists.
 
 ## Redis (Docker)
 
@@ -83,13 +93,24 @@ This is one test database for the whole team:
 
 ## Database (Prisma)
 
-| File / folder           | What it is                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| `prisma/schema.prisma`  | The data model. Edit this to add or change tables.                           |
-| `prisma/migrations/`    | SQL migrations, created by `pnpm db:migrate`. Commit these.                  |
-| `prisma.config.ts`      | Prisma CLI config. In Prisma 7 the database URL lives here, read from `.env`. |
-| `src/generated/prisma/` | The generated, typed client. Gitignored, so never edit it.                   |
-| `src/prisma/`           | `PrismaService` and the global `PrismaModule` that provides it.              |
+| File / folder              | What it is                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `prisma/schema.prisma`     | The data model. Edit this to add or change tables.                                       |
+| `prisma/migrations/`       | SQL migrations, created by `pnpm db:migrate`. Commit these.                              |
+| `prisma.config.ts`         | Prisma CLI config. In Prisma 7 the database URL lives here, read from `.env`.            |
+| `src/generated/prisma/`    | The generated, typed client. Gitignored, so never edit it.                               |
+| `src/common/`              | Cross-cutting guards, decorators, pipes and request types.                               |
+| `src/common/filters/`      | Standard API exception mapping.                                                          |
+| `src/common/interceptors/` | Standard API response envelope.                                                          |
+| `src/common/middleware/`   | Request IDs and structured HTTP logs.                                                    |
+| `src/modules/`             | Feature and infrastructure modules (`auth`, `otp`, `prisma`, `redis`, `tokens`, `mail`). |
+| `src/config/`              | Validated application environment schema.                                                |
+| `test/unit/`               | Unit specs grouped by config and module.                                                 |
+| `test/e2e/`                | End-to-end specs.                                                                        |
+
+### API response shape
+
+Successful responses use `{ data, status, message, error: null }`. Errors use `{ data: null, status, message, error: { code, details? } }`. The HTTP middleware adds an `X-Request-Id` header and logs the method, route template, status and duration without logging request bodies or dynamic path values.
 
 ### Changing the schema
 
@@ -105,7 +126,7 @@ Some rules can't be written in `schema.prisma`, such as checks on amounts and "o
 
 ```ts
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { PrismaService } from '../modules/prisma/prisma.service.js';
 
 @Injectable()
 export class UsersService {
@@ -121,14 +142,14 @@ Types for models and inputs come from the generated client, for example `import 
 
 ### Database scripts
 
-| Script             | What it does                                                              |
-| ------------------ | ------------------------------------------------------------------------- |
-| `pnpm redis:up`    | Start Redis in Docker                                                     |
-| `pnpm redis:down`  | Stop it                                                                   |
-| `pnpm db:migrate`  | Create and apply a migration on the Neon database (`prisma migrate dev`) |
+| Script             | What it does                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `pnpm redis:up`    | Start Redis in Docker                                                                     |
+| `pnpm redis:down`  | Stop it                                                                                   |
+| `pnpm db:migrate`  | Create and apply a migration on the Neon database (`prisma migrate dev`)                  |
 | `pnpm db:deploy`   | Apply pending migrations without prompts, for CI and production (`prisma migrate deploy`) |
-| `pnpm db:generate` | Regenerate the Prisma client (this also runs on `pnpm install`)            |
-| `pnpm db:studio`   | Open Prisma Studio to browse and edit data                                 |
+| `pnpm db:generate` | Regenerate the Prisma client (this also runs on `pnpm install`)                           |
+| `pnpm db:studio`   | Open Prisma Studio to browse and edit data                                                |
 
 ## Development scripts
 
