@@ -1,4 +1,5 @@
 import { Contact } from 'expo-contacts';
+import * as ContactsLegacy from 'expo-contacts/legacy';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -88,6 +89,12 @@ export function CreateGroupScreen() {
 
   const addContact = async () => {
     try {
+      // Reading a chosen contact's phone and email needs this permission on Android.
+      const permission = await ContactsLegacy.requestPermissionsAsync();
+      if (!permission.granted) {
+        snackbar.show({ message: 'Allow contacts access to pick people' });
+        return;
+      }
       const contact = await Contact.presentPicker();
       if (!contact) return;
       const [fullName, emails, phones] = await Promise.all([
@@ -132,6 +139,8 @@ export function CreateGroupScreen() {
     else router.replace('/groups');
   };
 
+  const peopleCount = invitees.length + 1;
+
   return (
     <Screen footer={<Button label="Create group" onPress={submit} block arrow />}>
       <View style={styles.form}>
@@ -167,14 +176,31 @@ export function CreateGroupScreen() {
           </View>
         </View>
 
-        <SegmentedControl options={splitOptions} value={splitType} onChange={setSplitType} label="Usual split" />
-        <SegmentedControl options={whoOptions} value={who} onChange={setWho} label="Who can add expenses" />
-        <SegmentedControl
-          options={simplifyOptions}
-          value={simplify}
-          onChange={setSimplify}
-          label="Simplify payments"
-        />
+        <View style={styles.block}>
+          <Text variant="labelSm" color="textSoft">
+            Usual split
+          </Text>
+          <SegmentedControl options={splitOptions} value={splitType} onChange={setSplitType} label="Usual split" />
+        </View>
+
+        <View style={styles.block}>
+          <Text variant="labelSm" color="textSoft">
+            Who can add expenses
+          </Text>
+          <SegmentedControl options={whoOptions} value={who} onChange={setWho} label="Who can add expenses" />
+        </View>
+
+        <View style={styles.block}>
+          <Text variant="labelSm" color="textSoft">
+            Simplify payments
+          </Text>
+          <SegmentedControl
+            options={simplifyOptions}
+            value={simplify}
+            onChange={setSimplify}
+            label="Simplify payments"
+          />
+        </View>
 
         <View style={styles.block}>
           <Text variant="labelSm" color="textSoft">
@@ -223,7 +249,7 @@ export function CreateGroupScreen() {
             ))}
           </Card>
           <Text variant="caption" color={errors.people ? 'error' : 'textMute'}>
-            {errors.people ?? `${invitees.length + 1} people including you`}
+            {errors.people ?? `${peopleCount} ${peopleCount === 1 ? 'person' : 'people'} including you`}
           </Text>
         </View>
       </View>
