@@ -1,5 +1,6 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 
+import { IconButton } from '@/components/ui';
 import { TabBar } from '@/features/shell/tab-bar';
 import { useTheme } from '@/theme';
 
@@ -25,7 +26,15 @@ export default function TabsLayout() {
       <Tabs.Screen name="expenses" options={{ title: 'Expenses' }} />
       <Tabs.Screen name="groups" options={{ title: 'Groups' }} />
       <Tabs.Screen name="ajo" options={{ title: 'Ajo' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          headerRight: () => (
+            <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

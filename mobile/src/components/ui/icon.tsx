@@ -30,6 +30,10 @@ const icons = {
   home: { ios: 'house', android: 'home', web: 'home' },
   phone: { ios: 'iphone', android: 'smartphone', web: 'smartphone' },
   list: { ios: 'list.bullet', android: 'list', web: 'list' },
+  lock: { ios: 'lock', android: 'lock', web: 'lock' },
+  bank: { ios: 'building.columns', android: 'account_balance', web: 'account_balance' },
+  logout: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
+  info: { ios: 'info.circle', android: 'info', web: 'info' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 
 export type IconName = keyof typeof icons;
