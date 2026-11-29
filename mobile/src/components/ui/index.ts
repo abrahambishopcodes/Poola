@@ -23,7 +23,6 @@ export { Screen, type ScreenProps } from './screen';
 export { Sheet, type SheetProps } from './sheet';
 export { Skeleton, SkeletonGroup, SkeletonRow, type SkeletonProps } from './skeleton';
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from './segmented-control';
-export { SkyPanel } from './sky-panel';
 export { SnackbarProvider, useSnackbar, useSnackbarOffset, type SnackbarOptions } from './snackbar';
 export { StatusPill, type PillStatus, type StatusPillProps } from './status-pill';
 export { Text, type TextProps } from './text';

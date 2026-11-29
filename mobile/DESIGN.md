@@ -1,6 +1,6 @@
 ---
 name: Poola (mobile)
-description: Sky & Lime adapted for a daily-use shared money app. Calmer and denser than the landing page; the brand lives in type, palette and one signature move.
+description: The web brand adapted for a daily-use shared money app. Calmer and denser than the landing page; the brand lives in type, palette and one signature move.
 colors:
   ink: "#0f2418"
   ink-soft: "#3b4d42"
@@ -13,9 +13,6 @@ colors:
   paper-3: "#eaefe8"
   line: "#e2e8e1"
   line-strong: "#cfd8cd"
-  sky-top: "#2f86ee"
-  sky-mid: "#6fb3f8"
-  sky-low: "#d6ebff"
   night-0: "#0a1610"
   night-1: "#10211a"
   night-2: "#172c22"
@@ -27,9 +24,6 @@ colors:
   night-mute: "#8b9d91"
   due-bright: "#ff8a57"
   error-bright: "#ff7a6b"
-  night-sky-top: "#0f3d73"
-  night-sky-mid: "#1b5a9c"
-  night-sky-low: "#163a5c"
 typography:
   amount-hero:
     fontFamily: "Bricolage Grotesque"
@@ -303,22 +297,17 @@ components:
     typography: "{typography.caption}"
     rounded: "{rounded.pill}"
     size: "32px"
-  sky-panel:
-    backgroundColor: "{colors.sky-mid}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.xl}"
-    padding: "24px"
 ---
 
 # Design System: Poola (mobile)
 
 ## Overview
 
-**Creative North Star: "Sky & Lime, Daily"**
+**Creative North Star: "Ink & Lime, Daily"**
 
-The landing page's Sky & Lime, put to work. This is an everyday tool, used one-handed on a bus, at the suya spot, in bright sun and in a dark hostel room, so the brand steps back from layout and controls and lives in three places only: the type (Bricolage Grotesque shouting screen titles and headline amounts), the palette (forest ink, one acid lime that means settled, rust for Owes), and one signature move (the PAID pill landing). Everything else is calm, dense and conventional enough to be operated without thought.
+The landing page's brand, put to work. This is an everyday tool, used one-handed on a bus, at the suya spot, in bright sun and in a dark hostel room, so the brand steps back from layout and controls and lives in three places only: the type (Bricolage Grotesque shouting screen titles and headline amounts), the palette (forest ink, one acid lime that means settled, rust for Owes), and one signature move (the PAID pill landing). Everything else is calm, dense and conventional enough to be operated without thought.
 
-Screens are paper (or night forest) grounds with 16dp gutters, grouped lists in hairline-ringed cards, 64dp two-line rows, and pills for every control. Depth is tonal: surfaces step in colour, rings are hairlines, and the only shadow is a soft ink-tinted one on the primary button and on things that float, in light mode only. The sky survives as a single inset gradient panel reserved for onboarding and sign-in. Empty states inside the app sit on the plain ground with a small custom illustration. One Poola look runs on both Android and iOS, respecting each platform's conventions (Android ripple, system back, safe areas, 48dp targets, system font scaling).
+Screens are paper (or night forest) grounds with 16dp gutters, grouped lists in hairline-ringed cards, 64dp two-line rows, and pills for every control. Depth is tonal: surfaces step in colour, rings are hairlines, and the only shadow is a soft ink-tinted one on the primary button and on things that float, in light mode only. There is no sky: sign-in and onboarding sit on the same plain ground as everything else, and the brand moment there is a custom illustration in the empty-state style. Empty states inside the app sit on the plain ground with a small custom illustration. One Poola look runs on both Android and iOS, respecting each platform's conventions (Android ripple, system back, safe areas, 48dp targets, system font scaling).
 
 The mobile system adapts the parent `web/DESIGN.md` rather than copying it. Carried over: the palette and its rules, the font trio and their jobs, tabular naira, pills, round containers stepping down as they nest, ink-tinted soft shadows, the PAID landing. Changed: a dark scheme exists; Ink Mute is darkened (web #66756b to #5f6f64) to hold 4.5:1 on every light surface; a separate error red exists; no tilted lime highlight block on app screens; type sizes are fixed sp roles rather than fluid clamps; motion is shorter and haptic-backed.
 
@@ -327,7 +316,7 @@ The mobile system adapts the parent `web/DESIGN.md` rather than copying it. Carr
 - Lime is the settled/go fill: lime label on an ink primary button in light, lime fill with an ink label in dark.
 - Rust Owes is text plus a 30% ring, never a fill; form errors use a separate red because owing is not an error.
 - Bricolage Grotesque only for screen titles and headline amounts; Geist for every label, row, button and paragraph; Geist Mono only for IDs and short links.
-- Pills for every control; cards 22dp, rows and inputs 16dp, sky panel 28dp.
+- Pills for every control; dialogs and sheets 28dp, cards 22dp, rows and inputs 16dp.
 - Tonal elevation with hairline rings; ink-tinted soft shadow only on the primary button and floating things, light mode only.
 - One signature moment: the PAID pill stamps in with a success haptic; Reduce Motion skips the stamp.
 
@@ -339,12 +328,11 @@ Forest ink, one acid lime and a rust, on faintly green-grey paper by day and a n
 - **Forest Ink** (ink): in light, all primary text, the primary button fill, the active segment, the focus ring, cursor and text selection. In dark it inverts into the label on lime fills (primary button, active segment, PAID pill). It is the app's voice.
 
 ### Secondary
-- **Acid Lime** (lime): a fill that means settled or go. The PAID pill in both schemes; the primary button's label on ink in light (12.5:1) and the primary button's fill in dark; the active segment's label in light; the focus ring and selection colour in dark. Never text on paper or sky.
+- **Acid Lime** (lime): a fill that means settled or go. The PAID pill in both schemes; the primary button's label on ink in light (12.5:1) and the primary button's fill in dark; the active segment's label in light; the focus ring and selection colour in dark. Never text on paper.
 
 ### Tertiary
 - **Due Rust** (due; due-bright in dark): the Owes status only, as text with a 30% ring of itself. 5.2:1 on paper and 4.8:1 on paper-2, so it never sits on paper-3. In dark it brightens (8.0:1 down to 5.7:1 across night grounds).
 - **Error Red** (error; error-bright in dark): form errors and destructive actions only (field ring, error caption, danger button). Kept distinct from Due Rust so an unpaid amount never reads as a mistake.
-- **Deep Sky, Mid Sky, Haze** (sky-top, sky-mid, sky-low): the three stops of the sky panel gradient. In dark they become a deep, quiet night sky (night-sky-top, night-sky-mid, night-sky-low) so the panel never glares in a dark room.
 
 ### Neutral
 - **Paper** (paper): the light screen ground, cards and anything raised.
@@ -361,7 +349,7 @@ Forest ink, one acid lime and a rust, on faintly green-grey paper by day and a n
 - **Skeleton:** paper-3 in light, night-2 in dark.
 
 ### Named Rules
-**The Lime Means Settled Rule.** Lime is a fill that means settled or go. It is text or icon colour only on Forest Ink; on paper or sky it is never text.
+**The Lime Means Settled Rule.** Lime is a fill that means settled or go. It is text or icon colour only on Forest Ink; on paper it is never text.
 
 **The Owing Is Not An Error Rule.** Owes is Due Rust as text plus a ring, never a fill and never red. Error Red belongs to forms and destructive actions alone.
 
@@ -381,7 +369,7 @@ Every weight is its own named face (Bricolage-800, Geist-600...) and styles pick
 
 ### Hierarchy
 - **Amount Hero** (Bricolage 800, 44/48, -0.03em, tabular, scale cap 1.3): the big balance on a main screen and an expense's total. One per screen.
-- **Display** (Bricolage 800, 34/38, -0.04em, cap 1.3): onboarding headlines, on the sky panel.
+- **Display** (Bricolage 800, 34/38, -0.04em, cap 1.3): the welcome headline.
 - **Headline** (Bricolage 800, 26/32, -0.03em, cap 1.5): top-level screen titles.
 - **Title** (Bricolage 700, 20/26, -0.015em, cap 1.6): section headings, sheet and detail-screen titles.
 - **Amount Large** (Bricolage 800, 24/28, -0.02em, tabular, cap 1.5): an amount inside a card or summary.
@@ -417,7 +405,7 @@ Tonal first. In light, the ground and cards are both paper; cards separate with 
 
 ### Shadow Vocabulary
 - **Button** (`0px 10px 24px -12px rgba(15,36,24,0.6)`): the primary button and the navigation bar's raised action at rest, light only.
-- **Card** (`0px 12px 28px -18px rgba(15,36,24,0.35), 0px 1px 3px 0px rgba(15,36,24,0.06)`): a lifted card floating over a sky panel, light only.
+- **Card** (`0px 12px 28px -18px rgba(15,36,24,0.35), 0px 1px 3px 0px rgba(15,36,24,0.06)`): a lifted card floating over other content, light only.
 - **Floating** (`0px 24px 50px -20px rgba(15,36,24,0.45)`; dark `0px 24px 50px -16px rgba(0,0,0,0.6)`): dialogs and snackbars. Also for menus, which are not built yet. Sheets are native and draw their own.
 
 ### Named Rules
@@ -427,7 +415,7 @@ Tonal first. In light, the ground and cards are both paper; cards separate with 
 
 ## Shapes
 
-Everything is round, stepping down as it nests: sky panel 28dp, cards and grouped lists 22dp, inputs and inset rows 16dp, and full pills for every button, icon button, status pill, segmented track and segment, and avatar. Rings are 1dp hairlines; the Pending pill's ring is dashed; inputs carry a 2dp ring that is transparent at rest and turns ink (lime in dark) on focus or red on error. Nothing tilts on app screens.
+Everything is round, stepping down as it nests: dialogs and sheets 28dp, cards and grouped lists 22dp, inputs and inset rows 16dp, and full pills for every button, icon button, status pill, segmented track and segment, and avatar. Rings are 1dp hairlines; the Pending pill's ring is dashed; inputs carry a 2dp ring that is transparent at rest and turns ink (lime in dark) on focus or red on error. Nothing tilts on app screens.
 
 ### Named Rules
 **The Pills For Every Control Rule.** If it is a control (button, chip, segment, status), it is a full pill.
@@ -455,7 +443,7 @@ Round and confident. One primary per screen.
 ### Cards / Containers
 - **Corner Style:** 22dp.
 - **Background:** surface (paper in light, night-1 in dark).
-- **Shadow Strategy:** none by default; the Card shadow only when lifted over a sky panel, light only.
+- **Shadow Strategy:** none by default; the Card shadow only when lifted over other content, light only.
 - **Border:** 1dp hairline ring.
 - **Internal Padding:** 16dp, 24dp for large, none for grouped lists, whose rows pad themselves and are separated by hairlines inset 68dp so they start after the avatar (16dp, at the text edge, for rows without one). Cards never nest.
 
@@ -478,7 +466,7 @@ One semantic icon set mapped to SF Symbols on iOS and Material Symbols on Androi
 - **Navigation bar (bottom):** four destinations either side of one raised action: Expenses, Groups, **Add expense**, Ajo, Profile. A paper-2 bar (night-2 in dark) laid over the screen, 68dp plus the bottom inset, with 28dp top corners and a 1dp strong hairline that follows its edge. A fixed notch in the middle holds a 60dp primary circle (ink with a lime plus in light, lime with an ink plus in dark) whose centre sits on the bar's top edge, with a 7dp gap showing the screen behind and 14dp rounded shoulders. The notch never moves. Labels always show, in Caption type, growing to 1.15× at most. The active destination has a duotone icon (2dp ink line, 18% ink tint) and an ink semibold label; inactive ones are a 1.75dp ink-mute line and label. Badges are an ink count pill ringed in the bar colour, never lime. Add expense opens a modal and is never shown as selected. Content clears the bar by itself inside `Screen`, and snackbars sit above it.
 
 ### Bottom sheets
-For a focused sub-task that can be dismissed: choose a split type, pick people, set a date. Native on each platform through `@expo/ui` (Material bottom sheet on Android, the system sheet on iOS), so drag-to-dismiss, Back and screen readers behave natively. Raised surface, scrim behind, drag handle, 16dp gutters; an optional Title-role title with a Body Small ink-soft line, then content, then footer actions pinned above the bottom inset. Sizes to content by default; half or full for long lists.
+For a focused sub-task that can be dismissed: choose a split type, pick people, set a date. Native on each platform through `@expo/ui` (Material bottom sheet on Android, the system sheet on iOS), so drag-to-dismiss, Back and screen readers behave natively. Raised surface, scrim behind, drag handle, 16dp gutters; an optional Title-role title with a Body Small ink-soft line, then content, then footer actions pinned above the bottom inset. Sizes to content and holds short lists only (about six rows). A long or searchable list, like choosing a bank, is its own stack screen: a half-open native sheet with content taller than itself loses taps on Android.
 
 ### Dialogs and confirmations
 Only for a decision that must be made now: delete an expense, discard changes, leave a group. A 28dp raised card (max 400dp) on the scrim with the Floating shadow, 24dp padding: Title-role title, Body ink-soft message, then full-width stacked actions, the confirming button first. `useConfirm()` returns a promise for the common case. The confirm label names the action ("Delete bill"), never "OK" or "Yes". Destructive confirmations use the Destructive button. Back and a scrim tap cancel unless the step must be answered.
@@ -501,8 +489,8 @@ One way of speaking about time, from `lib/dates.ts`, fixed formats so every phon
 ### Empty State
 Inside the app, an empty screen centres a custom SVG illustration (about 220dp wide) on its soft halo, then a Title, a one- or two-line bodySm in text-soft, and at most one primary action. Illustrations share one style: a pale lime halo, 2.5dp outline in the line colour (ink in light, night text in dark), lime fills with ink detail, a dark coin or object for contrast, and a few doodles (squiggles, motion marks, sparkles, dots). Colours come from the `illo*` roles. Decorative only, hidden from screen readers.
 
-### Sky Panel
-The brand moment: an inset 28dp panel of daytime sky (deep night sky in dark), a vertical CSS gradient (top, mid at 55%, low) with 24dp padding, holding Display headline, body and a primary action. Onboarding and sign-in only, never inside the app (including its empty states). Ink on sky-top is 4.48:1, so small text sits in the panel's lower, lighter half.
+### Welcome
+The first screen, on the plain screen ground like the rest of the app: wordmark top left, the shared-coin illustration (same style as the empty states) filling the space above the copy, a Display headline with a Body ink-soft line, then three ways in at the thumb: **Sign up** (primary, trailing arrow), **Log in** (secondary), an "or" hairline divider, and **Continue with Google** (Google's own light button). A Caption legal line closes it. No panel, gradient or photo. The steps after it (WhatsApp number, 6-digit code, name, bank account) are ordinary working screens: flat stack header, Headline title, Body ink-soft line, the fields, and the primary action pinned in the footer. The code input is six 60dp paper-2 cells over one real field, with the focus ring on the cell being typed into.
 
 ### PAID landing (signature)
 At the instant something becomes paid, the PAID pill stamps in: after an 80ms delay it fades in (144ms) while scaling from 1.5x down past 0.94 and settling at 1 (two 216ms phases, out-expo), with a success haptic. It fires only on that transition, never on lists that merely show paid items. Under Reduce Motion the haptic remains and the stamp is skipped.
@@ -523,8 +511,8 @@ At the instant something becomes paid, the PAID pill stamps in: after an 80ms de
 
 ### Don't:
 - **Don't** fill anything with Due Rust or colour owing as an error.
-- **Don't** set lime text on paper or sky.
-- **Don't** use the sky panel on working screens or their empty states.
+- **Don't** set lime text on paper.
+- **Don't** bring back the sky panel, gradients or photos on sign-in or anywhere else.
 - **Don't** add the web's tilted lime highlight block, or any eyebrow, kicker or overline above a heading.
 - **Don't** use blur, continuous or looping animation, or grey shadows, glows and hard offsets.
 - **Don't** add shadows in dark mode except on floating surfaces.

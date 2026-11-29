@@ -26,7 +26,7 @@ export const radius = {
   md: 16,
   /** Cards and grouped lists. */
   lg: 22,
-  /** Bottom sheets (top corners), sky panels. */
+  /** Bottom sheets (top corners), dialogs. */
   xl: 28,
   /** Buttons, pills, segmented controls, avatars. */
   pill: 999,

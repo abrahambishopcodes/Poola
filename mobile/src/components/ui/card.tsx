@@ -4,7 +4,7 @@ import { View, type ViewProps } from 'react-native';
 import { makeStyles, useTheme } from '@/theme';
 
 export type CardProps = ViewProps & {
-  /** Add the soft daylight shadow (light only). For a card that floats over a sky panel. */
+  /** Add the soft daylight shadow (light only). For a card that floats over other content. */
   lifted?: boolean;
   /** Inner padding. Grouped lists use 'none' and let rows pad themselves. */
   padding?: 'none' | 'md' | 'lg';

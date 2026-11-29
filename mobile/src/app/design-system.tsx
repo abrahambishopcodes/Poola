@@ -18,7 +18,6 @@ import {
   Sheet,
   SkeletonGroup,
   SkeletonRow,
-  SkyPanel,
   StatusPill,
   Text,
   TextField,
@@ -344,19 +343,6 @@ export default function DesignSystem() {
         />
       </Section>
 
-      <Section title="Sky panel (onboarding only)">
-        <SkyPanel style={styles.sky}>
-          <Text variant="headline" color="textOnSky">
-            Nobody owes you yet.
-          </Text>
-          <Text variant="bodySm" color="textOnSky">
-            Add a bill and split it in seconds.
-          </Text>
-          <View style={styles.skyAction}>
-            <Button label="Add a bill" arrow />
-          </View>
-        </SkyPanel>
-      </Section>
     </Screen>
   );
 }
@@ -384,7 +370,5 @@ const useStyles = makeStyles((t) => ({
     borderWidth: 1,
     borderColor: t.colors.line,
   },
-  sky: { minHeight: 240, justifyContent: 'flex-end', gap: t.space.xs },
-  skyAction: { alignItems: 'flex-start', marginTop: t.space.xs },
   dueList: { gap: t.space['2xs'] },
 }));

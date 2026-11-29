@@ -1,5 +1,5 @@
 /**
- * Raw Sky & Lime brand colours. Components never import this file:
+ * Raw Poola brand colours. Components never import this file:
  * they read semantic roles from `useTheme().colors`, which resolve per scheme.
  * Source of truth for the brand: web/DESIGN.md.
  */
@@ -13,11 +13,6 @@ export const palette = {
   // Acid lime: a fill that means settled or go.
   lime: '#c6f135',
   limePressed: '#b3dc22',
-
-  // Sky: onboarding and sign-in only.
-  skyTop: '#2f86ee',
-  skyMid: '#6fb3f8',
-  skyLow: '#d6ebff',
 
   // Paper and its faintly green-grey neutrals.
   paper: '#ffffff',

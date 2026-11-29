@@ -18,7 +18,7 @@ export type EmptyStateProps = {
 /**
  * Empty states on working screens: a centred illustration on its soft halo,
  * a short title, one or two lines of why, and at most one action.
- * Sits on the plain screen ground. The sky panel is for onboarding only.
+ * Sits on the plain screen ground.
  */
 export function EmptyState({ illustration, title, body, action }: EmptyStateProps) {
   const styles = useStyles();

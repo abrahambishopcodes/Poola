@@ -26,8 +26,6 @@ export type ColorRoles = {
   textOnPrimary: string;
   /** Text on a lime (settled) fill. */
   textOnSettled: string;
-  /** Text and icons on the sky panel. */
-  textOnSky: string;
 
   /** The main action fill. Ink in light, lime in dark. */
   primary: string;
@@ -46,11 +44,6 @@ export type ColorRoles = {
   focus: string;
   /** Behind sheets and dialogs. */
   scrim: string;
-
-  /** Sky panel gradient stops (top → bottom). Onboarding and sign-in only. */
-  skyTop: string;
-  skyMid: string;
-  skyLow: string;
 
   /** Empty-state illustrations: the soft halo, the outline ink, the main fill, small accents. */
   illoHalo: string;
@@ -88,7 +81,6 @@ export const lightColors: ColorRoles = {
   textMute: p.inkMute,
   textOnPrimary: p.lime, // 12.5:1 lime on ink: the signature button
   textOnSettled: p.ink,
-  textOnSky: p.ink,
 
   primary: p.ink,
   primaryPressed: '#1c3a28',
@@ -101,10 +93,6 @@ export const lightColors: ColorRoles = {
   lineStrong: p.lineStrong,
   focus: p.ink,
   scrim: 'rgba(15, 36, 24, 0.45)',
-
-  skyTop: p.skyTop,
-  skyMid: p.skyMid,
-  skyLow: p.skyLow,
 
   illoHalo: 'rgba(198, 241, 53, 0.28)',
   illoLine: p.ink,
@@ -133,7 +121,6 @@ export const darkColors: ColorRoles = {
   textMute: p.nightMute, // 4.7:1 on raised, the tightest pairing
   textOnPrimary: p.ink,
   textOnSettled: p.ink,
-  textOnSky: p.nightText,
 
   // On a night ground an ink button would vanish; the go-fill turns lime.
   primary: p.lime,
@@ -147,11 +134,6 @@ export const darkColors: ColorRoles = {
   lineStrong: p.nightLineStrong,
   focus: p.lime,
   scrim: 'rgba(0, 0, 0, 0.6)',
-
-  // Night sky: deep and quiet, so the panel never glares in a dark room.
-  skyTop: '#0f3d73',
-  skyMid: '#1b5a9c',
-  skyLow: '#163a5c',
 
   illoHalo: 'rgba(198, 241, 53, 0.10)',
   illoLine: p.nightText,

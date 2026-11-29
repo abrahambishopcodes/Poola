@@ -33,7 +33,7 @@ Make shared money simple: log an expense faster than remembering it (≤5s media
 
 ## Brand Commitments
 
-- Adapts the web "Sky & Lime" brand (`web/DESIGN.md`) for daily app use: same palette, fonts and colour rules, calmer and denser than the landing page.
+- Adapts the web brand (`web/DESIGN.md`) for daily app use: same ink, lime and paper palette, fonts and colour rules, calmer and denser than the landing page. The web's sky is not used in the app, including sign-in.
 - Interface copy is English. Pidgin appears only as a reminder tone.
 
 ## Accessibility & Inclusion

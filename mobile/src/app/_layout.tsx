@@ -53,6 +53,11 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: theme.colors.background },
             }}
           >
+            <Stack.Screen name="auth/phone" options={{ title: '' }} />
+            <Stack.Screen name="auth/verify" options={{ title: '' }} />
+            <Stack.Screen name="auth/name" options={{ title: '' }} />
+            <Stack.Screen name="auth/bank" options={{ title: '' }} />
+            <Stack.Screen name="auth/bank-picker" options={{ title: 'Choose your bank' }} />
             <Stack.Screen name="(tabs)" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
             <Stack.Screen name="person/[id]" options={{ title: 'Shared expenses' }} />

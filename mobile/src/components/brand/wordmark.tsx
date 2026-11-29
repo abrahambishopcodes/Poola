@@ -11,7 +11,7 @@ export type WordmarkProps = {
 
 /**
  * "poola." in extrabold Bricolage with the lime full stop. As on the web, the
- * stop carries an ink ring so lime never sits unbounded on sky or paper.
+ * stop carries an ink ring so lime never sits unbounded on paper.
  */
 export function Wordmark({ onLongPress }: WordmarkProps) {
   const styles = useStyles();
@@ -34,7 +34,7 @@ export function Wordmark({ onLongPress }: WordmarkProps) {
 
 const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', alignItems: 'baseline', alignSelf: 'flex-start' },
-  word: { fontSize: 30, lineHeight: 34, letterSpacing: -1.2, color: t.colors.textOnSky },
+  word: { fontSize: 30, lineHeight: 34, letterSpacing: -1.2, color: t.colors.text },
   stop: {
     width: 8,
     height: 8,

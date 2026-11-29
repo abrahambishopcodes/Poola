@@ -9,7 +9,6 @@ type TextColor = Extract<
   | 'textMute'
   | 'textOnPrimary'
   | 'textOnSettled'
-  | 'textOnSky'
   | 'textOnInverse'
   | 'textOnError'
   | 'actionOnInverse'

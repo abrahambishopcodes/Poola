@@ -27,7 +27,7 @@
 Poola's auth system supports two contrasting access patterns without breaking the core product promise (*"Only you need the app; everyone else gets a link"*):
 
 1. **Account holders (Full Accounts — `mobile/`, later `web/` organiser dashboard):**
-   - Unified sign-up & sign-in (no separate Register vs. Login screens, matching `WelcomeScreen`).
+   - Welcome offers **Sign up**, **Log in** and **Continue with Google**. Sign up and Log in both start with WhatsApp OTP and differ only in the steps after it (Log in goes straight to Home; Sign up adds name and bank). The backend still decides new vs returning by the verified number, so a mismatch never blocks: Log in with a new number continues into onboarding, and Sign up with a known number signs the user in.
    - Fast entry on low-end Android devices and patchy Nigerian mobile networks.
    - WhatsApp-first Nigerian phone identity (`+234…`), plus Google Sign-In and Sign in with Apple (iOS).
    - Persistent, multi-device sessions with immediate revocation and secure token storage.
@@ -74,7 +74,7 @@ Every incoming request to the Poola API resolves to one of three principal types
   - Contact names are private to the user who saved them. Merging rules are in the [expenses spec, section 10](./bills-spec.md).
 
 ### 3.2 Unified Onboarding State Machine
-New and returning users start on the same Welcome screen. Because phone verification is mandatory for **all** users, Google/Apple sign-ups pass through a quick WhatsApp number verification step. Every user then needs a name and a verified bank account before entering Home:
+New and returning users start on the same Welcome screen (Sign up, Log in or Google). Because phone verification is mandatory for **all** users, Google/Apple sign-ups pass through a quick WhatsApp number verification step. Every user then needs a name and a verified bank account before entering Home:
 
 ```mermaid
 flowchart TD

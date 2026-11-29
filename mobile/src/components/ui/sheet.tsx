@@ -17,7 +17,7 @@ export type SheetProps = {
   children?: ReactNode;
   /** Pinned under the content: the sheet's action(s). */
   footer?: ReactNode;
-  /** 'auto' sizes to content (default). 'half'/'full' for long lists. */
+  /** 'auto' sizes to content (default). Keep lists short; long lists get their own screen, since content taller than a 'half' sheet loses taps on Android. */
   size?: 'auto' | 'half' | 'full';
 };
 
