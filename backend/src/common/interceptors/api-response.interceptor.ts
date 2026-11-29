@@ -4,7 +4,6 @@ import {
   type ExecutionContext,
   type CallHandler,
 } from '@nestjs/common';
-import type { Response } from 'express';
 import { map } from 'rxjs';
 import type { ApiResponse } from '../types/api-response.js';
 
@@ -14,12 +13,10 @@ export class ApiResponseInterceptor<T> implements NestInterceptor<
   ApiResponse<T>
 > {
   intercept(context: ExecutionContext, next: CallHandler<T>) {
-    const response = context.switchToHttp().getResponse<Response>();
-
     return next.handle().pipe(
       map((data): ApiResponse<T> => ({
         data: data === undefined ? null : data,
-        status: response.statusCode,
+        status: 'success',
         message: 'OK',
         error: null,
       })),

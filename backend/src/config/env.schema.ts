@@ -5,6 +5,10 @@ const envSchema = z
     NODE_ENV: z
       .enum(['development', 'test', 'production'])
       .default('development'),
+    SWAGGER_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     PORT: z.coerce.number().int().min(1).max(65535).default(5500),
     DATABASE_URL: z.url(),
     REDIS_URL: z.url().default('redis://localhost:6379'),

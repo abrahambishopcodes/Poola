@@ -417,6 +417,8 @@ model AuthAuditLog {
 
 All request bodies validated with Zod via NestJS 12 `StandardSchemaValidationPipe`.
 
+The backend publishes a generated OpenAPI reference at `/docs` with its JSON document at `/docs-json`. Auth request schemas and bearer security requirements are included in the generated contract; response schemas use the shared `{ data, status, message, error }` envelope, where `status` is `"success"` or `"error"`. The numeric HTTP status code is conveyed by the HTTP response. The docs are enabled outside production by default and can be enabled in production with `SWAGGER_ENABLED=true` behind access controls.
+
 ### 8.1 `AuthModule` — `/v1/auth/*`
 
 | Method & Path | Guard | Purpose |
