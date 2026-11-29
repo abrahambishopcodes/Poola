@@ -7,7 +7,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
-import type { AuthProvider, User } from '../../generated/prisma/client.js';
+import type {
+  AuthProvider,
+  DevicePlatform,
+  User,
+} from '../../generated/prisma/client.js';
 import type { RedisClientType } from 'redis';
 import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
@@ -110,6 +114,29 @@ export class AuthService {
           create: { userId: user.id, provider: 'PHONE', providerUserId: phone },
           update: { lastUsedAt: now },
         });
+
+        const [personForPhone, personForUser] = await Promise.all([
+          transaction.person.findUnique({ where: { phoneE164: phone } }),
+          transaction.person.findUnique({ where: { userId: user.id } }),
+        ]);
+        if (personForPhone?.userId && personForPhone.userId !== user.id) {
+          throw new ConflictException({ code: 'AUTH_PHONE_PERSON_CONFLICT' });
+        }
+        if (
+          personForPhone &&
+          personForUser &&
+          personForPhone.id !== personForUser.id
+        ) {
+          throw new ConflictException({ code: 'AUTH_PERSON_MERGE_REQUIRED' });
+        }
+        if (personForPhone) {
+          await transaction.person.update({
+            where: { id: personForPhone.id },
+            data: { userId: user.id, phoneE164: null },
+          });
+        } else if (!personForUser) {
+          await transaction.person.create({ data: { userId: user.id } });
+        }
         return { user, isNewUser };
       },
     );
@@ -125,7 +152,7 @@ export class AuthService {
       ...session,
       user: this.publicUser(user),
       isNewUser,
-      onboarding: this.onboarding(user),
+      onboarding: await this.onboarding(user),
     };
   }
 
@@ -154,7 +181,10 @@ export class AuthService {
     let user: User;
 
     if (identity) {
-      if (identity.user.status !== 'ACTIVE') {
+      if (
+        identity.user.status === 'SUSPENDED' ||
+        identity.user.status === 'DELETED'
+      ) {
         throw new UnauthorizedException({ code: 'AUTH_ACCOUNT_UNAVAILABLE' });
       }
       user = identity.user;
@@ -219,7 +249,7 @@ export class AuthService {
       ...session,
       user: this.publicUser(user),
       isNewUser,
-      onboarding: this.onboarding(user),
+      onboarding: await this.onboarding(user),
     };
   }
 
@@ -229,7 +259,12 @@ export class AuthService {
       where: { refreshTokenHash: oldHash },
       include: { user: true },
     });
-    if (!previous || previous.revokedAt || previous.user.status !== 'ACTIVE') {
+    if (
+      !previous ||
+      previous.revokedAt ||
+      previous.user.status === 'SUSPENDED' ||
+      previous.user.status === 'DELETED'
+    ) {
       throw this.sessionRevokedError();
     }
 
@@ -485,7 +520,7 @@ export class AuthService {
         ),
         absoluteExpiryAt,
         deviceName: device?.deviceName,
-        devicePlatform: device?.devicePlatform,
+        devicePlatform: this.devicePlatform(device?.devicePlatform),
         appVersion: device?.appVersion,
         ipAddress: request.ip,
       },
@@ -498,7 +533,14 @@ export class AuthService {
     sessionId: string,
     refreshToken: string,
   ): Promise<SessionResponse> {
-    const onboarded = user.phoneVerifiedAt !== null && user.firstName !== null;
+    const payoutAccount = await this.prisma.payoutAccount.findFirst({
+      where: { userId: user.id, replacedAt: null },
+      select: { verifiedAt: true },
+    });
+    const onboarded =
+      user.phoneVerifiedAt !== null &&
+      user.firstName !== null &&
+      (payoutAccount !== null || user.payoutDeferredAt !== null);
     const accessToken = await this.tokens.signAccessToken({
       sub: user.id,
       sid: sessionId,
@@ -522,11 +564,27 @@ export class AuthService {
     };
   }
 
-  private onboarding(user: User) {
+  private async onboarding(user: User) {
+    const payoutAccount = await this.prisma.payoutAccount.findFirst({
+      where: { userId: user.id, replacedAt: null },
+      select: { verifiedAt: true },
+    });
     return {
       requiresPhone: user.phoneVerifiedAt === null,
       requiresProfile: user.firstName === null,
+      requiresPayoutAccount:
+        payoutAccount === null && user.payoutDeferredAt === null,
     };
+  }
+
+  private devicePlatform(platform: 'android' | 'ios' | 'web' | undefined) {
+    if (!platform) return undefined;
+    const platforms: Record<typeof platform, DevicePlatform> = {
+      android: 'ANDROID',
+      ios: 'IOS',
+      web: 'WEB',
+    };
+    return platforms[platform];
   }
 
   private firstNameFrom(name?: string) {

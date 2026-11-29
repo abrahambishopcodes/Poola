@@ -52,7 +52,11 @@ export default function RootLayout() {
               headerBackButtonDisplayMode: 'minimal',
               contentStyle: { backgroundColor: theme.colors.background },
             }}
-          />
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, gestureEnabled: false }} />
+            <Stack.Screen name="add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
+            <Stack.Screen name="person/[id]" options={{ title: 'Shared expenses' }} />
+          </Stack>
         </DialogProvider>
       </SnackbarProvider>
     </ThemeProvider>

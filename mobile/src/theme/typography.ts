@@ -56,7 +56,7 @@ const tabular: TextStyle['fontVariant'] = ['tabular-nums'];
  * label, list row, button and paragraph. Ratio is ~1.2 per step.
  */
 export const typeScale = {
-  /** The big balance on Home and an entry's total. One per screen. */
+  /** The big balance on a main screen and an expense's total. One per screen. */
   amountHero: {
     fontFamily: fontFamily.display,
     fontSize: 44,

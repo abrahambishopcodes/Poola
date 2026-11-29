@@ -1,104 +1,112 @@
 # Poola backend
 
-The API server for Poola: accounts, bills and splits, tabs, reminders and payments. See the [root README](../README.md) for how this project fits into the monorepo, and [`PRODUCT.md`](../PRODUCT.md) for what the product does.
+The API server for Poola: accounts, expenses, groups, ajo, payments and notifications. See the [root README](../README.md) for how this project fits into the monorepo, and [`PRODUCT.md`](../PRODUCT.md) for what the product does.
 
 ## Stack
 
-| Part            | Tool                                                                 |
-| --------------- | -------------------------------------------------------------------- |
-| Framework       | [NestJS 12](https://docs.nestjs.com) on Express, ESM only            |
-| Database        | PostgreSQL 18                                                        |
-| ORM             | [Prisma 7](https://www.prisma.io/docs) with the `pg` driver adapter  |
-| Queues / cache  | Redis 8 (for BullMQ reminder jobs, caching and rate limiting)        |
-| Config          | `@nestjs/config`, reading `.env`                                     |
-| Tests           | Vitest (unit and e2e)                                                |
-| Lint / format   | oxlint, Prettier                                                     |
+| Part           | Tool                                                                      |
+| -------------- | ------------------------------------------------------------------------- |
+| Framework      | [NestJS 12](https://docs.nestjs.com) on Express, ESM only                 |
+| Database       | PostgreSQL 18                                                             |
+| ORM            | [Prisma 7](https://www.prisma.io/docs) with the `pg` driver adapter       |
+| Queues / cache | Redis 8 (for BullMQ ajo and notification jobs, caching and rate limiting) |
+| Config         | `@nestjs/config`, reading `.env`                                          |
+| Tests          | Vitest (unit and e2e)                                                     |
+| Lint / format  | oxlint, Prettier                                                          |
 
-Postgres and Redis run locally in Docker through `docker-compose.yml`.
+The team shares a **Neon** Postgres database for testing. Redis runs locally in Docker through `docker-compose.yml`.
 
 ## Prerequisites
 
 - **Node.js 24 or newer.** Prisma 7 needs at least 20.19, 22.12 or 24.0. Prisma's install step may print a warning about newer Node versions such as 26. You can ignore it, because the package accepts any version from 24 up.
 - **pnpm**
-- **Docker** with Docker Compose
+- **Docker** with Docker Compose, for Redis
+- **Neon URLs** from Abraham
 
 ## Getting started
 
 ```bash
-# 1. Install dependencies (this also generates the Prisma client)
-pnpm install
-
-# 2. Create your local env file
+# 1. Create your local env file, then fill in the Neon URLs
 cp .env.example .env
 
-# 3. Start Postgres and Redis, and wait until they are healthy
-pnpm db:up
+# 2. Install dependencies (this also generates the Prisma client, which needs .env)
+pnpm install
 
-# 4. Apply database migrations (once the schema has models)
-pnpm db:migrate
+# 3. Start Redis and wait until it is healthy
+pnpm redis:up
 
-# 5. Run the API in watch mode on http://localhost:5500
+# 4. Run the API in watch mode on http://localhost:5500
 pnpm start:dev
 ```
 
 ## Environment variables
 
-`.env` is gitignored. `.env.example` has working defaults for local development.
+`.env` is gitignored. `.env.example` shows the format, without real database values.
 
-| Variable            | Default                                        | Used by                            |
-| ------------------- | ---------------------------------------------- | ---------------------------------- |
-| `PORT`              | `5500`                                         | The API server                     |
-| `POSTGRES_USER`     | `poola`                                        | Docker Compose                     |
-| `POSTGRES_PASSWORD` | `poola`                                        | Docker Compose                     |
-| `POSTGRES_DB`       | `poola`                                        | Docker Compose                     |
-| `POSTGRES_PORT`     | `5432`                                         | Docker Compose (host port)         |
-| `DATABASE_URL`      | `postgresql://poola:poola@localhost:5432/poola` | Prisma CLI and `PrismaService`     |
-| `REDIS_PORT`        | `6379`                                         | Docker Compose (host port)         |
-| `REDIS_URL`         | `redis://localhost:6379`                       | The API (queues, cache)            |
-| `JWT_ACCESS_SECRET` | 32+ characters                                 | HS256 access tokens                |
-| `OTP_HMAC_SECRET`   | 32+ characters                                 | OTP challenge hashes               |
-| `SMTP_URL`          | unset                                          | Optional email OTP delivery        |
-| `MAIL_FROM`         | `no-reply@poola.app`                           | Outgoing email sender              |
-| `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ACCESS_TOKEN` | unset | WhatsApp OTP delivery (set both) |
-| `TERMII_API_KEY` / `TERMII_SENDER_ID` / `TERMII_BASE_URL` | unset / Nigeria default | DND SMS fallback |
-| `GOOGLE_OAUTH_CLIENT_IDS` | unset (comma-separated) | Google ID token audiences |
-| `APPLE_OAUTH_CLIENT_IDS` | unset (comma-separated) | Apple ID token audiences |
+| Variable                                                  | Default                      | Used by                           |
+| --------------------------------------------------------- | ---------------------------- | --------------------------------- |
+| `PORT`                                                    | `5500`                       | The API server                    |
+| `DATABASE_URL`                                            | none                         | The API. Neon's **pooled** URL    |
+| `DIRECT_URL`                                              | falls back to `DATABASE_URL` | Prisma CLI. Neon's **direct** URL |
+| `REDIS_PORT`                                              | `6379`                       | Docker Compose (host port)        |
+| `REDIS_URL`                                               | `redis://localhost:6379`     | The API (queues, cache)           |
+| `JWT_ACCESS_SECRET`                                       | 32+ characters               | HS256 access tokens               |
+| `OTP_HMAC_SECRET`                                         | 32+ characters               | OTP challenge hashes              |
+| `SMTP_URL`                                                | unset                        | Optional email OTP delivery       |
+| `MAIL_FROM`                                               | `no-reply@poola.app`         | Outgoing email sender             |
+| `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_ACCESS_TOKEN`      | unset                        | WhatsApp OTP delivery             |
+| `TERMII_API_KEY` / `TERMII_SENDER_ID` / `TERMII_BASE_URL` | unset / Nigeria default      | DND SMS fallback                  |
+| `GOOGLE_OAUTH_CLIENT_IDS`                                 | unset (comma-separated)      | Google ID token audiences         |
+| `APPLE_OAUTH_CLIENT_IDS`                                  | unset (comma-separated)      | Apple ID token audiences          |
 
-If you change the Postgres user, password, database or port, update `DATABASE_URL` to match.
-Set both auth secrets to independently generated random values in every environment. OTP delivery requires WhatsApp credentials, Termii credentials, or both. Google and Apple sign-in require their corresponding allowed client ID list.
+Set the auth secrets to independent randomly generated values. OTP delivery needs WhatsApp credentials, Termii credentials, or both. Google and Apple sign-in need their corresponding client ID lists.
 
-## Local services (Docker)
+## Redis (Docker)
 
-`docker-compose.yml` runs two services. Both only listen on `127.0.0.1`, and both keep their data in named Docker volumes.
-
-- **postgres** (`postgres:18-alpine`) runs on Lagos time (`Africa/Lagos`).
-- **redis** (`redis:8-alpine`) saves its data to disk (AOF), so queued jobs survive a restart. It is set never to evict keys, which BullMQ requires.
+`docker-compose.yml` runs `redis:8-alpine`. It only listens on `127.0.0.1` and saves its data to disk (AOF) in a named volume, so queued jobs survive a restart. It is set never to evict keys, which BullMQ requires.
 
 ```bash
-pnpm db:up                 # start both services and wait until they are healthy
-pnpm db:down               # stop them (data is kept)
-docker compose down -v     # stop them and delete all data
-docker compose logs -f     # follow their logs
-docker compose exec postgres psql -U poola -d poola   # open a SQL shell
-docker compose exec redis redis-cli                   # open a Redis shell
+pnpm redis:up                          # start Redis and wait until it is healthy
+pnpm redis:down                        # stop it (data is kept)
+docker compose logs -f                 # follow its logs
+docker compose exec redis redis-cli    # open a Redis shell
 ```
+
+## Shared test database (Neon)
+
+Ask Abraham for the URLs and put them in your own `.env`. **Never commit them, or paste them in an issue, pull request or chat.**
+
+```bash
+DATABASE_URL="postgresql://USER:PASSWORD@HOST-pooler.REGION.aws.neon.tech/DB?sslmode=verify-full&channel_binding=require"
+DIRECT_URL="postgresql://USER:PASSWORD@HOST.REGION.aws.neon.tech/DB?sslmode=require&channel_binding=require&connect_timeout=30"
+```
+
+The API and e2e tests use `DATABASE_URL`. Every Prisma command uses `DIRECT_URL`.
+
+This is one test database for the whole team:
+
+- **`pnpm db:migrate` changes it for everyone.** Pull `main` first, tell the team, and push the new migration straight away so nobody else falls out of step.
+- **Never run `prisma migrate reset` or `prisma db push`.** They can wipe the data for everyone.
+- E2E tests must clean up only the rows they created.
+- Everyone shares the same data, so don't delete or change rows you didn't create.
+- Use made-up people, phone numbers and bank details only.
 
 ## Database (Prisma)
 
-| File / folder           | What it is                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| `prisma/schema.prisma`  | The data model. Edit this to add or change tables.                           |
-| `prisma/migrations/`    | SQL migrations, created by `pnpm db:migrate`. Commit these.                  |
-| `prisma.config.ts`      | Prisma CLI config. In Prisma 7 the database URL lives here, read from `.env`. |
-| `src/generated/prisma/` | The generated, typed client. Gitignored, so never edit it.                   |
-| `src/common/`           | Cross-cutting guards, decorators, pipes and request types.                    |
-| `src/common/filters/`   | Standard API exception mapping.                                               |
-| `src/common/interceptors/` | Standard API response envelope.                                           |
-| `src/common/middleware/` | Request IDs and structured HTTP logs.                                        |
-| `src/modules/`          | Feature and infrastructure modules (`auth`, `otp`, `prisma`, `redis`, `tokens`, `mail`). |
-| `src/config/`           | Validated application environment schema.                                    |
-| `test/unit/`            | Unit specs grouped by config and module.                                      |
-| `test/e2e/`             | End-to-end specs.                                                             |
+| File / folder              | What it is                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `prisma/schema.prisma`     | The data model. Edit this to add or change tables.                                       |
+| `prisma/migrations/`       | SQL migrations, created by `pnpm db:migrate`. Commit these.                              |
+| `prisma.config.ts`         | Prisma CLI config. In Prisma 7 the database URL lives here, read from `.env`.            |
+| `src/generated/prisma/`    | The generated, typed client. Gitignored, so never edit it.                               |
+| `src/common/`              | Cross-cutting guards, decorators, pipes and request types.                               |
+| `src/common/filters/`      | Standard API exception mapping.                                                          |
+| `src/common/interceptors/` | Standard API response envelope.                                                          |
+| `src/common/middleware/`   | Request IDs and structured HTTP logs.                                                    |
+| `src/modules/`             | Feature and infrastructure modules (`auth`, `otp`, `prisma`, `redis`, `tokens`, `mail`). |
+| `src/config/`              | Validated application environment schema.                                                |
+| `test/unit/`               | Unit specs grouped by config and module.                                                 |
+| `test/e2e/`                | End-to-end specs.                                                                        |
 
 ### API response shape
 
@@ -107,8 +115,10 @@ Successful responses use `{ data, status, message, error: null }`. Errors use `{
 ### Changing the schema
 
 1. Edit `prisma/schema.prisma`.
-2. Run `pnpm db:migrate --name <short-description>`, for example `pnpm db:migrate --name add_tabs`. This creates a migration, applies it to your local database and regenerates the client.
+2. Run `pnpm db:migrate --name <short-description>`, for example `pnpm db:migrate --name add_groups`. This creates a migration, applies it to the Neon database and regenerates the client.
 3. Commit the schema change and the new folder in `prisma/migrations/` together.
+
+Some rules can't be written in `schema.prisma`, such as checks on amounts and "one current bank account per user". They are at the end of the `init` migration. To add another, run `pnpm db:migrate --create-only --name <short-description>`, add the SQL to the new file, then run `pnpm db:migrate`. Never edit a migration that has been applied.
 
 ### Using the database in code
 
@@ -116,7 +126,7 @@ Successful responses use `{ data, status, message, error: null }`. Errors use `{
 
 ```ts
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { PrismaService } from '../modules/prisma/prisma.service.js';
 
 @Injectable()
 export class UsersService {
@@ -132,14 +142,14 @@ Types for models and inputs come from the generated client, for example `import 
 
 ### Database scripts
 
-| Script             | What it does                                                              |
-| ------------------ | ------------------------------------------------------------------------- |
-| `pnpm db:up`       | Start Postgres and Redis in Docker                                        |
-| `pnpm db:down`     | Stop them                                                                 |
-| `pnpm db:migrate`  | Create and apply a migration in development (`prisma migrate dev`)        |
+| Script             | What it does                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `pnpm redis:up`    | Start Redis in Docker                                                                     |
+| `pnpm redis:down`  | Stop it                                                                                   |
+| `pnpm db:migrate`  | Create and apply a migration on the Neon database (`prisma migrate dev`)                  |
 | `pnpm db:deploy`   | Apply pending migrations without prompts, for CI and production (`prisma migrate deploy`) |
-| `pnpm db:generate` | Regenerate the Prisma client (this also runs on `pnpm install`)            |
-| `pnpm db:studio`   | Open Prisma Studio to browse and edit data                                 |
+| `pnpm db:generate` | Regenerate the Prisma client (this also runs on `pnpm install`)                           |
+| `pnpm db:studio`   | Open Prisma Studio to browse and edit data                                                |
 
 ## Development scripts
 
@@ -168,6 +178,6 @@ pnpm format        # Prettier
 ## Troubleshooting
 
 - **`Cannot find module '../generated/prisma/client.js'`**: the client hasn't been generated. Run `pnpm db:generate`.
-- **`Can't reach database server`**: Postgres isn't running, or `DATABASE_URL` doesn't match your `.env`. Run `pnpm db:up` and check `docker compose ps`.
-- **A port is already in use**: another Postgres or Redis is running on your machine. Stop it, or change `POSTGRES_PORT` or `REDIS_PORT` (and `DATABASE_URL`) in `.env`.
+- **`Can't reach database server`**: check your `.env` URLs and your internet connection. A Neon database that has been idle can take a few seconds to wake.
+- **A port is already in use**: another Redis is running on your machine. Stop it, or change `REDIS_PORT` and `REDIS_URL` in `.env`.
 - **pnpm says "Ignored build scripts"**: Prisma's install scripts are allowed in `package.json` under `pnpm.onlyBuiltDependencies`. If you still see this warning, run `pnpm rebuild prisma @prisma/engines`.

@@ -14,7 +14,7 @@ export const palette = {
   lime: '#c6f135',
   limePressed: '#b3dc22',
 
-  // Sky: onboarding and empty-state panels only.
+  // Sky: onboarding and sign-in only.
   skyTop: '#2f86ee',
   skyMid: '#6fb3f8',
   skyLow: '#d6ebff',

@@ -3,13 +3,12 @@
 import { useState } from "react";
 import { BRAND } from "./brand";
 
-// Copy follows the PRD's reminder templates ("New statement" moment).
 // Pidgin must be reviewed by native speakers before launch.
 const TONES = {
-  Friendly: `Hi Tobi 👋 Dami settled up your "Suya Friday" tab. Your share is ₦2,000. See the details and pay here:`,
-  Neutral: `Hi Tobi, your "Suya Friday" statement from Dami is ready. Amount due: ₦2,000. Details:`,
+  Friendly: `Hi Tobi 👋 Your share of "Suya Friday" is ₦2,000, and Dami paid for it. See the details and where to pay:`,
+  Neutral: `Hi Tobi, you owe Dami ₦2,000 for "Suya Friday". Details and where to pay:`,
   Firm: `Tobi, you owe Dami ₦2,000 for "Suya Friday". Please pay by Friday:`,
-  Pidgin: `Hello Tobi 😄 Dami don settle the "Suya Friday" tab. Your own na ₦2,000. Check am and pay here:`,
+  Pidgin: `Hello Tobi 😄 Dami don pay for "Suya Friday". Your own na ₦2,000. Check am and see where to pay:`,
 } as const;
 
 type Tone = keyof typeof TONES;

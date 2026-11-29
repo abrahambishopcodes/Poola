@@ -11,7 +11,7 @@ import { makeStyles } from '@/theme';
 import { GoogleButton } from './google-button';
 
 /**
- * The first screen anyone sees. One job: get the creditor into the app.
+ * The first screen anyone sees. One job: get the user into the app.
  * Sky panel on top (the brand moment), two ways in at the thumb.
  * New and returning users start the same way, so there is no separate
  * "sign up" and "log in".
@@ -22,7 +22,7 @@ export function WelcomeScreen() {
 
   // Placeholder sign-in: both buttons go straight to the main screen until the
   // phone and Google flows are built. `replace` so Back can't return here.
-  const continueToApp = () => router.replace('/home');
+  const continueToApp = () => router.replace('/expenses');
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>

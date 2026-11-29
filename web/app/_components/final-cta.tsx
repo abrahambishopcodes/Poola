@@ -21,7 +21,7 @@ export function FinalCta() {
             id="final-cta-title"
             className="isolate mx-auto max-w-[14ch] font-display text-[clamp(2.6rem,6vw,5rem)] leading-[0.96] font-extrabold tracking-[-0.04em] text-balance text-ink"
           >
-            Your next shared bill,{" "}
+            Your next shared expense,{" "}
             <span className="relative inline-block whitespace-nowrap">
               <span
                 aria-hidden="true"
@@ -31,8 +31,7 @@ export function FinalCta() {
             </span>
           </h2>
           <p className="mx-auto mt-6 max-w-[42ch] text-[17px] leading-relaxed text-ink sm:text-[19px]">
-            {BRAND.name} is launching soon. Logging is free, forever, and only you
-            need the app.
+            {BRAND.name} is launching soon. Logging shared costs is free, forever.
           </p>
           <div className="mt-9 flex justify-center">
             <EarlyAccessButton />

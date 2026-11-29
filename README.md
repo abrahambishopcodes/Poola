@@ -1,8 +1,8 @@
 # Poola
 
-> Split bills with anyone, and always know who owes you.
+> Shared money, managed together.
 
-Poola is a bill-splitting app. It makes splitting shared bills easy, between two people or a whole group, and keeps track of who owes you. When someone needs a nudge, Poola can remind them for you. Only the person who is owed needs the app. Everyone else gets a WhatsApp/SMS link where they can view what they owe, add entries, and pay.
+Poola is a shared money management platform, for whenever money involves more than one person. It starts with four features: **expenses** (log a shared cost, with one balance per person), **expense groups** (keep logging costs and settle up together), **contribution groups** (raise a pool, with a fixed target or a fixed amount each) and **ajo/esusu** (everyone pays each cycle and members take turns collecting). For expenses and groups, only the person keeping track needs the app; everyone else gets a link to view what they owe, and in an expense group, add expenses. For ajo, every member needs the app.
 
 > **Note:** "Poola" is a working name. The final name depends on naming tests and trademark checks, so keep the name easy to swap in code and copy.
 
@@ -15,15 +15,15 @@ This is a **monorepo**. It holds every part of the Poola platform in one Git rep
 ```
 poola/
 ├── web/       # Marketing / landing site (Next.js + Tailwind CSS)
-├── mobile/    # Creditor mobile app (Expo / React Native)
+├── mobile/    # Mobile app (Expo / React Native)
 └── backend/   # API server (NestJS)
 ```
 
 | Project    | Stack                                   | Purpose                                                                 |
 | ---------- | --------------------------------------- | ----------------------------------------------------------------------- |
-| `web/`     | Next.js 16, React 19, Tailwind CSS 4    | Public landing page: pre-launch interest and pricing tests. Will later host the debtor web view. |
-| `mobile/`  | Expo SDK 58, React Native, Expo Router  | The app used by creditors (the people who are owed money).              |
-| `backend/` | NestJS 12, Prisma 7, PostgreSQL, Redis, Vitest | API for accounts, entries, tabs, reminders and payments.          |
+| `web/`     | Next.js 16, React 19, Tailwind CSS 4    | Public landing page: pre-launch interest and pricing tests. Will later host the link view. |
+| `mobile/`  | Expo SDK 58, React Native, Expo Router  | The main app for expenses, groups and ajo.                              |
+| `backend/` | NestJS 12, Prisma 7, PostgreSQL, Redis, Vitest | API for accounts, expenses, groups, ajo, payments and notifications. |
 
 **Each project is self-contained.** It has its own `package.json`, lockfile, `node_modules`, tooling config and `README.md`. There is no root-level workspace or shared build step. You install, run and test each project from inside its own folder.
 
@@ -38,7 +38,7 @@ Each project's README lists its exact requirements. You will generally need:
 - **Node.js**: a current LTS release
 - **pnpm**: the package manager used by every project (each folder has a `pnpm-lock.yaml`)
 - **Git**
-- For `backend/`: Docker with Docker Compose, which runs Postgres and Redis locally
+- For `backend/`: Docker with Docker Compose for Redis, and the Neon Postgres URLs (ask Abraham)
 - For `mobile/`: the Expo tooling, plus an iOS simulator, an Android emulator or the Expo Go app on a real device
 
 Use **pnpm** for all projects so the lockfiles stay consistent. Don't commit `package-lock.json` or `yarn.lock` files. In `mobile/`, add dependencies with `npx expo install <package>` so you get versions that work with the current Expo SDK.
@@ -61,7 +61,7 @@ Typical commands (check each project's `package.json` for the full list):
 | ---------- | -------------- | -------------------- | ---------------------------------- |
 | `web/`     | `pnpm install` | `pnpm dev`           | `pnpm build`, `pnpm lint`          |
 | `mobile/`  | `pnpm install` | `pnpm start`         | `pnpm ios`, `pnpm android`, `pnpm lint` |
-| `backend/` | `pnpm install` | `pnpm db:up`, then `pnpm start:dev` | `pnpm db:migrate`, `pnpm test`, `pnpm lint` |
+| `backend/` | `pnpm install` | `pnpm redis:up`, then `pnpm start:dev` | `pnpm db:migrate`, `pnpm test`, `pnpm lint` |
 
 ---
 
@@ -69,8 +69,8 @@ Typical commands (check each project's `package.json` for the full list):
 
 | File                | What it covers                                                                 |
 | ------------------- | ------------------------------------------------------------------------------ |
-| `PRODUCT.md`        | Shared product truth: users, positioning, release phases, constraints and principles. **Read this first.** |
-| `docs/`             | Technical specifications and architecture docs (e.g. `docs/auth-spec.md`).     |
+| `PRODUCT.md`        | Shared product truth: users, positioning, plan, constraints and principles. **Read this first.** |
+| `docs/`             | Technical specifications and architecture docs for auth, expenses, groups and ajo. |
 | `web/DESIGN.md`     | Design system: colours, typography and component rules for the Poola brand.    |
 | `*/README.md`       | Setup and development guide for each project.                                  |
 | `*/AGENTS.md`       | Notes for AI coding assistants working in that project.                        |
@@ -89,7 +89,7 @@ All three projects use recent major versions (Next.js 16, Expo SDK 58, NestJS 12
 
 These constraints apply to every part of the codebase and to all public-facing copy:
 
-- **Poola is not a bank.** It holds no customer funds in MVP or v2. Money goes straight from the payer to the recipient.
+- **Poola is not a bank.** It holds no customer funds until a licensed partner does. Money goes straight from the payer to the recipient, including ajo.
 - **No lending, no interest on IOUs, no reading bank SMS, no storing subscription credentials, no public trust scores, no budgeting.**
 - **Respect people.** Cap how often reminders are sent, send no messages at night, never shame anyone publicly, and make it easy to dispute or opt out.
 - **Logging is free and unlimited, forever.**

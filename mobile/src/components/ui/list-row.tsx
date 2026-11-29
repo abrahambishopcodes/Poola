@@ -19,7 +19,7 @@ export type ListRowProps = Omit<PressableProps, 'style' | 'children'> & {
 };
 
 /**
- * The workhorse: people, entries, tabs, settings. 64dp, two lines, flat.
+ * The workhorse: people, bills, groups, settings. 64dp, two lines, flat.
  * Rows sit inside a grouped Card and are separated by inset hairlines, not boxes.
  * Tappable when onPress is set.
  */

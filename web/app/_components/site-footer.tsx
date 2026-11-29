@@ -31,8 +31,8 @@ export function SiteFooter() {
             <span className="text-lime [-webkit-text-stroke:1.5px_var(--ink)]">.</span>
           </NextLink>
           <p className="mt-4 max-w-[36ch] text-[15px] leading-relaxed text-ink-soft">
-            Split anything with anyone. Log shared costs, see who owes who, and
-            settle up from any bank.
+            Shared money, managed together. Split expenses, raise money as a
+            group and run your ajo.
           </p>
         </div>
 
@@ -68,8 +68,8 @@ export function SiteFooter() {
           &copy; <CopyrightYear /> {BRAND.name}
         </p>
         <p className="max-w-[60ch]">
-          {BRAND.name} is not a bank and never holds your money. Payments go
-          straight from the payer to the person they owe.
+          {BRAND.name} is not a bank and doesn&rsquo;t hold your money. People pay each
+          other, the group owner or the ajo organizer directly.
         </p>
       </div>
     </footer>

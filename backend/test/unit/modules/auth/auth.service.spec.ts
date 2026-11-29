@@ -32,6 +32,7 @@ function makeUser(overrides: Partial<User> = {}) {
     phoneVerifiedAt: new Date(),
     email: null,
     emailVerifiedAt: null,
+    payoutDeferredAt: null,
     status: 'ACTIVE',
     planTier: 'FREE',
     defaultTone: 'FRIENDLY',
@@ -58,12 +59,18 @@ describe('AuthService OTP and session security', () => {
         findUnique: vi.fn().mockResolvedValue(null),
         upsert: vi.fn().mockResolvedValue({}),
       },
+      person: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({}),
+        update: vi.fn().mockResolvedValue({}),
+      },
     };
     const prisma = {
       $transaction: vi.fn((callback: (tx: typeof transaction) => unknown) =>
         callback(transaction),
       ),
       session: { create: vi.fn().mockResolvedValue({ id: 'session-1' }) },
+      payoutAccount: { findFirst: vi.fn().mockResolvedValue(null) },
       authAuditLog: { create: vi.fn().mockResolvedValue({}) },
     };
     const otp = { verify: vi.fn().mockResolvedValue('+2348012345678') };
@@ -83,7 +90,11 @@ describe('AuthService OTP and session security', () => {
 
     expect(result).toMatchObject({
       isNewUser: true,
-      onboarding: { requiresPhone: false, requiresProfile: true },
+      onboarding: {
+        requiresPhone: false,
+        requiresProfile: true,
+        requiresPayoutAccount: true,
+      },
       user: { phoneE164: '+2348012345678' },
     });
     expect(result.accessToken).toMatch(/^ey/);
@@ -170,6 +181,7 @@ describe('AuthService OTP and session security', () => {
           .mockResolvedValueOnce(previousSession)
           .mockResolvedValueOnce({ ...previousSession, rotatedAt: new Date() }),
       },
+      payoutAccount: { findFirst: vi.fn().mockResolvedValue(null) },
     };
     const service = new AuthService(
       prisma as unknown as PrismaService,

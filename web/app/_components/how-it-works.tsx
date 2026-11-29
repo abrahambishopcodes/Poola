@@ -13,7 +13,7 @@ function LogItVisual() {
   const splits = ["Equal", "Exact", "%", "Shares", "Full"];
   return (
     <div className={`${card} mx-auto w-full max-w-[380px] p-5`}>
-      <p className="text-[12px] font-medium text-ink-mute">New split</p>
+      <p className="text-[12px] font-medium text-ink-mute">New expense</p>
       <p className="mt-2 font-display text-[44px] leading-none font-extrabold tracking-[-0.03em] tabular">
         ₦6,000
       </p>
@@ -45,7 +45,7 @@ function LogItVisual() {
       </ul>
 
       <span className="mt-5 flex h-11 items-center justify-center rounded-full bg-ink text-[14px] font-semibold text-lime">
-        Add to tab
+        Save expense
       </span>
     </div>
   );
@@ -84,7 +84,7 @@ function SendItVisual() {
           <ArrowRight size={16} />
         </span>
         <div className={`${card} p-3.5`}>
-          <p className="text-[11.5px] font-medium text-ink-mute">2 transfers</p>
+          <p className="text-[11.5px] font-medium text-ink-mute">2 payments</p>
           <ul className="mt-2 space-y-2.5 text-[13px]">
             {AFTER.map(([a, b, amt], i) => (
               <li key={i} className="leading-tight">
@@ -120,7 +120,7 @@ function SettledVisual() {
   return (
     <div className={`${card} mx-auto w-full max-w-[380px] p-5`}>
       <div className="flex items-baseline justify-between">
-        <p className="font-display text-[19px] font-bold tracking-[-0.01em]">Suya Friday</p>
+        <p className="font-display text-[19px] font-bold tracking-[-0.01em]">Owed to you</p>
         <p className="text-[12px] text-ink-mute">₦3,000 of ₦4,000 back</p>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-paper-2" aria-hidden="true">
@@ -175,30 +175,30 @@ const STEPS: Step[] = [
   {
     n: 1,
     title: "Add it while you still remember",
-    body: "Type the amount, pick who's in, done. Split it equally, by exact amounts, by percentage or by shares, or mark it as paid fully for them. Add a note or a photo if you want.",
-    detail: "One-off splits for tonight's suya. Running tabs for flatmates, couples and trips.",
+    body: "Type the amount, name it and pick who's in. Split it equally, by exact amounts, by percentage or by shares, or mark that they owe it all. Add a photo if you want.",
+    detail: "Log tonight's suya on its own, or keep adding to a group for your flat, trip or project.",
     visual: <LogItVisual />,
   },
   {
     n: 2,
-    title: "Settle up and send the link",
-    body: `When it's time to settle, ${BRAND.name} adds everything up and cuts it to the fewest transfers. Each person gets a link on WhatsApp or SMS to see what they owe, check every item and pay. No download, no account.`,
-    detail: "Something look wrong? They can flag it, and you'll see why before anyone pays.",
+    title: "See who owes who and send the link",
+    body: `${BRAND.name} keeps one balance between you and each person. When a group settles up, Simplify payments can cut down the transfers. Share a link on WhatsApp or SMS, and they can see what they owe, check every expense and see where to pay. No download, no account.`,
+    detail: "In an expense group, people can add expenses from their link too, if the group allows it.",
     visual: <SendItVisual />,
   },
   {
     n: 3,
     title: `${BRAND.name} does the asking`,
-    body: "They pay by card or bank transfer from any Nigerian bank. Paid you in cash? Mark it paid yourself. Anyone who forgets gets a reminder in the tone you picked: Friendly, Neutral, Firm or Pidgin.",
+    body: "They pay you directly from any Nigerian bank, and you confirm it. Paid you in cash? Mark it paid yourself. Anyone who forgets gets a reminder in the tone you picked: Friendly, Neutral, Firm or Pidgin.",
     detail: `Paid in part? ${BRAND.name} keeps track of what's left.`,
     visual: <SettledVisual />,
   },
 ];
 
 const FACTS = [
-  { title: "Free to log, forever.", body: "No limits on entries, ever." },
-  { title: "Your money goes straight to you.", body: `${BRAND.name} never holds it.` },
-  { title: "Every change is recorded.", body: "Edits show in the history for everyone on the tab." },
+  { title: "Free to log, forever.", body: "No limits on expenses, ever." },
+  { title: "You pay each other directly.", body: `${BRAND.name} keeps the record and doesn't hold the money.` },
+  { title: "Every change is recorded.", body: "Edits show in the history for everyone involved." },
 ];
 
 export function HowItWorks() {
@@ -224,8 +224,8 @@ export function HowItWorks() {
           </span>
         </h2>
         <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-ink-soft sm:text-[19px]">
-          Everything between a shared bill and the money landing in your account.
-          Only you need the app.
+          From a shared cost to the money landing in your account. For expenses
+          and groups, only you need the app.
         </p>
       </div>
 

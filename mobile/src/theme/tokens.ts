@@ -51,9 +51,10 @@ export const size = {
 
 /**
  * Elevation is tonal first: surfaces step up in colour. Shadow is added only
- * for things that float (sheets, menus, the FAB, the primary button), and only
- * in light, where it reads as daylight. Shadows are ink-tinted, long, soft and
- * negatively spread. No grey shadows, no glows, no hard offsets.
+ * for the primary button, the navigation bar's raised action and things that
+ * float (dialogs, snackbars, menus when built). Dark keeps one, for floating
+ * things only. Shadows are long, soft and negatively spread, ink-tinted in
+ * light. No grey shadows, no glows, no hard offsets.
  */
 export const shadow = {
   light: {

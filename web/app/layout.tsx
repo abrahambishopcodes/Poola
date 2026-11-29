@@ -21,8 +21,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: `${BRAND.name}: split anything with anyone`,
-  description: `${BRAND.name} keeps an accurate record of shared money between friends and groups, and sends the reminders for you. The person who owes you only needs a link.`,
+  title: `${BRAND.name}: shared money, managed together`,
+  description: `Split expenses, raise money as a group and run your ajo. ${BRAND.name} keeps one clear record of who paid, who owes and what comes next.`,
 };
 
 export const viewport: Viewport = {

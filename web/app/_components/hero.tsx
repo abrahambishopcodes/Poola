@@ -62,19 +62,19 @@ export function Hero() {
             id="hero-title"
             className="mx-auto max-w-[12ch] font-display text-[clamp(2.9rem,7.2vw,6rem)] leading-[0.94] font-extrabold tracking-[-0.04em] text-balance text-ink"
           >
-            Split anything with{" "}
+            Shared money, managed{" "}
             <span className="relative inline-block whitespace-nowrap">
               <span
                 aria-hidden="true"
                 className="absolute inset-x-[-0.08em] top-[0.14em] bottom-[0.02em] -z-10 -rotate-[1.5deg] rounded-[0.16em] bg-lime"
               />
-              anyone.
+              together.
             </span>
           </h1>
 
           <p className="mx-auto mt-6 max-w-[44ch] text-[17px] leading-relaxed text-ink sm:text-[19px]">
-            Log shared costs in seconds, see who owes who, and settle up from
-            any bank. Only you need the app.
+            Split expenses, raise money as a group and run your ajo, with one
+            clear record everyone can check.
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -103,7 +103,7 @@ export function Hero() {
         {/* Product stage */}
         <div className="relative mx-auto mt-14 max-w-[1180px] px-4 pb-10 sm:mt-16 sm:px-8 sm:pb-14">
           <p className="mb-3 text-center text-[12px] font-medium text-ink xl:hidden">
-            Example tab, split and reminder
+            Example group, expense and reminder
           </p>
           <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1fr_1.25fr_1fr] xl:gap-7">
             <div className="hidden xl:block xl:translate-y-14 xl:-rotate-[3deg]">
@@ -117,7 +117,7 @@ export function Hero() {
             </div>
           </div>
           <p className="mt-6 hidden text-center text-[12px] font-medium text-ink xl:block">
-            Example tab, split and reminder
+            Example group, expense and reminder
           </p>
         </div>
       </section>
