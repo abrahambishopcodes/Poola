@@ -1,6 +1,6 @@
 # Poola — Authentication & Authorization Specification
 
-> **Status:** v4 — Core Decisions Locked (updated for [expenses and groups](./bills-spec.md): one person record per human, balance links, contribution groups)  
+> **Status:** v4 — Core Decisions Locked (updated for [expenses and groups](./bills-spec.md): one person record per human, balance links, contribution groups)
 > **Scope:** `backend/` (NestJS 12, Prisma 7, PostgreSQL 18, Redis 8), `mobile/` (Expo SDK 58 / React Native 0.88), `web/` (Next.js 16)
 
 ---
