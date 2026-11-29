@@ -56,6 +56,9 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
             <Stack.Screen name="person/[id]" options={{ title: 'Shared expenses' }} />
+            <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
+            <Stack.Screen name="settings/notifications" options={{ title: 'Notifications' }} />
+            <Stack.Screen name="settings/devices" options={{ title: 'Devices' }} />
           </Stack>
         </DialogProvider>
       </SnackbarProvider>

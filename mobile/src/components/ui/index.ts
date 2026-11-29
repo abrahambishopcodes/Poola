@@ -28,3 +28,4 @@ export { SnackbarProvider, useSnackbar, useSnackbarOffset, type SnackbarOptions 
 export { StatusPill, type PillStatus, type StatusPillProps } from './status-pill';
 export { Text, type TextProps } from './text';
 export { TextField, type TextFieldProps } from './text-field';
+export { Toggle, type ToggleProps } from './toggle';

@@ -22,6 +22,7 @@ import {
   StatusPill,
   Text,
   TextField,
+  Toggle,
   useConfirm,
   useSnackbar,
 } from '@/components/ui';
@@ -83,6 +84,7 @@ export default function DesignSystem() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [split, setSplit] = useState<(typeof splitTypes)[number]['value']>('equal');
   const [dueDate, setDueDate] = useState<Date | null>(null);
+  const [toggleOn, setToggleOn] = useState(true);
   const confirm = useConfirm();
   const snackbar = useSnackbar();
   const [now] = useState(() => new Date());
@@ -212,6 +214,10 @@ export default function DesignSystem() {
         />
         <TextField label="What was it for?" placeholder="Suya, data, rent…" />
         <TextField label="Phone number" placeholder="0803 000 0000" error="Enter an 11-digit number, like 0803 000 0000." />
+        <View style={styles.row}>
+          <Toggle value={toggleOn} onValueChange={setToggleOn} label="Example toggle" />
+          <Toggle value={false} onValueChange={() => {}} label="Example toggle, off" interactive={false} />
+        </View>
       </Section>
 
       <Section title="Navigation bar">
