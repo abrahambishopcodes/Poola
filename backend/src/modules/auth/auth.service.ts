@@ -540,6 +540,7 @@ export class AuthService {
     const onboarded =
       user.phoneVerifiedAt !== null &&
       user.firstName !== null &&
+      user.lastName !== null &&
       (payoutAccount !== null || user.payoutDeferredAt !== null);
     const accessToken = await this.tokens.signAccessToken({
       sub: user.id,
@@ -548,6 +549,26 @@ export class AuthService {
       onboarded,
     });
     return { accessToken, refreshToken };
+  }
+
+  async reissueForUser(
+    user: User,
+    previousSessionId: string,
+    request: Request,
+  ) {
+    await this.prisma.session.updateMany({
+      where: { id: previousSessionId, userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date(), revokedReason: 'ONBOARDING_UPDATED' },
+    });
+    await this.redis.set(`auth:session:revoked:${previousSessionId}`, '1', {
+      EX: 900,
+    });
+    const session = await this.createSession(user, undefined, request);
+    return {
+      ...session,
+      user: this.publicUser(user),
+      onboarding: await this.onboarding(user),
+    };
   }
 
   private publicUser(user: User) {
@@ -571,7 +592,7 @@ export class AuthService {
     });
     return {
       requiresPhone: user.phoneVerifiedAt === null,
-      requiresProfile: user.firstName === null,
+      requiresProfile: user.firstName === null || user.lastName === null,
       requiresPayoutAccount:
         payoutAccount === null && user.payoutDeferredAt === null,
     };

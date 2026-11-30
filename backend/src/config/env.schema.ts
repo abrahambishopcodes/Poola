@@ -27,6 +27,9 @@ const envSchema = z
     TERMII_API_KEY: z.string().min(1).optional(),
     TERMII_SENDER_ID: z.string().min(1).optional(),
     TERMII_BASE_URL: z.url().default('https://api.ng.termii.com'),
+    PAYSTACK_SECRET_KEY: z.string().min(1).optional(),
+    PAYSTACK_BASE_URL: z.url().default('https://api.paystack.co'),
+    PAYOUT_ACCOUNT_ENCRYPTION_KEY: z.string().min(32).optional(),
     GOOGLE_OAUTH_CLIENT_IDS: z
       .string()
       .default('')
