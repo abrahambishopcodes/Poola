@@ -19,6 +19,7 @@ import {
 import { REDIS_CLIENT } from '../redis/redis.constants.js';
 import type { RedisClientType } from 'redis';
 import { AuthService } from '../auth/auth.service.js';
+import { PersonMergeService } from '../people/person-merge.service.js';
 import type {
   ResolvePayoutSchema,
   SavePayoutSchema,
@@ -39,6 +40,7 @@ export class UsersService {
     private readonly paystack: PaystackService,
     private readonly config: ConfigService,
     private readonly auth: AuthService,
+    private readonly personMerge: PersonMergeService,
     @Inject(REDIS_CLIENT) private readonly redis: RedisClientType,
   ) {}
 
@@ -126,24 +128,17 @@ export class UsersService {
     if (existing && existing.id !== current.id) {
       if (current.phoneVerifiedAt || current.status !== 'ONBOARDING')
         throw new ConflictException({ code: 'USER_PHONE_IN_USE' });
-      const targetPerson = await this.prisma.person.findUnique({
-        where: { userId: existing.id },
-      });
-      const pendingPerson = await this.prisma.person.findUnique({
-        where: { userId: current.id },
-      });
-      if (targetPerson && pendingPerson && targetPerson.id !== pendingPerson.id)
-        throw new ConflictException({ code: 'USER_PERSON_MERGE_CONFLICT' });
       await this.prisma.$transaction(async (tx) => {
         await tx.authIdentity.updateMany({
           where: { userId: current.id },
           data: { userId: existing.id },
         });
-        if (pendingPerson && !targetPerson)
-          await tx.person.update({
-            where: { id: pendingPerson.id },
-            data: { userId: existing.id },
-          });
+        await this.personMerge.attachPhonePerson(
+          tx,
+          existing.id,
+          phone,
+          current.id,
+        );
         await tx.session.updateMany({
           where: { userId: current.id, revokedAt: null },
           data: { revokedAt: new Date(), revokedReason: 'ACCOUNT_MERGED' },
@@ -182,20 +177,7 @@ export class UsersService {
         create: { userId: user.id, provider: 'PHONE', providerUserId: phone },
         update: { lastUsedAt: new Date() },
       });
-      const byPhone = await tx.person.findUnique({
-        where: { phoneE164: phone },
-      });
-      const forUser = await tx.person.findUnique({
-        where: { userId: user.id },
-      });
-      if (byPhone && forUser && byPhone.id !== forUser.id)
-        throw new ConflictException({ code: 'USER_PERSON_MERGE_CONFLICT' });
-      if (byPhone)
-        await tx.person.update({
-          where: { id: byPhone.id },
-          data: { userId: user.id, phoneE164: null },
-        });
-      else if (!forUser) await tx.person.create({ data: { userId: user.id } });
+      await this.personMerge.attachPhonePerson(tx, user.id, phone);
       return user;
     });
     await this.activateIfReady(updated.id);
