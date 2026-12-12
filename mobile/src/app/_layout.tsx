@@ -55,6 +55,8 @@ export default function RootLayout() {
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
+            <Stack.Screen name="create-group" options={{ title: 'Create group', presentation: 'modal' }} />
+            <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
             <Stack.Screen name="person/[id]" options={{ title: 'Shared expenses' }} />
           </Stack>
         </DialogProvider>

@@ -20,6 +20,7 @@ import { formatNaira } from '@/lib/naira';
 import { makeStyles } from '@/theme';
 
 import { type PersonBalanceSummary, useExpensesStore } from './expenses-store';
+import { computeExpenseGroupSummary, useGroupsStore } from '@/features/groups/groups-store';
 
 type FilterTab = 'all' | 'owed' | 'owing';
 
@@ -32,7 +33,23 @@ const FILTER_OPTIONS: readonly { value: FilterTab; label: string }[] = [
 export function ExpensesScreen() {
   const styles = useStyles();
   const { expenses, totalOwedToYouKobo, totalYouOweKobo, peopleSummaries } = useExpensesStore();
+  const groups = useGroupsStore();
   const [filter, setFilter] = useState<FilterTab>('all');
+
+  const expenseGroupsWithBalances = groups
+    .filter((g) => g.type === 'expenses' && !g.closed)
+    .map((group) => ({
+      group,
+      summary: computeExpenseGroupSummary(group, expenses),
+    }))
+    .filter((item) => item.summary.expenseCount > 0);
+
+  let combinedOwedToYou = totalOwedToYouKobo;
+  let combinedYouOwe = totalYouOweKobo;
+  for (const item of expenseGroupsWithBalances) {
+    if (item.summary.yourNetKobo > 0) combinedOwedToYou += item.summary.yourNetKobo;
+    if (item.summary.yourNetKobo < 0) combinedYouOwe += Math.abs(item.summary.yourNetKobo);
+  }
 
   if (expenses.length === 0) {
     return (
@@ -64,8 +81,8 @@ export function ExpensesScreen() {
               Overall balance summary
             </Text>
             <Text variant="bodySm" color="textSoft">
-              You owe {formatNaira(totalYouOweKobo)} and you are owed{' '}
-              {formatNaira(totalOwedToYouKobo)}
+              You owe {formatNaira(combinedYouOwe)} and you are owed{' '}
+              {formatNaira(combinedOwedToYou)}
             </Text>
           </View>
 
@@ -74,7 +91,7 @@ export function ExpensesScreen() {
               <Text variant="caption" color="textMute">
                 Owes you
               </Text>
-              <Amount kobo={totalOwedToYouKobo} size="lg" />
+              <Amount kobo={combinedOwedToYou} size="lg" />
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryCol}>
@@ -82,9 +99,9 @@ export function ExpensesScreen() {
                 You owe
               </Text>
               <Amount
-                kobo={totalYouOweKobo}
+                kobo={combinedYouOwe}
                 size="lg"
-                color={totalYouOweKobo > 0 ? 'due' : 'text'}
+                color={combinedYouOwe > 0 ? 'due' : 'text'}
               />
             </View>
           </View>
@@ -128,6 +145,48 @@ export function ExpensesScreen() {
             </Card>
           )}
         </View>
+
+        {expenseGroupsWithBalances.length > 0 ? (
+          <View style={styles.section}>
+            <Text variant="title" accessibilityRole="header">
+              Expense groups
+            </Text>
+            <Card padding="none" divided>
+              {expenseGroupsWithBalances.map(({ group, summary }) => {
+                const net = summary.yourNetKobo;
+                return (
+                  <ListRow
+                    key={group.id}
+                    title={group.name}
+                    subtitle={`${group.members.length} members · ${summary.expenseCount} ${
+                      summary.expenseCount === 1 ? 'expense' : 'expenses'
+                    }`}
+                    leading={<Avatar name={group.name} />}
+                    trailing={
+                      <>
+                        <Amount
+                          kobo={Math.abs(net)}
+                          color={net < 0 ? 'due' : net === 0 ? 'textMute' : 'text'}
+                        />
+                        <StatusPill
+                          status={net === 0 ? 'paid' : 'owes'}
+                          label={net > 0 ? 'Owes you' : net < 0 ? 'You owe' : 'PAID'}
+                        />
+                      </>
+                    }
+                    chevron
+                    onPress={() =>
+                      router.push({
+                        pathname: '/group/[id]',
+                        params: { id: group.id },
+                      })
+                    }
+                  />
+                );
+              })}
+            </Card>
+          </View>
+        ) : null}
 
         {settledPeople.length > 0 ? (
           <View style={styles.section}>

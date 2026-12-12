@@ -27,6 +27,7 @@ import {
   type SplitMode,
   useExpensesStore,
 } from './expenses-store';
+import { getGroup, useGroupsStore } from '@/features/groups/groups-store';
 
 const modes: { value: SplitMode; label: string }[] = [
   { value: 'equally', label: 'Equal' },
@@ -40,17 +41,44 @@ const QUICK_GROUPS = ['Weekend Trip', 'Flatmates', 'Friday Suya', 'Office Lunch'
 export function AddExpenseScreen() {
   const styles = useStyles();
   const snackbar = useSnackbar();
-  const params = useLocalSearchParams<{ personId?: string }>();
+  const params = useLocalSearchParams<{ personId?: string; groupId?: string; groupName?: string }>();
   const { people: storedPeople } = useExpensesStore();
+  const allGroups = useGroupsStore();
+  const expenseGroups = useMemo(
+    () => allGroups.filter((g) => g.type === 'expenses' && !g.closed),
+    [allGroups],
+  );
+  const initialGroup = useMemo(
+    () =>
+      getGroup(params.groupId) ??
+      allGroups.find(
+        (g) =>
+          g.type === 'expenses' &&
+          !!params.groupName &&
+          g.name.toLowerCase() === params.groupName.toLowerCase(),
+      ),
+    [allGroups, params.groupId, params.groupName],
+  );
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('FOOD');
-  const [people, setPeople] = useState<Person[]>(() =>
-    storedPeople.length > 0 ? storedPeople : [{ id: 'you', name: 'You' }],
-  );
+  const [people, setPeople] = useState<Person[]>(() => {
+    const base = storedPeople.length > 0 ? [...storedPeople] : [{ id: 'you', name: 'You' }];
+    if (initialGroup) {
+      for (const m of initialGroup.members) {
+        if (!base.some((p) => p.id === m.id)) {
+          base.push({ id: m.id, name: m.name, email: m.email, phone: m.phone });
+        }
+      }
+    }
+    return base;
+  });
   const [newPersonInput, setNewPersonInput] = useState('');
   const [participants, setParticipants] = useState<string[]>(() => {
+    if (initialGroup) {
+      return initialGroup.members.map((m) => m.id);
+    }
     const initial = ['you'];
     if (params.personId && params.personId !== 'you') initial.push(params.personId);
     return initial;
@@ -59,7 +87,10 @@ export function AddExpenseScreen() {
   const [contributions, setContributions] = useState<Record<string, string>>({});
   const [mode, setMode] = useState<SplitMode>('equally');
   const [values, setValues] = useState<Record<string, string>>({});
-  const [groupName, setGroupName] = useState<string | undefined>(undefined);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | undefined>(initialGroup?.id);
+  const [groupName, setGroupName] = useState<string | undefined>(
+    initialGroup?.name ?? params.groupName,
+  );
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [customGroupInput, setCustomGroupInput] = useState('');
   const [error, setError] = useState('');
@@ -230,6 +261,7 @@ export function AddExpenseScreen() {
       payers: payerRows,
       shares: shareRows,
       people,
+      groupId: selectedGroupId,
       groupName,
     });
 
@@ -521,13 +553,14 @@ export function AddExpenseScreen() {
         open={groupSheetOpen}
         onClose={() => setGroupSheetOpen(false)}
         title="Add to group"
-        description="Optional. Attach this expense to a shared group."
+        description="Optional. Attach this expense to a shared expense group."
         footer={
           <Button
             label="Done"
             block
             onPress={() => {
               if (customGroupInput.trim()) {
+                setSelectedGroupId(undefined);
                 setGroupName(customGroupInput.trim());
                 setCustomGroupInput('');
               }
@@ -541,21 +574,56 @@ export function AddExpenseScreen() {
             <Pressable
               accessibilityRole="radio"
               accessibilityState={{ selected: !groupName }}
-              onPress={() => setGroupName(undefined)}
+              onPress={() => {
+                setSelectedGroupId(undefined);
+                setGroupName(undefined);
+              }}
               style={[styles.categoryPill, !groupName && styles.categoryPillActive]}
             >
               <Text variant="labelSm" color={!groupName ? 'textOnPrimary' : 'textSoft'}>
                 No group (Personal)
               </Text>
             </Pressable>
-            {QUICK_GROUPS.map((g) => {
-              const active = groupName === g;
+            {expenseGroups.map((eg) => {
+              const active = selectedGroupId === eg.id;
+              return (
+                <Pressable
+                  key={eg.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    setSelectedGroupId(eg.id);
+                    setGroupName(eg.name);
+                    setPeople((prev) => {
+                      const next = [...prev];
+                      for (const m of eg.members) {
+                        if (!next.some((p) => p.id === m.id)) {
+                          next.push({ id: m.id, name: m.name, email: m.email, phone: m.phone });
+                        }
+                      }
+                      return next;
+                    });
+                    setParticipants(eg.members.map((m) => m.id));
+                  }}
+                  style={[styles.categoryPill, active && styles.categoryPillActive]}
+                >
+                  <Text variant="labelSm" color={active ? 'textOnPrimary' : 'textSoft'}>
+                    {eg.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            {QUICK_GROUPS.filter((g) => !expenseGroups.some((eg) => eg.name === g)).map((g) => {
+              const active = !selectedGroupId && groupName === g;
               return (
                 <Pressable
                   key={g}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: active }}
-                  onPress={() => setGroupName(g)}
+                  onPress={() => {
+                    setSelectedGroupId(undefined);
+                    setGroupName(g);
+                  }}
                   style={[styles.categoryPill, active && styles.categoryPillActive]}
                 >
                   <Text variant="labelSm" color={active ? 'textOnPrimary' : 'textSoft'}>

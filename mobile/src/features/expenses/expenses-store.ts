@@ -49,6 +49,7 @@ export type ExpenseRecord = {
   splitMode: SplitMode;
   payers: ExpensePayer[];
   shares: ExpenseShare[];
+  groupId?: string;
   groupName?: string;
   /** Person IDs whose share with 'you' on this expense has been marked settled/paid. */
   settledPersonIds: string[];
@@ -193,6 +194,7 @@ export function addExpenseToStore(input: {
   payers: ExpensePayer[];
   shares: ExpenseShare[];
   people: Person[];
+  groupId?: string;
   groupName?: string;
 }): ExpenseRecord {
   // Ensure all referenced people exist in store
@@ -212,6 +214,7 @@ export function addExpenseToStore(input: {
     splitMode: input.splitMode,
     payers: input.payers,
     shares: input.shares,
+    groupId: input.groupId,
     groupName: input.groupName,
     settledPersonIds: [],
   };
@@ -350,6 +353,9 @@ export function selectBalancesSummary(current: StoreState = state): {
     let unpaidCount = 0;
 
     for (const expense of expenses) {
+      // Group balances are kept separate from 1-on-1 personal balances (PRD §2 Decision 4).
+      if (expense.groupId) continue;
+
       const involvesYou =
         expense.payers.some((p) => p.personId === 'you') ||
         expense.shares.some((s) => s.personId === 'you');
