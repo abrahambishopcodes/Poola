@@ -49,13 +49,15 @@ export function AddExpenseScreen() {
   const [people, setPeople] = useState<Person[]>(() =>
     storedPeople.length > 0 ? storedPeople : [{ id: 'you', name: 'You' }],
   );
-  const [newPersonInput, setNewPersonInput] = useState('');
+  const [newPersonName, setNewPersonName] = useState('');
+  const [newPersonContact, setNewPersonContact] = useState('');
   const [participants, setParticipants] = useState<string[]>(() => {
     const initial = ['you'];
     if (params.personId && params.personId !== 'you') initial.push(params.personId);
     return initial;
   });
   const [payers, setPayers] = useState<string[]>(['you']);
+  const [includeOtherPayers, setIncludeOtherPayers] = useState(false);
   const [contributions, setContributions] = useState<Record<string, string>>({});
   const [mode, setMode] = useState<SplitMode>('equally');
   const [values, setValues] = useState<Record<string, string>>({});
@@ -123,25 +125,24 @@ export function AddExpenseScreen() {
   };
 
   const addPersonByNameOrEmail = () => {
-    const raw = newPersonInput.trim();
-    if (!raw) {
-      setError('Enter a name, email, or phone number.');
+    const name = newPersonName.trim();
+    const contactInfo = newPersonContact.trim();
+    const isEmail = /^\S+@\S+\.\S+$/.test(contactInfo);
+    const isPhone = /^[+\d][\d\s()-]{6,}$/.test(contactInfo);
+    if (!name) {
+      setError('Enter this member?s name.');
       return;
     }
-    const isEmail = /^\S+@\S+\.\S+$/.test(raw);
-    const isPhone = /^[+\d][\d\s-]{6,}$/.test(raw);
-    if (isEmail) {
-      const email = raw.toLowerCase();
-      const displayName = email.split('@')[0].replace(/[._-]+/g, ' ');
-      const formattedName = displayName.replace(/\b\w/g, (c) => c.toUpperCase());
-      addPerson({ id: `email:${email}`, name: formattedName || email, email });
-    } else if (isPhone) {
-      addPerson({ id: `phone:${raw.replace(/\s+/g, '')}`, name: raw, phone: raw });
-    } else {
-      const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      addPerson({ id: `person:${slug}-${Date.now().toString(36)}`, name: raw });
+    if (!isEmail && !isPhone) {
+      setError('Enter a valid email address or phone number.');
+      return;
     }
-    setNewPersonInput('');
+    const contact = isEmail
+      ? { id: `email:${contactInfo.toLowerCase()}`, email: contactInfo.toLowerCase() }
+      : { id: `phone:${contactInfo.replace(/[\s()-]/g, '')}`, phone: contactInfo };
+    addPerson({ ...contact, name });
+    setNewPersonName('');
+    setNewPersonContact('');
     setError('');
   };
 
@@ -156,6 +157,10 @@ export function AddExpenseScreen() {
       ]);
       const email = emails[0]?.address;
       const phone = phones[0]?.number;
+      if (!email && !phone) {
+        setError('This contact needs an email address or phone number.');
+        return;
+      }
       addPerson({
         id: `contact:${contact.id}`,
         name: name || email || phone || 'Contact',
@@ -168,9 +173,20 @@ export function AddExpenseScreen() {
     }
   };
 
-  const togglePayer = (id: string) => {
-    const isPayer = payers.includes(id);
-    setPayers((all) => (isPayer ? all.filter((item) => item !== id) : [...all, id]));
+  const otherPayers = payers.filter((id) => id !== 'you');
+  const notOnlyYou = includeOtherPayers;
+
+  const selectOnlyYou = () => {
+    setIncludeOtherPayers(false);
+    setPayers(['you']);
+    setContributions({});
+  };
+
+  const toggleOtherPayer = (id: string) => {
+    setPayers((all) => {
+      const next = all.includes(id) ? all.filter((item) => item !== id) : [...all, id];
+      return next.includes('you') ? next : ['you', ...next];
+    });
   };
 
   const toggleParticipant = (id: string) => {
@@ -185,6 +201,9 @@ export function AddExpenseScreen() {
     if (totalKobo <= 0) return setError('Enter an amount above ₦0.');
     if (!participants.length) return setError('Choose at least one person to split with.');
     if (!payers.length) return setError('Choose who paid for this expense.');
+    if (includeOtherPayers && !otherPayers.length) {
+      return setError('Choose at least one other person who paid.');
+    }
 
     const involvesOtherPerson =
       participants.some((id) => id !== 'you') || payers.some((id) => id !== 'you');
@@ -200,6 +219,10 @@ export function AddExpenseScreen() {
     }
     if (mode === 'unequally' && !splitIsValid) {
       return setError('Split amounts must add up to the expense total.');
+    }
+
+    if (payers.length > 1 && payers.some((id) => !contributions[id]?.trim())) {
+      return setError('Enter the amount contributed by each payer.');
     }
 
     const payerRows = payers.map((id) => ({
@@ -311,26 +334,33 @@ export function AddExpenseScreen() {
             </Text>
           </View>
 
-          <View style={styles.addPerson}>
-            <View style={styles.addInput}>
-              <TextField
-                label="Name, phone, or email"
-                placeholder="e.g. Faith Andrew or faith@email.com"
-                value={newPersonInput}
-                onChangeText={setNewPersonInput}
-                onSubmitEditing={addPersonByNameOrEmail}
-                autoCapitalize="words"
-                autoCorrect={false}
-                returnKeyType="done"
-              />
-            </View>
+          <View style={styles.memberFields}>
+            <TextField
+              label="Member name"
+              placeholder="e.g. Faith Andrew"
+              value={newPersonName}
+              onChangeText={setNewPersonName}
+              autoCapitalize="words"
+              autoCorrect={false}
+            />
+            <TextField
+              label="Email or phone number"
+              placeholder="e.g. faith@email.com or 080..."
+              value={newPersonContact}
+              onChangeText={setNewPersonContact}
+              onSubmitEditing={addPersonByNameOrEmail}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              returnKeyType="done"
+            />
             <Button
-              label="Add"
+              label="Add member"
               variant="secondary"
               size="sm"
               icon="add"
               onPress={addPersonByNameOrEmail}
-              disabled={!newPersonInput.trim()}
+              disabled={!newPersonName.trim() || !newPersonContact.trim()}
             />
           </View>
 
@@ -350,42 +380,89 @@ export function AddExpenseScreen() {
             </Text>
           </View>
           <Card padding="none">
-            {people.map((person, index) => {
-              const selected = payers.includes(person.id);
-              return (
-                <View key={person.id} style={[styles.personRow, index > 0 && styles.divided]}>
-                  <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: selected }}
-                    onPress={() => togglePayer(person.id)}
-                    style={styles.personSelect}
-                  >
-                    <View style={[styles.checkbox, selected && styles.checked]}>
-                      {selected ? <Icon name="check" size={14} color="textOnPrimary" /> : null}
-                    </View>
-                    <Text variant="body" color="text">
-                      {person.name}
-                    </Text>
-                  </Pressable>
-                  {selected && payers.length > 1 ? (
-                    <TextField
-                      label={`Paid by ${person.name}`}
-                      accessibilityLabel={`Amount paid by ${person.name}`}
-                      placeholder="0"
-                      prefix="₦"
-                      value={contributions[person.id] ?? ''}
-                      onChangeText={(v) =>
-                        setContributions((all) => ({
-                          ...all,
-                          [person.id]: v.replace(/[^\d.]/g, ''),
-                        }))
-                      }
-                      keyboardType="decimal-pad"
-                    />
-                  ) : null}
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{ selected: !notOnlyYou }}
+              onPress={selectOnlyYou}
+              style={styles.personRow}
+            >
+              <View style={styles.personSelect}>
+                <View style={[styles.radio, !notOnlyYou && styles.radioSelected]} />
+                <Text variant="body" color="text">
+                  You
+                </Text>
+              </View>
+            </Pressable>
+            <View style={styles.divided} />
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{ selected: notOnlyYou }}
+              onPress={() => {
+                setIncludeOtherPayers(true);
+                setPayers((all) => (all.includes('you') ? all : ['you', ...all]));
+              }}
+              style={styles.personRow}
+            >
+              <View style={styles.personSelect}>
+                <View style={[styles.radio, notOnlyYou && styles.radioSelected]} />
+                <Text variant="body" color="text">
+                  Not only you
+                </Text>
+              </View>
+            </Pressable>
+            {notOnlyYou ? (
+              <View style={styles.otherPayers}>
+                <Text variant="caption" color="textMute">Who else paid?</Text>
+                <View style={styles.otherPayerRow}>
+                  <Text variant="body" color="text">You</Text>
+                  <TextField
+                    label="Amount paid by You"
+                    accessibilityLabel="Amount paid by You"
+                    placeholder="0"
+                    prefix={'\u20a6'}
+                    value={contributions.you ?? ''}
+                    onChangeText={(v) => setContributions((all) => ({ ...all, you: v.replace(/[^\d.]/g, '') }))}
+                    keyboardType="decimal-pad"
+                  />
                 </View>
-              );
-            })}
+                {people.filter((person) => person.id !== 'you').map((person) => {
+                  const selected = payers.includes(person.id);
+                  return (
+                    <View key={person.id} style={styles.otherPayerRow}>
+                      <Pressable
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: selected }}
+                        onPress={() => toggleOtherPayer(person.id)}
+                        style={styles.personSelect}
+                      >
+                        <View style={[styles.checkbox, selected && styles.checked]}>
+                          {selected ? <Icon name="check" size={14} color="textOnPrimary" /> : null}
+                        </View>
+                        <Text variant="body" color="text">
+                          {person.name}
+                        </Text>
+                      </Pressable>
+                      {selected ? (
+                        <TextField
+                          label={`Paid by ${person.name}`}
+                          accessibilityLabel={`Amount paid by ${person.name}`}
+                          placeholder="0"
+                          prefix={'\u20a6'}
+                          value={contributions[person.id] ?? ''}
+                          onChangeText={(v) =>
+                            setContributions((all) => ({
+                              ...all,
+                              [person.id]: v.replace(/[^\d.]/g, ''),
+                            }))
+                          }
+                          keyboardType="decimal-pad"
+                        />
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
           </Card>
           {payers.length > 1 ? (
             <Text variant="caption" color="textMute">
@@ -645,8 +722,17 @@ const useStyles = makeStyles((t) => ({
     justifyContent: 'center',
   },
   checked: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
-  addPerson: { flexDirection: 'row', alignItems: 'flex-end', gap: t.space.sm },
-  addInput: { flex: 1 },
+  radio: {
+    width: 22,
+    height: 22,
+    borderWidth: 1.5,
+    borderColor: t.colors.lineStrong,
+    borderRadius: t.radius.pill,
+  },
+  radioSelected: { borderWidth: 6, borderColor: t.colors.primary },
+  otherPayers: { paddingHorizontal: t.space.md, paddingBottom: t.space.md, gap: t.space.sm },
+  otherPayerRow: { gap: t.space.sm },
+  memberFields: { gap: t.space.sm },
   splitFields: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
   splitField: { minWidth: '46%', flexGrow: 1 },
   footerActions: { gap: t.space.xs },
