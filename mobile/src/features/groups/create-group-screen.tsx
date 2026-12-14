@@ -1,7 +1,7 @@
 import { Contact } from 'expo-contacts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 
 import {
   Amount,
@@ -58,19 +58,27 @@ export function CreateGroupScreen() {
   const [description, setDescription] = useState('');
   const [amountInput, setAmountInput] = useState('');
   const [ownerContributes, setOwnerContributes] = useState(true);
-  const [lockOnCreate, setLockOnCreate] = useState(true);
+  const [lockOnCreate, setLockOnCreate] = useState(false);
   const [simplifyPayments, setSimplifyPayments] = useState(true);
   const [dueDate, setDueDate] = useState<Date | null>(null);
   const [members, setMembers] = useState<DraftMember[]>([{ id: 'you', name: 'You' }]);
+  const [intendedMemberCountInput, setIntendedMemberCountInput] = useState('2');
   const [newMemberInput, setNewMemberInput] = useState('');
+  const [contactName, setContactName] = useState('');
+  const [contactAddress, setContactAddress] = useState('');
+  const [contactId, setContactId] = useState('');
+  const [showContactForm, setShowContactForm] = useState(false);
   const [error, setError] = useState('');
 
   const enteredKobo = Math.round((Number(amountInput.replace(/,/g, '')) || 0) * 100);
 
-  const contributorCount = useMemo(
-    () => members.filter((m) => m.id !== 'you' || ownerContributes).length,
-    [members, ownerContributes],
-  );
+  const intendedMemberCount = Number.parseInt(intendedMemberCountInput, 10);
+  const contributorCount = useMemo(() => {
+    const intendedContributors = intendedMemberCount - (ownerContributes ? 0 : 1);
+    const currentContributors = members.filter((m) => m.id !== 'you' || ownerContributes).length;
+    return Math.max(currentContributors, Number.isFinite(intendedContributors) ? intendedContributors : 0);
+  }, [intendedMemberCount, members, ownerContributes]);
+  const addedContributorCount = members.filter((m) => m.id !== 'you' || ownerContributes).length;
 
   const perPersonKobo = useMemo(
     () =>
@@ -90,6 +98,7 @@ export function CreateGroupScreen() {
       existingContacts.filter(
         (c) =>
           c.id !== 'you' &&
+          (!!c.email || !!c.phone) &&
           !members.some(
             (m) => m.id === c.id || m.name.trim().toLowerCase() === c.name.trim().toLowerCase(),
           ),
@@ -98,10 +107,13 @@ export function CreateGroupScreen() {
   );
 
   const addDraftMember = (draft: DraftMember) => {
-    const maxMembers = type === 'contributions' ? 200 : 50;
+    const typeLimit = type === 'contributions' ? 200 : 50;
+    const maxMembers = type === 'contributions' && Number.isInteger(intendedMemberCount)
+      ? Math.min(typeLimit, intendedMemberCount)
+      : typeLimit;
     if (members.length >= maxMembers) {
       setError(`Maximum of ${maxMembers} members reached.`);
-      return;
+      return false;
     }
     const duplicate = members.some(
       (m) =>
@@ -112,24 +124,49 @@ export function CreateGroupScreen() {
     );
     if (duplicate) {
       setError(`${draft.name} is already added.`);
-      return;
+      return false;
     }
     setMembers((all) => [...all, draft]);
     setError('');
+    return true;
   };
 
   const handleAddTypedMember = () => {
     const raw = newMemberInput.trim();
     if (!raw) {
-      setError('Enter a name, phone number, or email.');
+      setError('Enter the member’s name first.');
       return;
     }
     if (raw.length > 60) {
       setError('Member name must be 60 characters or fewer.');
       return;
     }
-    addDraftMember(createMemberDraftFromInput(raw));
+    setContactName(raw);
+    setContactAddress('');
+    setContactId('');
+    setShowContactForm(true);
     setNewMemberInput('');
+    setError('');
+  };
+
+  const handleAddPhoneContact = () => {
+    const address = contactAddress.trim();
+    const parsed = createMemberDraftFromInput(address);
+    if (!parsed.email && !parsed.phone) {
+      setError('Enter a valid phone number or email address.');
+      return;
+    }
+    const displayName = contactName.trim() || parsed.name;
+    if (displayName.length > 60) {
+      setError('Member name must be 60 characters or fewer.');
+      return;
+    }
+    if (addDraftMember({ ...parsed, id: contactId || parsed.id, name: displayName })) {
+      setContactName('');
+      setContactAddress('');
+      setContactId('');
+      setShowContactForm(false);
+    }
   };
 
   const handlePickContact = async () => {
@@ -143,18 +180,22 @@ export function CreateGroupScreen() {
       ]);
       const email = emails[0]?.address;
       const phone = phones[0]?.number;
-      addDraftMember({
-        id: `contact:${contact.id}`,
-        name: fullName || email || phone || 'Contact',
-        email,
-        phone,
-      });
+      const address = email || phone;
+      setContactName(fullName ?? '');
+      setContactAddress(address ?? '');
+      setContactId(`contact:${contact.id}`);
+      setShowContactForm(true);
+      if (!address) {
+        setError('This contact has no phone number or email address. Add one to invite them.');
+        return;
+      }
+      setError('');
     } catch {
       snackbar.show({ message: 'Could not open phone contacts' });
     }
   };
 
-  const submit = () => {
+  const submit = async (shareInvite = false) => {
     const trimmedName = name.trim();
     if (!trimmedName) {
       setError('Enter a group name.');
@@ -168,9 +209,20 @@ export function CreateGroupScreen() {
       setError('Description must be 500 characters or fewer.');
       return;
     }
-    if (members.length < 2) {
-      setError('Add at least one other member.');
-      return;
+    const maxMembers = type === 'contributions' ? 200 : 50;
+    if (type === 'contributions') {
+      if (!Number.isInteger(intendedMemberCount) || intendedMemberCount < 1 || intendedMemberCount > maxMembers) {
+        setError(`Enter an intended member count from 1 to ${maxMembers}.`);
+        return;
+      }
+      if (!ownerContributes && intendedMemberCount < 2) {
+        setError('Add at least one intended contributor when you are not contributing.');
+        return;
+      }
+      if (members.length > intendedMemberCount) {
+        setError('Intended member count cannot be lower than the members already added.');
+        return;
+      }
     }
 
     if (type === 'contributions') {
@@ -184,10 +236,6 @@ export function CreateGroupScreen() {
       }
       if (enteredKobo > MAX_AMOUNT_KOBO) {
         setError('Amount cannot exceed ₦100,000,000.');
-        return;
-      }
-      if (contributorCount < 2 && lockOnCreate && contributionMode === 'fixed_target') {
-        setError('At least 2 contributors are required to lock a fixed-target pool.');
         return;
       }
     }
@@ -213,9 +261,16 @@ export function CreateGroupScreen() {
         type === 'contributions' && contributionMode === 'fixed_amount' ? enteredKobo : 0,
       ownerContributes,
       locked:
-        type === 'contributions' && contributionMode === 'fixed_target' ? lockOnCreate : true,
+        type === 'contributions' && contributionMode === 'fixed_target'
+          ? lockOnCreate && addedContributorCount >= 2
+          : true,
+      lockedPartKobo:
+        type === 'contributions' && contributionMode === 'fixed_target' && lockOnCreate
+          ? perPersonKobo
+          : undefined,
       simplifyPayments,
       dueDate: dueDate?.toISOString(),
+      intendedMemberCount: type === 'contributions' ? intendedMemberCount : undefined,
       members,
     });
 
@@ -223,18 +278,37 @@ export function CreateGroupScreen() {
     snackbar.show({
       message: type === 'contributions' ? 'Savings pool created' : 'Expense group created',
     });
+    if (shareInvite) {
+      const groupLabel = type === 'contributions' ? 'savings pool' : 'expense group';
+      try {
+        await Share.share({
+          message: `Join "${group.name}" ${groupLabel} on Poola: mobile:///g/${group.inviteCode}`,
+        });
+      } catch {
+        snackbar.show({ message: `Invite link: mobile:///g/${group.inviteCode}` });
+      }
+    }
     router.replace({ pathname: '/group/[id]', params: { id: group.id } });
   };
 
   return (
     <Screen
       footer={
-        <Button
-          label={type === 'contributions' ? 'Create savings pool' : 'Create expense group'}
-          block
-          arrow
-          onPress={submit}
-        />
+        <View style={styles.footer}>
+          <Button
+            label={type === 'contributions' ? 'Create savings pool' : 'Create expense group'}
+            block
+            arrow
+            onPress={() => submit()}
+          />
+          <Button
+            label="Create & share invite link"
+            variant="secondary"
+            block
+            icon="share"
+            onPress={() => submit(true)}
+          />
+        </View>
       }
     >
       <Stack.Screen options={{ title: 'Create group' }} />
@@ -334,12 +408,17 @@ export function CreateGroupScreen() {
 
               {contributionMode === 'fixed_target' ? (
                 <Pressable
+                  disabled={addedContributorCount < 2}
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked: lockOnCreate }}
+                  accessibilityState={{ checked: lockOnCreate, disabled: addedContributorCount < 2 }}
                   onPress={() => setLockOnCreate((v) => !v)}
-                  style={styles.optionRow}
+                  style={[styles.optionRow, addedContributorCount < 2 && styles.disabledOption]}
                 >
-                  <Text variant="body">Lock member list & open payments</Text>
+                  <Text variant="body">
+                    {addedContributorCount < 2
+                      ? 'Add another contributor before locking the list'
+                      : 'Lock member list & open payments'}
+                  </Text>
                   <View style={[styles.checkbox, lockOnCreate && styles.checked]}>
                     {lockOnCreate ? <Icon name="check" size={14} color="textOnPrimary" /> : null}
                   </View>
@@ -388,8 +467,22 @@ export function CreateGroupScreen() {
 
         <View style={styles.section}>
           <Text variant="label" color="text">
-            Members · {members.length}
+            Members · {members.length}{type === 'contributions' ? ` of ${intendedMemberCountInput || '—'}` : ''}
           </Text>
+
+          {type === 'contributions' ? (
+            <TextField
+              label="Intended number of members (including you)"
+              placeholder="2"
+              keyboardType="number-pad"
+              value={intendedMemberCountInput}
+              onChangeText={(value) => {
+                setIntendedMemberCountInput(value.replace(/\D/g, ''));
+                setError('');
+              }}
+              returnKeyType="done"
+            />
+          ) : null}
 
           <Card padding="none" divided>
             {members.map((member) => {
@@ -450,7 +543,7 @@ export function CreateGroupScreen() {
             <View style={styles.addInput}>
               <TextField
                 label="Add member"
-                placeholder="Name, phone, or email"
+                placeholder="Member name"
                 value={newMemberInput}
                 onChangeText={setNewMemberInput}
                 onSubmitEditing={handleAddTypedMember}
@@ -475,6 +568,31 @@ export function CreateGroupScreen() {
             icon="people"
             onPress={handlePickContact}
           />
+
+          {showContactForm ? (
+            <Card padding="md">
+              <View style={styles.contactReview}>
+                <Text variant="label">Add contact details</Text>
+                <TextField
+                  label="Name"
+                  placeholder="Member name"
+                  value={contactName}
+                  onChangeText={setContactName}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                />
+                <TextField
+                  label="Phone or email"
+                  placeholder="Phone number or email address"
+                  value={contactAddress}
+                  onChangeText={setContactAddress}
+                  autoCapitalize="none"
+                  returnKeyType="done"
+                />
+                <Button label="Add contact" variant="secondary" onPress={handleAddPhoneContact} />
+              </View>
+            </Card>
+          ) : null}
         </View>
 
         {error ? (
@@ -489,6 +607,8 @@ export function CreateGroupScreen() {
 
 const useStyles = makeStyles((t) => ({
   form: { gap: t.space.xl },
+  footer: { gap: t.space.xs },
+  contactReview: { gap: t.space.sm },
   section: { gap: t.space.sm },
   previewRow: {
     flexDirection: 'row',
@@ -507,6 +627,7 @@ const useStyles = makeStyles((t) => ({
     gap: t.space.md,
     minHeight: t.size.touch,
   },
+  disabledOption: { opacity: 0.55 },
   checkbox: {
     width: 22,
     height: 22,

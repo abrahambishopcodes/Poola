@@ -55,11 +55,18 @@ export type GroupRecord = {
   ownerContributes: boolean;
   /** For fixed_target contribution groups: owner locks member list before collecting (§19). */
   locked: boolean;
+  /** Per-person amount fixed when a fixed-target list is locked. */
+  lockedPartKobo?: number;
+  /** Explicit owner-triggered contribution targets after redistributing a shortfall. */
+  memberTargetKobo?: Record<string, number>;
+  shortfallSharedKobo?: number;
   /** Whether the group/pool is closed. */
   closed: boolean;
   /** For expense groups: whether Simplify payments is turned on (§16). */
   simplifyPayments: boolean;
   dueDate?: string;
+  /** Planned total seats, including the owner. */
+  intendedMemberCount?: number;
   members: GroupMember[];
   payments: ContributionPayment[];
   settlements: GroupSettlement[];
@@ -87,6 +94,7 @@ export type ContributionPoolSummary = {
   extraAboveTargetKobo: number;
   raisedKobo: number;
   pendingTotalKobo: number;
+  targetShortfallKobo: number;
   outstandingKobo: number;
   progressPercent: number;
   paidCount: number;
@@ -157,23 +165,21 @@ export function computePerPersonContributionKobo(params: {
 }
 
 export function computeContributionSummary(group: GroupRecord): ContributionPoolSummary {
-  const contributors = group.members.filter(
-    (m) => m.id !== 'you' || group.ownerContributes,
+  const contributorCount = Math.max(
+    group.members.filter((m) => m.id !== 'you' || group.ownerContributes).length,
+    Math.max(0, (group.intendedMemberCount ?? group.members.length) - (group.ownerContributes ? 0 : 1)),
   );
-  const contributorCount = contributors.length;
 
-  const perPersonKobo = computePerPersonContributionKobo({
+  const computedPerPersonKobo = computePerPersonContributionKobo({
     contributionMode: group.contributionMode,
     targetKobo: group.targetKobo,
     fixedAmountKobo: group.fixedAmountKobo,
     contributorCount,
   });
+  const perPersonKobo =
+    group.locked && group.lockedPartKobo ? group.lockedPartKobo : computedPerPersonKobo;
 
-  const expectedPoolKobo = perPersonKobo * contributorCount;
-  const extraAboveTargetKobo =
-    group.contributionMode === 'fixed_target' && group.targetKobo > 0
-      ? Math.max(0, expectedPoolKobo - group.targetKobo)
-      : 0;
+  let expectedPoolKobo = perPersonKobo * contributorCount;
 
   const hasNonOwnerPayment = group.payments.some(
     (p) => p.state === 'confirmed' || p.state === 'pending',
@@ -186,7 +192,9 @@ export function computeContributionSummary(group: GroupRecord): ContributionPool
   const memberStatuses: MemberContributionStatus[] = group.members.map((member) => {
     const isOwner = member.id === 'you';
     const contributes = !isOwner || group.ownerContributes;
-    const partKobo = contributes ? perPersonKobo : 0;
+    const partKobo = contributes
+      ? (group.memberTargetKobo?.[member.id] ?? perPersonKobo)
+      : 0;
 
     const confirmedSum = group.payments
       .filter((p) => p.memberId === member.id && p.state === 'confirmed')
@@ -197,10 +205,7 @@ export function computeContributionSummary(group: GroupRecord): ContributionPool
       .reduce((sum, p) => sum + p.amountKobo, 0);
 
     // Owner holds the pool, so their part counts as paid automatically when ownerContributes is true (§18).
-    const paidKobo =
-      isOwner && group.ownerContributes
-        ? partKobo
-        : Math.min(partKobo, confirmedSum);
+    const paidKobo = Math.min(partKobo, confirmedSum);
 
     const remainingKobo = Math.max(0, partKobo - paidKobo);
 
@@ -227,6 +232,17 @@ export function computeContributionSummary(group: GroupRecord): ContributionPool
     };
   });
 
+  if (group.memberTargetKobo) {
+    expectedPoolKobo = memberStatuses.reduce(
+      (sum, status) => sum + (status.contributes ? status.partKobo : 0),
+      0,
+    );
+  }
+  const extraAboveTargetKobo =
+    group.contributionMode === 'fixed_target' && group.targetKobo > 0
+      ? Math.max(0, expectedPoolKobo - group.targetKobo)
+      : 0;
+
   let raisedKobo = 0;
   let pendingTotalKobo = 0;
   let paidCount = 0;
@@ -252,6 +268,7 @@ export function computeContributionSummary(group: GroupRecord): ContributionPool
   }
 
   const outstandingKobo = Math.max(0, expectedPoolKobo - raisedKobo);
+  const targetShortfallKobo = Math.max(0, group.targetKobo - raisedKobo - pendingTotalKobo);
   const progressPercent =
     expectedPoolKobo > 0
       ? Math.min(100, Math.round((raisedKobo / expectedPoolKobo) * 100))
@@ -264,6 +281,7 @@ export function computeContributionSummary(group: GroupRecord): ContributionPool
     extraAboveTargetKobo,
     raisedKobo,
     pendingTotalKobo,
+    targetShortfallKobo,
     outstandingKobo,
     progressPercent,
     paidCount,
@@ -434,8 +452,10 @@ export function addGroup(input: {
   fixedAmountKobo?: number;
   ownerContributes?: boolean;
   locked?: boolean;
+  lockedPartKobo?: number;
   simplifyPayments?: boolean;
   dueDate?: string;
+  intendedMemberCount?: number;
   members: Omit<GroupMember, 'joinedAt'>[];
 }): GroupRecord {
   const now = new Date();
@@ -452,9 +472,12 @@ export function addGroup(input: {
     locked: input.type === 'contributions' && contributionMode === 'fixed_target'
       ? (input.locked ?? false)
       : true,
+    lockedPartKobo: input.locked ? input.lockedPartKobo : undefined,
     closed: false,
     simplifyPayments: input.simplifyPayments ?? true,
     dueDate: input.dueDate,
+    intendedMemberCount:
+      input.intendedMemberCount ?? (input.type === 'contributions' ? input.members.length : undefined),
     members: input.members.map((m) => ({ ...m, joinedAt: now })),
     payments: [],
     settlements: [],
@@ -471,12 +494,44 @@ export function addGroupMember(
   groupId: string,
   member: Omit<GroupMember, 'joinedAt'>,
 ): { ok: boolean; error?: string } {
+  return addGroupMemberInternal(groupId, member, false);
+}
+
+export function addGroupMemberManually(
+  groupId: string,
+  member: Omit<GroupMember, 'joinedAt'>,
+): { ok: boolean; error?: string } {
+  return addGroupMemberInternal(groupId, member, true);
+}
+
+function addGroupMemberInternal(
+  groupId: string,
+  member: Omit<GroupMember, 'joinedAt'>,
+  ownerManual: boolean,
+): { ok: boolean; error?: string } {
   const target = groups.find((g) => g.id === groupId);
   if (!target) return { ok: false, error: 'Group not found.' };
   if (target.closed) return { ok: false, error: 'Reopen the group before adding members.' };
 
-  if (target.type === 'contributions' && target.contributionMode === 'fixed_target' && target.locked) {
-    return { ok: false, error: 'Unlock the member list first before adding new members.' };
+  const lockedFixedTarget =
+    target.type === 'contributions' && target.contributionMode === 'fixed_target' && target.locked;
+  if (lockedFixedTarget && !ownerManual) {
+    return { ok: false, error: 'This member list is locked. New members cannot join by invite.' };
+  }
+  if (lockedFixedTarget && ownerManual) {
+    const summary = computeContributionSummary(target);
+    if (summary.targetShortfallKobo <= 0) {
+      return { ok: false, error: 'The target is already covered; no extra members are needed.' };
+    }
+  }
+
+  if (
+    target.type === 'contributions' &&
+    !lockedFixedTarget &&
+    target.intendedMemberCount &&
+    target.members.length >= target.intendedMemberCount
+  ) {
+    return { ok: false, error: 'This group has reached its intended member count.' };
   }
 
   const maxLimit = target.type === 'contributions' ? 200 : 50;
@@ -497,7 +552,12 @@ export function addGroupMember(
 
   groups = groups.map((g) =>
     g.id === groupId
-      ? { ...g, members: [...g.members, { ...member, joinedAt: new Date() }] }
+      ? {
+          ...g,
+          members: [...g.members, { ...member, joinedAt: new Date() }],
+          memberTargetKobo: undefined,
+          shortfallSharedKobo: undefined,
+        }
       : g,
   );
   emit();
@@ -540,10 +600,17 @@ export function toggleContributionGroupLock(groupId: string): { ok: boolean; err
 
   const summary = computeContributionSummary(target);
   if (!target.locked) {
-    if (summary.contributorCount < 2) {
+    const joinedContributors = target.members.filter(
+      (member) => member.id !== 'you' || target.ownerContributes,
+    ).length;
+    if (joinedContributors < 2) {
       return { ok: false, error: 'Add at least 2 contributors before locking the list.' };
     }
-    groups = groups.map((g) => (g.id === groupId ? { ...g, locked: true } : g));
+    groups = groups.map((g) =>
+      g.id === groupId
+        ? { ...g, locked: true, lockedPartKobo: summary.perPersonKobo }
+        : g,
+    );
     emit();
     return { ok: true };
   }
@@ -555,7 +622,58 @@ export function toggleContributionGroupLock(groupId: string): { ok: boolean; err
     };
   }
 
-  groups = groups.map((g) => (g.id === groupId ? { ...g, locked: false } : g));
+  groups = groups.map((g) =>
+    g.id === groupId
+      ? {
+          ...g,
+          locked: false,
+          lockedPartKobo: undefined,
+          memberTargetKobo: undefined,
+          shortfallSharedKobo: undefined,
+        }
+      : g,
+  );
+  emit();
+  return { ok: true };
+}
+
+export function shareContributionShortfall(groupId: string): { ok: boolean; error?: string } {
+  const target = groups.find((g) => g.id === groupId);
+  if (!target) return { ok: false, error: 'Group not found.' };
+  if (target.type !== 'contributions' || target.contributionMode !== 'fixed_target' || !target.locked) {
+    return { ok: false, error: 'Lock the fixed target before sharing its shortfall.' };
+  }
+
+  const summary = computeContributionSummary(target);
+  const shortfallKobo = summary.targetShortfallKobo;
+  if (shortfallKobo <= 0) return { ok: false, error: 'There is no target shortfall to share.' };
+
+  const recipients = target.members.filter((member) => member.id !== 'you');
+  if (recipients.length === 0) {
+    return { ok: false, error: 'Add at least one other member before sharing the shortfall.' };
+  }
+
+  const baseShare = Math.floor(shortfallKobo / recipients.length);
+  let remainder = shortfallKobo - baseShare * recipients.length;
+  const allocations = new Map<string, number>();
+  for (const member of recipients) {
+    allocations.set(member.id, baseShare + (remainder > 0 ? 1 : 0));
+    if (remainder > 0) remainder -= 1;
+  }
+
+  const targets: Record<string, number> = {};
+  for (const status of summary.memberStatuses) {
+    const alreadyPaidOrPending = status.paidKobo + status.pendingKobo;
+    targets[status.member.id] = status.contributes
+      ? alreadyPaidOrPending + (allocations.get(status.member.id) ?? 0)
+      : 0;
+  }
+
+  groups = groups.map((g) =>
+    g.id === groupId
+      ? { ...g, memberTargetKobo: targets, shortfallSharedKobo: shortfallKobo }
+      : g,
+  );
   emit();
   return { ok: true };
 }
@@ -721,6 +839,21 @@ export function createMemberDraftFromInput(rawInput: string): Omit<GroupMember, 
 export function getGroup(id?: string): GroupRecord | undefined {
   if (!id) return undefined;
   return groups.find((group) => group.id === id);
+}
+
+export function getGroupByInviteCode(inviteCode?: string): GroupRecord | undefined {
+  if (!inviteCode) return undefined;
+  return groups.find((group) => group.inviteCode.toLowerCase() === inviteCode.toLowerCase());
+}
+
+export function joinGroupByInviteCode(
+  inviteCode: string,
+  member: Omit<GroupMember, 'joinedAt'>,
+): { ok: boolean; error?: string; groupId?: string } {
+  const target = getGroupByInviteCode(inviteCode);
+  if (!target) return { ok: false, error: 'This invite link is invalid or the group is unavailable.' };
+  const result = addGroupMember(target.id, member);
+  return result.ok ? { ok: true, groupId: target.id } : result;
 }
 
 export function formatReminderPreview(params: {

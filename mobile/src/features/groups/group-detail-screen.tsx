@@ -33,6 +33,7 @@ import { makeStyles, useTheme } from '@/theme';
 
 import {
   addGroupMember,
+  addGroupMemberManually,
   computeContributionSummary,
   computeExpenseGroupSummary,
   confirmContributionPayment,
@@ -46,6 +47,7 @@ import {
   recordGroupSettlement,
   type ReminderTone,
   removeGroupMember,
+  shareContributionShortfall,
   toggleContributionGroupLock,
   toggleExpenseGroupSimplify,
   toggleGroupClosed,
@@ -125,6 +127,11 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
   const [tab, setTab] = useState<PoolTab>('members');
   const [memberFilter, setMemberFilter] = useState<MemberFilter>('all');
   const [newMemberInput, setNewMemberInput] = useState('');
+  const [manualMemberName, setManualMemberName] = useState('');
+  const [manualMemberContact, setManualMemberContact] = useState('');
+  const [manualMemberId, setManualMemberId] = useState('');
+  const [showManualContactForm, setShowManualContactForm] = useState(false);
+  const [memberAddError, setMemberAddError] = useState('');
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [paymentAmountInput, setPaymentAmountInput] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('transfer');
@@ -136,6 +143,7 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
     memberName: string;
     amountKobo: number;
     isBulk: boolean;
+    contactDetails?: string[];
   } | null>(null);
   const [reminderTone, setReminderTone] = useState<ReminderTone>('friendly');
 
@@ -144,13 +152,16 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
 
   const canAddMembers =
     !group.closed &&
-    (group.contributionMode === 'fixed_amount' || !group.locked);
+    (group.contributionMode === 'fixed_amount' ||
+      !group.locked ||
+      summary.targetShortfallKobo > 0);
 
   const suggestedContacts = useMemo(
     () =>
       existingContacts.filter(
         (c) =>
           c.id !== 'you' &&
+          (!!c.email || !!c.phone) &&
           !group.members.some(
             (m) => m.id === c.id || m.name.trim().toLowerCase() === c.name.trim().toLowerCase(),
           ),
@@ -178,11 +189,11 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
   };
 
   const handleInvite = async () => {
-    const shareText = `Join "${group.name}" on Poola (${formatNaira(summary.perPersonKobo)} per person): https://poola.app/g/${group.inviteCode}`;
+    const shareText = `Join "${group.name}" on Poola (${formatNaira(summary.perPersonKobo)} per person): mobile:///g/${group.inviteCode}`;
     try {
       await Share.share({ message: shareText });
     } catch {
-      snackbar.show({ message: `Invite link: poola.app/g/${group.inviteCode}` });
+      snackbar.show({ message: `Invite link: mobile:///g/${group.inviteCode}` });
     }
   };
 
@@ -206,7 +217,11 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
     phone?: string;
   }) => {
     if (rawInput) {
-      const res = addGroupMember(group.id, rawInput);
+      if (!rawInput.email && !rawInput.phone) {
+        snackbar.show({ message: 'Add a phone number or email before adding this member.' });
+        return;
+      }
+      const res = addGroupMemberManually(group.id, rawInput);
       if (!res.ok) {
         snackbar.show({ message: res.error ?? 'Could not add member' });
       } else {
@@ -217,15 +232,40 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
 
     const raw = newMemberInput.trim();
     if (!raw) return;
-    const draft = createMemberDraftFromInput(raw);
+    if (raw.length > 60) {
+      snackbar.show({ message: 'Member name must be 60 characters or fewer.' });
+      return;
+    }
+    setManualMemberName(raw);
+    setManualMemberContact('');
+    setManualMemberId('');
+    setShowManualContactForm(true);
+    setNewMemberInput('');
+  };
 
-    const res = addGroupMember(group.id, draft);
+  const handleCommitManualMember = () => {
+    const name = manualMemberName.trim();
+    if (!name) {
+      setMemberAddError('Enter the member’s name.');
+      return;
+    }
+    const parsed = createMemberDraftFromInput(manualMemberContact.trim());
+    if (!parsed.email && !parsed.phone) {
+      setMemberAddError('Enter a valid phone number or email address.');
+      return;
+    }
+    const draft = { ...parsed, id: manualMemberId || parsed.id, name };
+    const res = addGroupMemberManually(group.id, draft);
     if (!res.ok) {
-      snackbar.show({ message: res.error ?? 'Could not add member' });
+      setMemberAddError(res.error ?? 'Could not add member');
       return;
     }
     upsertPersonInStore(draft);
-    setNewMemberInput('');
+    setManualMemberName('');
+    setManualMemberContact('');
+    setManualMemberId('');
+    setShowManualContactForm(false);
+    setMemberAddError('');
     snackbar.show({ message: `${draft.name} added` });
   };
 
@@ -240,19 +280,11 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
       ]);
       const email = emails[0]?.address;
       const phone = phones[0]?.number;
-      const draft = {
-        id: `contact:${contact.id}`,
-        name: fullName || email || phone || 'Contact',
-        email,
-        phone,
-      };
-      const res = addGroupMember(group.id, draft);
-      if (!res.ok) {
-        snackbar.show({ message: res.error ?? 'Could not add contact' });
-        return;
-      }
-      upsertPersonInStore(draft);
-      snackbar.show({ message: `${draft.name} added` });
+      setManualMemberName(fullName ?? '');
+      setManualMemberContact(email || phone || '');
+      setManualMemberId(`contact:${contact.id}`);
+      setShowManualContactForm(true);
+      setMemberAddError('');
     } catch {
       snackbar.show({ message: 'Could not open phone contacts' });
     }
@@ -290,6 +322,9 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
 
   const isComplete =
     summary.expectedPoolKobo > 0 && summary.raisedKobo >= summary.expectedPoolKobo;
+  const shortfallRecipients = summary.memberStatuses.filter(
+    (status) => status.contributes && !status.isOwner,
+  ).length;
 
   return (
     <Screen>
@@ -305,7 +340,11 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
               </Text>
               <Text variant="bodySm" color="textSoft">
                 {group.contributionMode === 'fixed_target' ? 'Fixed target' : 'Fixed amount'} ·{' '}
-                {group.members.length} members / {formatNaira(summary.perPersonKobo)}
+                {group.members.length}
+                {group.type === 'contributions'
+                  ? ` of ${group.intendedMemberCount ?? group.members.length} members`
+                  : ' members'}{' '}/{' '}
+                {formatNaira(summary.perPersonKobo)}
               </Text>
             </View>
             <StatusPill
@@ -441,8 +480,41 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
                     }`,
                     amountKobo: summary.perPersonKobo,
                     isBulk: true,
+                    contactDetails: summary.memberStatuses
+                      .filter((status) => status.remainingKobo > 0)
+                      .flatMap((status) => {
+                        const detail = status.member.phone ?? status.member.email;
+                        return detail ? [detail] : [];
+                      }),
                   })
                 }
+              />
+            ) : null}
+
+            {group.locked &&
+            summary.targetShortfallKobo > 0 &&
+            group.shortfallSharedKobo !== summary.targetShortfallKobo &&
+            shortfallRecipients > 0 ? (
+              <Button
+                label={`${group.shortfallSharedKobo ? 'Update' : 'Share'} shortfall (${formatNaira(summary.targetShortfallKobo)})`}
+                size="sm"
+                variant="outline"
+                icon="people"
+                onPress={async () => {
+                  const shortfall = summary.targetShortfallKobo;
+                  const ok = await confirm({
+                    title: 'Share the remaining shortfall?',
+                    message: `Split ${formatNaira(shortfall)} equally across ${shortfallRecipients} other members. Members who have already paid will receive an additional amount to pay.`,
+                    confirmLabel: 'Share shortfall',
+                  });
+                  if (!ok) return;
+                  const result = shareContributionShortfall(group.id);
+                  snackbar.show({
+                    message: result.ok
+                      ? `Shared ${formatNaira(shortfall)} across ${shortfallRecipients} members`
+                      : (result.error ?? 'Could not share the shortfall'),
+                  });
+                }}
               />
             ) : null}
 
@@ -499,10 +571,8 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
                   item;
 
                 let subtitle = '';
-                if (isOwner) {
-                  subtitle = contributes
-                    ? `Owner · holds pool · ${formatNaira(partKobo)} counted`
-                    : 'Owner · holds pool · not contributing';
+                if (isOwner && !contributes) {
+                  subtitle = 'Owner · holds pool · not contributing';
                 } else if (!summary.collectingOpen && !group.closed) {
                   subtitle = `About ${formatNaira(partKobo)} · lock list to collect`;
                 } else if (pillStatus === 'paid') {
@@ -556,8 +626,8 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
                         <StatusPill status="part" label="Host" />
                       )
                     }
-                    chevron={!isOwner}
-                    onPress={!isOwner ? () => openMemberSheet(item) : undefined}
+                    chevron={contributes}
+                    onPress={contributes ? () => openMemberSheet(item) : undefined}
                   />
                 );
               })}
@@ -566,7 +636,14 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
             {canAddMembers ? (
               <Card padding="md">
                 <View style={styles.addMemberBlock}>
-                  <Text variant="titleSm">Add members</Text>
+                  <Text variant="titleSm">
+                    {group.locked ? 'Manually add member for remaining target' : 'Add members'}
+                  </Text>
+                  {group.locked ? (
+                    <Text variant="bodySm" color="textSoft">
+                      This adds the member at the locked contribution amount. Invite links stay closed.
+                    </Text>
+                  ) : null}
                   {suggestedContacts.length > 0 ? (
                     <View style={styles.chipWrap}>
                       {suggestedContacts.map((c) => (
@@ -594,8 +671,8 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
                   <View style={styles.addRow}>
                     <View style={styles.addInput}>
                       <TextField
-                        label="Name, phone, or email"
-                        placeholder="Add another contributor"
+                        label="Member name"
+                        placeholder="Enter their name"
                         value={newMemberInput}
                         onChangeText={setNewMemberInput}
                         onSubmitEditing={() => handleAddMember()}
@@ -618,6 +695,37 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
                     icon="people"
                     onPress={handlePickContact}
                   />
+                  {showManualContactForm ? (
+                    <Card padding="md">
+                      <View style={styles.addMemberBlock}>
+                        <Text variant="titleSm">Add contact details</Text>
+                        <TextField
+                          label="Name"
+                          placeholder="Member name"
+                          value={manualMemberName}
+                          onChangeText={setManualMemberName}
+                          autoCapitalize="words"
+                        />
+                        <TextField
+                          label="Phone number or email"
+                          placeholder="Required for reminders"
+                          value={manualMemberContact}
+                          onChangeText={setManualMemberContact}
+                          autoCapitalize="none"
+                        />
+                        {memberAddError ? (
+                          <Text variant="bodySm" color="error" accessibilityRole="alert">
+                            {memberAddError}
+                          </Text>
+                        ) : null}
+                        <Button
+                          label="Add member"
+                          variant="secondary"
+                          onPress={handleCommitManualMember}
+                        />
+                      </View>
+                    </Card>
+                  ) : null}
                 </View>
               </Card>
             ) : !group.closed && group.contributionMode === 'fixed_target' && group.locked ? (
@@ -739,7 +847,7 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
                 subtitle="Share with members on WhatsApp or SMS"
                 trailing={
                   <Text variant="mono" color="textSoft">
-                    poola.app/g/{group.inviteCode}
+                    mobile:///g/{group.inviteCode}
                   </Text>
                 }
                 onPress={handleInvite}
@@ -980,6 +1088,9 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
                       memberName: targetMember.member.name,
                       amountKobo: targetMember.remainingKobo,
                       isBulk: false,
+                      contactDetails: [
+                        targetMember.member.phone ?? targetMember.member.email,
+                      ].filter((detail): detail is string => !!detail),
                     });
                   }}
                 />
@@ -1013,7 +1124,7 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
         open={!!reminderTarget}
         onClose={() => setReminderTarget(null)}
         title={reminderTarget ? `Remind ${reminderTarget.memberName}` : 'Send reminder'}
-        description="Choose a tone before sending via WhatsApp or push."
+        description="Choose a tone, then share the reminder with the member’s saved contact."
         footer={
           reminderTarget ? (
             <Button
@@ -1021,12 +1132,23 @@ function ContributionGroupView({ group }: { group: GroupRecord }) {
               block
               icon="bell"
               arrow
-              onPress={() => {
-                const targetName = reminderTarget.memberName;
-                setReminderTarget(null);
-                snackbar.show({
-                  message: `Reminder (${reminderTone}) sent to ${targetName}`,
+              onPress={async () => {
+                const target = reminderTarget;
+                const body = formatReminderPreview({
+                  tone: reminderTone,
+                  memberName: target.isBulk ? 'everyone' : target.memberName,
+                  groupName: group.name,
+                  amountFormatted: formatNaira(target.amountKobo),
                 });
+                const recipients = target.contactDetails?.length
+                  ? `\n\nContact: ${target.contactDetails.join(', ')}`
+                  : '';
+                try {
+                  await Share.share({ message: `${body}${recipients}` });
+                  setReminderTarget(null);
+                } catch {
+                  snackbar.show({ message: 'Could not open the share options.' });
+                }
               }}
             />
           ) : undefined
@@ -1068,6 +1190,9 @@ function ExpenseGroupView({ group }: { group: GroupRecord }) {
 
   const [tab, setTab] = useState<ExpenseGroupTab>('expenses');
   const [newMemberInput, setNewMemberInput] = useState('');
+  const [newMemberContact, setNewMemberContact] = useState('');
+  const [showMemberContactForm, setShowMemberContactForm] = useState(false);
+  const [memberContactError, setMemberContactError] = useState('');
   const [selectedExpense, setSelectedExpense] = useState<ExpenseRecord | null>(null);
 
   const summary = useMemo(
@@ -1096,26 +1221,50 @@ function ExpenseGroupView({ group }: { group: GroupRecord }) {
   };
 
   const handleInvite = async () => {
-    const msg = `Join "${group.name}" expense group on Poola: https://poola.app/g/${group.inviteCode}`;
+    const msg = `Join "${group.name}" expense group on Poola: mobile:///g/${group.inviteCode}`;
     try {
       await Share.share({ message: msg });
     } catch {
-      snackbar.show({ message: `Invite link: poola.app/g/${group.inviteCode}` });
+      snackbar.show({ message: `Invite link: mobile:///g/${group.inviteCode}` });
     }
   };
 
   const handleAddMember = () => {
-    const raw = newMemberInput.trim();
-    if (!raw) return;
-    const draft = createMemberDraftFromInput(raw);
+    if (!showMemberContactForm) {
+      const rawName = newMemberInput.trim();
+      if (!rawName) return;
+      if (rawName.length > 60) {
+        setMemberContactError('Member name must be 60 characters or fewer.');
+        return;
+      }
+      setNewMemberInput(rawName);
+      setNewMemberContact('');
+      setShowMemberContactForm(true);
+      setMemberContactError('');
+      return;
+    }
+    const memberName = newMemberInput.trim();
+    const address = createMemberDraftFromInput(newMemberContact.trim());
+    if (!memberName) {
+      setMemberContactError('Enter the member’s name.');
+      return;
+    }
+    if (!address.email && !address.phone) {
+      setMemberContactError('Enter a valid phone number or email address.');
+      return;
+    }
+    const draft = { ...address, name: memberName };
     const res = addGroupMember(group.id, draft);
     if (!res.ok) {
-      snackbar.show({ message: res.error ?? 'Could not add member' });
+      setMemberContactError(res.error ?? 'Could not add member');
       return;
     }
     upsertPersonInStore(draft);
     setNewMemberInput('');
-    snackbar.show({ message: `${raw} added to ${group.name}` });
+    setNewMemberContact('');
+    setShowMemberContactForm(false);
+    setMemberContactError('');
+    snackbar.show({ message: `${memberName} added to ${group.name}` });
   };
 
   const yourNet = summary.yourNetKobo;
@@ -1326,15 +1475,15 @@ function ExpenseGroupView({ group }: { group: GroupRecord }) {
                   <View style={styles.addRow}>
                     <View style={styles.addInput}>
                       <TextField
-                        label="Name, phone, or email"
-                        placeholder="Add someone to this group"
+                        label="Member name"
+                        placeholder="Enter their name"
                         value={newMemberInput}
                         onChangeText={setNewMemberInput}
                         onSubmitEditing={handleAddMember}
                       />
                     </View>
                     <Button
-                      label="Add"
+                      label={showMemberContactForm ? 'Add member' : 'Next'}
                       size="sm"
                       variant="secondary"
                       icon="add"
@@ -1342,6 +1491,25 @@ function ExpenseGroupView({ group }: { group: GroupRecord }) {
                       disabled={!newMemberInput.trim()}
                     />
                   </View>
+                  {showMemberContactForm ? (
+                    <View style={styles.addMemberBlock}>
+                      <TextField
+                        label="Phone number or email"
+                        placeholder="Required for group updates"
+                        value={newMemberContact}
+                        onChangeText={(value) => {
+                          setNewMemberContact(value);
+                          setMemberContactError('');
+                        }}
+                        autoCapitalize="none"
+                      />
+                      {memberContactError ? (
+                        <Text variant="bodySm" color="error" accessibilityRole="alert">
+                          {memberContactError}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
               </Card>
             ) : null}

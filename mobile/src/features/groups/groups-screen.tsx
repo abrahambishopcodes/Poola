@@ -197,7 +197,10 @@ function GroupListItem({ group }: { group: GroupRecord }) {
           : 'Target · unlocked'
         : `${formatNaira(summary.perPersonKobo)} each`;
 
-    const subtitle = `${group.members.length} members · ${modeTag} · ${summary.paidCount}/${summary.contributorCount} paid`;
+    const memberCountLabel = group.intendedMemberCount
+      ? `${group.members.length}/${group.intendedMemberCount} members`
+      : `${group.members.length} members`;
+    const subtitle = `${memberCountLabel} · ${modeTag} · ${summary.paidCount}/${summary.contributorCount} paid`;
 
     const isComplete =
       summary.expectedPoolKobo > 0 && summary.raisedKobo >= summary.expectedPoolKobo;
