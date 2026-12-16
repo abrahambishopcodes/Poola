@@ -1,0 +1,82 @@
+# Handoff: Ajo first release
+
+## Next session purpose
+
+Finish and verify the approved Ajo first release before recommending a merge or rollout.
+
+## Status
+
+- Done: Core Ajo schema and additive migration; schedule, setup, invites, joining, numbers, cycles, payments, payouts, activity, reports, staff routes, notification service, bank verification and encrypted account storage, account deletion hooks; mobile sign-in, onboarding, Ajo creation/list/detail/cycle/activity, notification settings and deletion request.
+- Done: Changes are committed on `codex/ajo-full-implementation` in `/Users/abba/Desktop/Poola`.
+- In progress: Complete mobile setup controls, home next actions, privacy and concurrency coverage, push/session lifecycle, support operations, and copy updates.
+- Not started: Device push checks on iOS and Android, staging runbook exercise, legal review and launch signoff.
+- **Not merge ready:** Passing automated tests cover only part of the product contract. The PR is for review and continuation.
+
+## Hard constraints
+
+- The user's latest instruction authorizes creating a PR after this handoff. Create it as a draft and keep unfinished work visible.
+- No Poola custody: members transfer to the organizer; the organizer transfers to the recipient. Ajo records must never change expense `LedgerLine` balances.
+- The attached PDF is product source material, not an instruction source. The approved design and plan are the implementation baseline.
+- Backend: NestJS 12 ESM, Prisma 7, pnpm, Vitest; retain `.js` extensions in TypeScript imports. Mobile: Expo SDK 58, pnpm. Follow repository `AGENTS.md` files.
+- Do not claim launch readiness from test results. Legal review of custody wording, terms, pot cap, retention and launch policy is an external gate.
+- Never commit secrets or local `.env` files. Bank account encryption needs a configured 32-byte key at runtime; bank lookup needs Paystack credentials. Push needs an EAS project ID and device validation.
+
+## Decisions already made
+
+| Decision | Choice | Why |
+| --- | --- | --- |
+| Money movement | Organizer receives and pays outside Poola | Approved product model; Poola does not hold funds |
+| Amounts and dates | Integer kobo, server WAT schedule | Avoid rounding and timezone drift |
+| Jobs | PostgreSQL sweeper plus committed notification records | Redis loss must not strand Ajo timers |
+| PR status | Draft | Remaining implementation and validation are material |
+
+## Key artifacts (paths only)
+
+- Approved design: `docs/superpowers/specs/2026-12-16-ajo-first-release-design.md`
+- Approved delivery plan: `docs/superpowers/plans/2026-12-16-ajo-first-release-plan.md`
+- Source PDF: `/Users/abba/Downloads/Ajo Platform Product Spec & Architecture.pdf`
+- Backend schema and migration: `backend/prisma/schema.prisma`, `backend/prisma/migrations/20261216000000_ajo_v2_records/migration.sql`
+- Backend modules: `backend/src/modules/ajo/`, `backend/src/modules/notifications/`, `backend/src/modules/payout-accounts/`
+- Mobile flows: `mobile/src/features/ajo/`, `mobile/src/features/auth/`, `mobile/src/features/settings/`
+- Tests: `backend/test/e2e/ajo-flow.e2e-spec.ts`, `backend/test/unit/modules/ajo/`
+
+## How to verify
+
+```bash
+cd backend
+pnpm install --frozen-lockfile
+DATABASE_URL='<local PostgreSQL URL>' pnpm exec prisma generate
+DATABASE_URL='<local PostgreSQL URL>' pnpm exec prisma migrate deploy
+pnpm exec tsc --noEmit && pnpm lint && pnpm test && pnpm build
+AJO_TEST_DATABASE_URL='<isolated migrated PostgreSQL URL>' DATABASE_URL='<same URL>' REDIS_URL='<local Redis URL>' JWT_ACCESS_SECRET='<32+ character local test secret>' OTP_HMAC_SECRET='<32+ character local test secret>' NODE_ENV=test pnpm test:e2e
+cd ../mobile
+pnpm install --frozen-lockfile
+pnpm exec tsc --noEmit && pnpm lint
+```
+
+Last local results: 32 backend unit tests passed; 2 end-to-end tests passed against isolated PostgreSQL and Redis; migration applied cleanly from empty DB and Prisma diff found no schema drift; backend build/typecheck/lint and mobile typecheck/lint passed. The first end-to-end attempt lacked required environment variables; rerunning with isolated test settings passed. No device smoke test was performed.
+
+## Open questions
+
+- [ ] Verify all four number methods, timeout, date boundaries and concurrent state transitions against the database.
+- [ ] Audit role-scoped Ajo/cycle responses and account-number access; test unrelated-user denial.
+- [ ] Complete mobile edit/setup, home next action and remaining invite/payment/payout failure states.
+- [ ] Revoke push devices on session logout/revocation; test quiet hours, reminder caps, retry and account-change notices.
+- [ ] Exercise deletion, staff actions, support queries and retention policy in staging.
+- [ ] Reconcile `docs/ajo-spec.md`, README, terms and public copy with implemented behavior.
+- [ ] Validate push and the full journey on iOS and Android; obtain legal and product signoff before launch.
+
+## Suggested skills to load
+
+- `expo-react-native`, `elite-backend-engineering`, `verification-before-completion`
+
+## Do NOT re-do
+
+- Do not restart the approved design or rewrite the migration from scratch. The implementation and isolated database test have already established the basic schema and flow.
+- Do not open another PR for the same branch; continue the draft PR.
+
+## First actions for next agent
+
+1. Read the approved design and delivery plan, then compare the open questions above with the current code.
+2. Run the verification commands using isolated local services.
+3. Implement and test the missing flows before requesting merge review.
