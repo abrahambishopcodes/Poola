@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { View } from 'react-native';
+import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Wordmark } from '@/components/brand/wordmark';
 import { Button, SkyPanel, Text } from '@/components/ui';
 import { BRAND } from '@/constants/brand';
+import { getTokens } from '@/lib/api';
 import { makeStyles } from '@/theme';
 
-import { GoogleButton } from './google-button';
 
 /**
  * The first screen anyone sees. One job: get the user into the app.
@@ -20,9 +21,9 @@ export function WelcomeScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
 
-  // Placeholder sign-in: both buttons go straight to the main screen until the
-  // phone and Google flows are built. `replace` so Back can't return here.
-  const continueToApp = () => router.replace('/expenses');
+  useEffect(() => { void getTokens().then((saved) => { if (saved) router.replace('/onboarding'); }); }, []);
+
+  const continueToApp = () => router.push('/sign-in');
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
@@ -49,7 +50,6 @@ export function WelcomeScreen() {
 
       <View style={styles.actions}>
         <Button label="Continue with phone number" icon="phone" block onPress={continueToApp} />
-        <GoogleButton onPress={continueToApp} />
         <Text variant="caption" color="textMute" align="center" style={styles.legal}>
           By continuing, you agree to {BRAND.name}&apos;s Terms and Privacy Policy.
         </Text>

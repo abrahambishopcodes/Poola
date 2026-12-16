@@ -15,6 +15,7 @@ import {
   type SegmentedOption,
 } from '@/components/ui';
 import { setDefaultTone, useProfile, type ReminderTone } from '@/features/profile/profile-store';
+import { api, setTokens } from '@/lib/api';
 import {
   applySchemePreference,
   makeStyles,
@@ -52,16 +53,20 @@ export function SettingsScreen() {
   const version = Constants.expoConfig?.version ?? '—';
 
   const deleteAccount = async () => {
+    let preview: { ajos: { name: string; unpaidKobo: number; organizer: boolean }[] };
+    try { preview = await api('/v1/users/me/deletion-preview'); }
+    catch (error) { await confirm({ title: 'Could not check your Ajos', message: (error as Error).message, confirmLabel: 'OK' }); return; }
+    const affected = preview.ajos.length ? ` You are in ${preview.ajos.length} Ajo${preview.ajos.length === 1 ? '' : 's'}. Active Ajos you organize will be cancelled. Your past contribution records will remain visible to members.` : '';
     const ok = await confirm({
       title: 'Delete your account?',
       message:
-        "This removes your personal details and sign-ins. Records you share with other people stay so their balances still add up. This can't be undone.",
+        "This removes your personal details and sign-ins. Records you share with other people stay so their balances still add up. This can't be undone." + affected,
       confirmLabel: 'Delete account',
       destructive: true,
     });
     if (!ok) return;
-    // TODO(phase 3): call DELETE /v1/users/me. Rules for people who still owe money or run an ajo are undecided; ask the team.
-    router.replace('/');
+    try { await api('/v1/users/me', { method: 'DELETE', body: { confirm: true } }); await setTokens(null); router.replace('/'); }
+    catch (error) { await confirm({ title: 'Could not delete account', message: (error as Error).message, confirmLabel: 'OK' }); }
   };
 
   return (

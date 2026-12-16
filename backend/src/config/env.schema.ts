@@ -10,6 +10,8 @@ const envSchema = z
     REDIS_URL: z.url().default('redis://localhost:6379'),
     JWT_ACCESS_SECRET: z.string().min(32),
     OTP_HMAC_SECRET: z.string().min(32),
+    BANK_ACCOUNT_ENCRYPTION_KEY: z.string().optional(),
+    PAYSTACK_SECRET_KEY: z.string().optional(),
     SMTP_URL: z.url().optional(),
     MAIL_FROM: z.email().default('no-reply@poola.app'),
     WHATSAPP_PHONE_NUMBER_ID: z.string().min(1).optional(),

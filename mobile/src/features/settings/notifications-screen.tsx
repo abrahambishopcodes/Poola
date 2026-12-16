@@ -1,12 +1,10 @@
 import * as Haptics from 'expo-haptics';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Card, Icon, ListRow, Screen, Text, Toggle } from '@/components/ui';
-import {
-  setNotificationGroupEnabled,
-  useProfile,
-  type NotificationType,
-} from '@/features/profile/profile-store';
+import { type NotificationType } from '@/features/profile/profile-store';
+import { api } from '@/lib/api';
 import { makeStyles } from '@/theme';
 
 type NotificationGroup = {
@@ -41,7 +39,14 @@ const NOTIFICATION_GROUPS: readonly NotificationGroup[] = [
 /** What Poola can notify you about. The whole row is the switch. */
 export function NotificationsScreen() {
   const styles = useStyles();
-  const profile = useProfile();
+  const [mutedTypes, setMutedTypes] = useState<NotificationType[]>([]);
+  const [error, setError] = useState('');
+  useEffect(() => { api<{ mutedTypes: NotificationType[] }>('/v1/users/me/notification-settings').then((result) => setMutedTypes(result.mutedTypes)).catch((cause: Error) => setError(cause.message)); }, []);
+  const update = async (types: NotificationType[], enabled: boolean) => {
+    const next = enabled ? mutedTypes.filter((type) => !types.includes(type)) : [...new Set([...mutedTypes, ...types])];
+    try { const result = await api<{ mutedTypes: NotificationType[] }>('/v1/users/me/notification-settings', { method: 'PATCH', body: { mutedTypes: next } }); setMutedTypes(result.mutedTypes); setError(''); }
+    catch (cause) { setError((cause as Error).message); }
+  };
 
   return (
     <Screen>
@@ -50,10 +55,11 @@ export function NotificationsScreen() {
         <Text variant="bodySm" color="textSoft">
           Choose what Poola can notify you about.
         </Text>
+        {error ? <Text variant="bodySm" color="textSoft">{error}</Text> : null}
 
         <Card padding="none" divided dividerInset="text">
           {NOTIFICATION_GROUPS.map((group) => {
-            const enabled = !group.types.some((type) => profile.mutedTypes.includes(type));
+            const enabled = !group.types.some((type) => mutedTypes.includes(type));
             return (
               <ListRow
                 key={group.title}
@@ -65,7 +71,7 @@ export function NotificationsScreen() {
                 accessibilityState={{ checked: enabled }}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setNotificationGroupEnabled(group.types, !enabled);
+                  void update(group.types, !enabled);
                 }}
                 trailing={
                   <Toggle

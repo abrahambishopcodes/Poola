@@ -9,6 +9,9 @@ import { MailModule } from './modules/mail/mail.module.js';
 import { RedisModule } from './modules/redis/redis.module.js';
 import { TokenModule } from './modules/tokens/token.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { AjoModule } from './modules/ajo/ajo.module.js';
+import { PayoutAccountsModule } from './modules/payout-accounts/payout-accounts.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';
 import { ApiResponseInterceptor } from './common/interceptors/api-response.interceptor.js';
 
@@ -20,6 +23,9 @@ import { ApiResponseInterceptor } from './common/interceptors/api-response.inter
     TokenModule,
     MailModule,
     AuthModule,
+    AjoModule,
+    PayoutAccountsModule,
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [
