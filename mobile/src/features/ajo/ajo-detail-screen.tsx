@@ -1,5 +1,6 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { View } from 'react-native';
 import { Button, Screen, Text, TextField } from '@/components/ui';
 import { api } from '@/lib/api';
 import { AjoDetail, Me, naira } from './ajo-api';
@@ -18,6 +19,8 @@ export function AjoDetailScreen() {
   const [busy, setBusy] = useState(false);
   const [reportReason, setReportReason] = useState<'NO_PAYOUT' | 'PAYMENT_REJECTED' | 'SUSPECTED_SCAM' | 'HARASSMENT' | 'OTHER' | null>(null);
   const [reportDetails, setReportDetails] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editStartsOn, setEditStartsOn] = useState('');
 
   const reload = useCallback(async () => {
     const [detail, user] = await Promise.all([api<AjoDetail>('/v1/ajo/' + id), api<Me>('/v1/users/me')]);
@@ -59,6 +62,10 @@ export function AjoDetailScreen() {
         {targetMemberId ? <>{available.map((number) => <Button key={number} label={'#' + number} variant={selected.includes(number) ? 'primary' : 'secondary'} onPress={() => setSelected((previous) => previous.includes(number) ? previous.filter((item) => item !== number) : [...previous, number])} />)}<Button label="Assign selected numbers" disabled={!selected.length} onPress={() => void act(async () => { await api('/v1/ajo/' + id + '/members/' + targetMemberId + '/numbers', { method: 'PUT', body: { numbers: selected } }); setSelected([]); setTargetMemberId(null); })} /></> : null}
       </> : null}
       {organizer && ajo.status === 'SETUP' ? <>
+        <Text variant="title">Edit setup</Text>
+        <TextField label="Ajo name" value={editName} onChangeText={setEditName} placeholder={ajo.name} />
+        <TextField label="Start date (YYYY-MM-DD)" value={editStartsOn} onChangeText={setEditStartsOn} placeholder={ajo.startsOn.slice(0, 10)} />
+        <Button label="Save setup changes" variant="secondary" disabled={!editName.trim() && !editStartsOn.trim()} loading={busy} onPress={() => void act(async () => { await api('/v1/ajo/' + id, { method: 'PATCH', body: { ...(editName.trim() ? { name: editName.trim() } : {}), ...(editStartsOn.trim() ? { startsOn: editStartsOn.trim() } : {}) } }); setEditName(''); setEditStartsOn(''); })} />
         <Text variant="title">Invite someone</Text>
         <TextField label="Name" value={inviteName} onChangeText={setInviteName} />
         <TextField label="Phone number" value={invitePhone} onChangeText={setInvitePhone} keyboardType="phone-pad" />
@@ -66,7 +73,7 @@ export function AjoDetailScreen() {
         <Button label="Send invitation" loading={busy} disabled={!inviteName.trim() || !invitePhone.trim()} onPress={() => void act(async () => { await api('/v1/ajo/' + id + '/members', { method: 'POST', body: { name: inviteName, phone: invitePhone, hands: Number(hands) } }); setInviteName(''); setInvitePhone(''); })} />
       </> : null}
       <Text variant="title">Members</Text>
-      {ajo.members?.map((member) => <Text key={member.id}>{member.displayName} · {member.hands} hand{member.hands === 1 ? '' : 's'} · {member.status}</Text>)}
+      {ajo.members?.map((member) => <View key={member.id}><Text>{member.displayName} · {member.hands} hand{member.hands === 1 ? '' : 's'} · {member.status}</Text>{organizer && ajo.status === 'SETUP' && member.status === 'INVITED' ? <Button label={'Remove ' + member.displayName} variant="secondary" onPress={() => void act(() => api('/v1/ajo/' + id + '/members/' + member.id, { method: 'DELETE' }))} /> : null}</View>)}
       {mine && !organizer && ajo.status === 'SETUP' ? <Button label="Leave Ajo" variant="danger" onPress={() => void act(async () => { await api('/v1/ajo/' + id + '/leave', { method: 'POST' }); router.replace('/ajo'); })} /> : null}
       {organizer && ajo.status === 'SETUP' ? <Button label="Cancel Ajo" variant="danger" onPress={() => void act(async () => { await api('/v1/ajo/' + id + '/cancel', { method: 'POST' }); router.replace('/ajo'); })} /> : null}
     </>}
