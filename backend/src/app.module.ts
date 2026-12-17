@@ -11,6 +11,7 @@ import { TokenModule } from './modules/tokens/token.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { AjoModule } from './modules/ajo/ajo.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { ExpensesModule } from './modules/expenses/expenses.module.js';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';
 import { ApiResponseInterceptor } from './common/interceptors/api-response.interceptor.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
@@ -28,6 +29,7 @@ import { UsersModule } from './modules/users/users.module.js';
     NotificationsModule,
     PaymentsModule,
     UsersModule,
+    ExpensesModule,
   ],
   controllers: [AppController],
   providers: [
