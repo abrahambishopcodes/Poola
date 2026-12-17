@@ -13,3 +13,7 @@ Technical specifications and architecture decisions shared across `backend/`, `m
 ## API reference
 
 The NestJS backend generates an OpenAPI document from its route metadata and Zod request schemas. During development, open Swagger UI at `http://localhost:5500/docs`; the JSON document is at `http://localhost:5500/docs-json`. See the [backend README](../backend/README.md#openapi-reference) for setup and production exposure.
+
+## Operations
+
+[Ajo support runbook, case queries and metrics](operations/ajo-support.md)

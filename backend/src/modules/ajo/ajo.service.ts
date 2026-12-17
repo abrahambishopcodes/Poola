@@ -127,6 +127,9 @@ export class AjoService {
     }
     try {
     return await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const owner = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { ajoRestrictedAt: true, deletedAt: true } });
+      if (owner.ajoRestrictedAt || owner.deletedAt) throw new ForbiddenException({ code: 'AJO_ORGANIZER_RESTRICTED' });
       await tx.idempotencyKey.create({ data: { principal: userId, key, route: 'POST /v1/ajo', requestHash, expiresAt: new Date(Date.now() + 86_400_000) } });
       const ajo = await tx.ajo.create({ data: {
         name: input.name, organizerId: userId, amountKobo: BigInt(input.amountKobo), slots: input.slots,
@@ -258,6 +261,7 @@ export class AjoService {
       await this.lock(tx, ajoId);
       const ajo = await tx.ajo.findUnique({ where: { id: ajoId } });
       if (!ajo || ajo.organizerId !== userId) throw new NotFoundException();
+      if (ajo.status === 'CANCELLED') throw new ConflictException({ code: 'AJO_ALREADY_CLOSED' });
       if (ajo.status !== 'SETUP' && Object.keys(input).some((key) => key !== 'name')) throw new ConflictException({ code: 'AJO_ALREADY_STARTED' });
       if (input.startsOn && input.startsOn < watDayAt(new Date())) throw new BadRequestException({ code: 'AJO_START_DATE_PAST' });
       const changesTerms = Object.keys(input).some((key) => !['name', 'startsOn'].includes(key));
@@ -384,7 +388,7 @@ export class AjoService {
     return this.db.$transaction(async (tx) => {
       await this.lock(tx, ajoId);
       const member = await tx.ajoMember.findUnique({ where: { ajoId_personId: { ajoId, personId: self.id } } });
-      if (!member || member.status !== 'INVITED') throw new NotFoundException();
+      if (!member || member.status !== 'INVITED' || !await tx.ajo.findFirst({ where: { id: ajoId, status: 'SETUP' } })) throw new NotFoundException();
       await tx.ajoMember.update({ where: { id: member.id }, data: { status: 'DECLINED' } });
       await this.event(tx, ajoId, self.id, 'AJO_DECLINED');
       return { declined: true };
@@ -507,6 +511,7 @@ export class AjoService {
   async claimPayment(userId: string, contributionId: string, input: { method: 'TRANSFER' | 'CASH' | 'OTHER'; reference?: string }, key?: string) {
     const self = await this.person(userId);
     return this.performOnce(userId, key, 'POST /v1/ajo/contributions/:cid/payments', { contributionId, ...input }, async (tx) => {
+      await tx.$queryRaw`SELECT a.id FROM "Ajo" a JOIN "AjoCycle" c ON c."ajoId" = a.id JOIN "AjoContribution" x ON x."cycleId" = c.id WHERE x.id = ${contributionId} FOR SHARE OF a`;
       await tx.$queryRaw`SELECT "id" FROM "AjoContribution" WHERE "id" = ${contributionId} FOR UPDATE`;
       const contribution = await tx.ajoContribution.findUnique({ where: { id: contributionId }, include: { member: true, cycle: { include: { ajo: true } }, payments: true } });
       if (!contribution || !contribution.cycle.openedAt || contribution.cycle.ajo.status === 'CANCELLED') throw new NotFoundException();
@@ -522,6 +527,7 @@ export class AjoService {
   async decidePayment(userId: string, paymentId: string, action: 'confirm' | 'reject' | 'reverse', reason?: string) {
     const self = await this.person(userId);
     return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT a.id FROM "Ajo" a JOIN "AjoCycle" c ON c."ajoId" = a.id JOIN "AjoContribution" x ON x."cycleId" = c.id JOIN "AjoPayment" p ON p."contributionId" = x.id WHERE p.id = ${paymentId} FOR SHARE OF a`;
       const current = await tx.ajoPayment.findUnique({ where: { id: paymentId }, include: { contribution: { include: { cycle: { include: { ajo: true } } } } } });
       if (!current || current.contribution.cycle.ajo.organizerId !== userId || current.contribution.cycle.ajo.status === 'CANCELLED') throw new NotFoundException();
       await tx.$queryRaw`SELECT "id" FROM "AjoContribution" WHERE "id" = ${current.contributionId} FOR UPDATE`;
@@ -549,6 +555,7 @@ export class AjoService {
   async recordPayout(userId: string, ajoId: string, number: number, input: { amountKobo: number; method: 'TRANSFER' | 'CASH' | 'OTHER'; reference?: string }, key?: string) {
     const self = await this.person(userId);
     return this.performOnce(userId, key, 'POST /v1/ajo/:id/cycles/:number/payouts', { ajoId, number, ...input }, async (tx) => {
+      await this.lock(tx, ajoId);
       await tx.$queryRaw`SELECT "id" FROM "AjoCycle" WHERE "ajoId" = ${ajoId} AND "number" = ${number} FOR UPDATE`;
       const cycle = await tx.ajoCycle.findUnique({ where: { ajoId_number: { ajoId, number } }, include: { ajo: true } });
       if (!cycle || cycle.ajo.organizerId !== userId) throw new NotFoundException();
@@ -569,6 +576,7 @@ export class AjoService {
   async decidePayout(userId: string, payoutId: string, action: 'confirm' | 'reject', reason?: string) {
     const self = await this.person(userId);
     return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT a.id FROM "Ajo" a JOIN "AjoCycle" c ON c."ajoId" = a.id JOIN "AjoPayout" p ON p."cycleId" = c.id WHERE p.id = ${payoutId} FOR UPDATE OF a`;
       const current = await tx.ajoPayout.findUnique({ where: { id: payoutId }, include: { cycle: { include: { ajo: true, recipient: true } } } });
       if (!current || current.cycle.ajo.status === 'CANCELLED' || current.cycle.recipient?.personId !== self.id) throw new NotFoundException();
       await tx.$queryRaw`SELECT "id" FROM "AjoCycle" WHERE "id" = ${current.cycleId} FOR UPDATE`;
@@ -657,6 +665,7 @@ export class AjoService {
 
   private async openCycle(cycleId: string, now: Date) {
     await this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT a.id FROM "Ajo" a JOIN "AjoCycle" c ON c."ajoId" = a.id WHERE c.id = ${cycleId} FOR SHARE OF a`;
       await tx.$queryRaw`SELECT "id" FROM "AjoCycle" WHERE "id" = ${cycleId} FOR UPDATE`;
       const cycle = await tx.ajoCycle.findUnique({ where: { id: cycleId }, include: { ajo: { include: { members: true } } } });
       if (!cycle || cycle.openedAt || cycle.ajo.status !== 'ACTIVE' || !cycle.opensOn || cycle.opensOn > this.dbDay(watDayAt(now))) return;

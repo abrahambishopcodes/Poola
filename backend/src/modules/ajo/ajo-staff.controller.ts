@@ -14,6 +14,9 @@ export class AjoStaffController {
   @Get('reports')
   reports(@CurrentUser() user: AccessTokenClaims) { return this.staff.reports(user.sub); }
 
+  @Post('reports/:id/review')
+  review(@CurrentUser() user: AccessTokenClaims, @Param('id', new ZodValidationPipe(z.uuid())) id: string, @Body(new ZodValidationPipe(note)) body: z.infer<typeof note>) { return this.staff.review(user.sub, id, body.note); }
+
   @Post(':id/close')
   close(@CurrentUser() user: AccessTokenClaims, @Param('id', new ZodValidationPipe(z.uuid())) id: string, @Body(new ZodValidationPipe(note)) body: z.infer<typeof note>) { return this.staff.close(user.sub, id, body.note); }
 

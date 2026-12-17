@@ -1,6 +1,9 @@
+import { AjoStaffService } from '../../src/modules/ajo/ajo-staff.service.js';
+import { AjoRetentionService } from '../../src/modules/ajo/ajo-retention.service.js';
+import { AccountDeletionService } from '../../src/modules/payout-accounts/account-deletion.service.js';
 import type { AjoCreateInput } from '../../src/modules/ajo/ajo.schemas.js';
 import { sealAccountNumber } from '../../src/modules/ajo/bank-account-number.js';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { randomInt, randomUUID } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client.js';
@@ -26,7 +29,9 @@ run('Ajo database flow', () => {
     await db.$connect();
   });
   afterEach(async () => {
+    const people = await db.ajoMember.findMany({ where: { ajoId }, select: { personId: true } });
     if (ajoId) {
+      await db.ajoStaffAction.deleteMany({ where: { ajoId } });
       const cycles = await db.ajoCycle.findMany({ where: { ajoId }, select: { id: true } });
       const cycleIds = cycles.map((cycle) => cycle.id);
       const contributions = await db.ajoContribution.findMany({ where: { cycleId: { in: cycleIds } }, select: { id: true } });
@@ -42,7 +47,9 @@ run('Ajo database flow', () => {
     }
     await db.idempotencyKey.deleteMany({ where: { principal: { in: users } } });
     await db.payoutAccount.deleteMany({ where: { userId: { in: users } } });
-    await db.person.deleteMany({ where: { userId: { in: users } } });
+    await db.authAuditLog.deleteMany({ where: { userId: { in: users } } });
+    await db.contact.deleteMany({ where: { ownerId: { in: users } } });
+    await db.person.deleteMany({ where: { OR: [{ userId: { in: users } }, { id: { in: people.map(p => p.personId) } }] } });
     await db.user.deleteMany({ where: { id: { in: users } } });
     users.length = 0;
     ajoId = '';
@@ -94,6 +101,99 @@ run('Ajo database flow', () => {
   async function slots() {
     return db.ajoCycle.findMany({ where: { ajoId }, orderBy: { number: 'asc' } });
   }
+
+  const staff = new AjoStaffService(db as unknown as PrismaService, notifications);
+  const redis = { set: vi.fn() };
+  const deletion = new AccountDeletionService(db as unknown as PrismaService, notifications, redis as never);
+
+  it('masks a deleted active member without losing history', async () => {
+    const { members: [, first, second] } = await rotation('JOIN_ORDER');
+    await service.sweep();
+    const userId = first.person.userId!;
+    const session = await db.session.create({ data: {
+      userId, tokenFamilyId: randomUUID(), refreshTokenHash: randomUUID(),
+      expiresAt: new Date(Date.now() + 86_400_000), absoluteExpiryAt: new Date(Date.now() + 86_400_000),
+    } });
+    await notifications.registerDevice(userId, session.id, randomUUID(), 'ANDROID');
+    const contribution = await db.ajoContribution.findFirstOrThrow({ where: { memberId: first.id } });
+    await service.claimPayment(userId, contribution.id, { method: 'TRANSFER' }, randomUUID());
+    expect((await deletion.preview(userId)).ajos[0]).toMatchObject({ numbers: [3], unpaidKobo: 0, pendingKobo: 10_000 });
+    expect((await deletion.preview(second.person.userId!)).ajos[0]).toMatchObject({ numbers: [4], unpaidKobo: 10_000 });
+    await deletion.delete(userId, session.id);
+    expect(await db.ajoMember.findUnique({ where: { id: first.id } })).toMatchObject({ displayName: 'Deleted user', status: 'JOINED' });
+    expect((await slots())[2].recipientId).toBe(first.id);
+    expect(await db.ajoPayment.count({ where: { contributionId: contribution.id, state: 'PENDING' } })).toBe(1);
+    expect(await db.pushDevice.count({ where: { userId } })).toBe(0);
+    expect(await db.payoutAccount.count({ where: { userId } })).toBe(0);
+    expect((await db.session.findUniqueOrThrow({ where: { id: session.id } })).revokedAt).not.toBeNull();
+    expect(redis.set).toHaveBeenCalledWith('auth:session:revoked:' + session.id, '1', { EX: 900 });
+    expect(await db.person.findUnique({ where: { id: first.personId } })).toMatchObject({ userId: null, phoneE164: null });
+  }, 60_000);
+
+  it('frees hands before start and notifies remaining members when the organizer deletes', async () => {
+    const { organizer, members: [, first, second] } = await rotation('JOIN_ORDER', watDayAt(new Date(Date.now() + 86_400_000)));
+    await deletion.delete(first.person.userId!, randomUUID());
+    expect((await slots())[2].recipientId).toBeNull();
+    expect(await db.ajoMember.findUnique({ where: { id: first.id } })).toMatchObject({ status: 'LEFT', numberDeadline: null });
+    expect((await deletion.preview(organizer.id)).ajos[0]).toMatchObject({ organizer: true, hands: 2, numbers: [1, 2] });
+    await deletion.delete(organizer.id, randomUUID());
+    expect((await service.detail(second.person.userId!, ajoId)).status).toBe('CANCELLED');
+    const event = await db.activityEvent.findFirstOrThrow({ where: { ajoId, action: 'AJO_ORGANIZER_DELETED' } });
+    expect(await db.notification.findUnique({ where: { dedupeKey: event.id + ':' + second.person.userId } })).not.toBeNull();
+    expect(await db.notification.count({ where: { userId: organizer.id } })).toBe(0);
+  }, 60_000);
+
+  it('authorizes and audits staff, keeps reports separate and freezes closed Ajos', async () => {
+    const { organizer, members: [, first, second] } = await rotation('JOIN_ORDER');
+    await service.sweep();
+    const reviewer = await createUser('+234804' + suffix);
+    const report = await service.report(first.person.userId!, ajoId, 'PAYMENT_REJECTED', 'Private dispute');
+    await service.report(second.person.userId!, ajoId, 'NO_PAYOUT');
+    await expect(staff.reports(organizer.id)).rejects.toThrow(ForbiddenException);
+    await expect(staff.close(reviewer.id, ajoId, 'unauthorized')).rejects.toThrow(ForbiddenException);
+    await db.user.update({ where: { id: reviewer.id }, data: { isStaff: true } });
+    expect((await staff.reports(reviewer.id)).filter(r => r.ajoId === ajoId)).toHaveLength(2);
+    await staff.addNote(reviewer.id, ajoId, 'Private staff note');
+    await staff.review(reviewer.id, report.id, 'Reviewed evidence');
+    await expect(staff.review(reviewer.id, report.id, 'Duplicate')).rejects.toThrow(ConflictException);
+    await staff.restrict(reviewer.id, ajoId, 'Creation restricted');
+    await expect(service.create(organizer.id, {
+      name: 'Restricted', amountKobo: 10_000, slots: 3, frequency: 'WEEKLY', startsOn: watDayAt(new Date()),
+      weekdays: [], daysToPay: 3, numberMethod: 'JOIN_ORDER', organizerHands: 1, members: [],
+    }, randomUUID())).rejects.toThrow(ForbiddenException);
+    await staff.close(reviewer.id, ajoId, 'Private closure reason');
+    await expect(staff.close(reviewer.id, ajoId, 'Duplicate')).rejects.toThrow(ConflictException);
+    expect((await staff.reports(reviewer.id)).filter(r => r.ajoId === ajoId)).toHaveLength(1);
+    expect(await db.ajoStaffAction.count({ where: { ajoId, staffUserId: reviewer.id } })).toBe(4);
+    expect(JSON.stringify(await service.activity(organizer.id, ajoId))).not.toContain('Private');
+    expect(await db.notification.count({ where: { userId: first.person.userId!, data: { path: ['action'], equals: 'AJO_CANCELLED' } } })).toBe(1);
+    await expect(service.edit(organizer.id, ajoId, { name: 'Changed' })).rejects.toThrow(ConflictException);
+    const item = await db.ajoContribution.findFirstOrThrow({ where: { memberId: first.id } });
+    await expect(service.claimPayment(first.person.userId!, item.id, { method: 'TRANSFER' }, randomUUID())).rejects.toThrow(NotFoundException);
+    await expect(service.recordPayout(organizer.id, ajoId, 1, { amountKobo: 100, method: 'CASH' }, randomUUID())).rejects.toThrow(ConflictException);
+    await db.user.update({ where: { id: reviewer.id }, data: { status: 'SUSPENDED' } });
+    await expect(staff.reports(reviewer.id)).rejects.toThrow(ForbiddenException);
+  }, 60_000);
+
+  it('defaults retention off and preserves linked people even after expiry', async () => {
+    const { organizer } = await rotation('MEMBERS_PICK');
+    const ids: string[] = [];
+    for (const prefix of ['805', '806']) {
+      const invite = await service.invite(organizer.id, ajoId, { name: 'Invitee', phone: '+234' + prefix + suffix, hands: 1 });
+      ids.push((await db.ajoMember.findUniqueOrThrow({ where: { id: invite.id } })).personId);
+    }
+    await db.contact.create({ data: { ownerId: organizer.id, personId: ids[1], displayName: 'Keep this contact' } });
+    const later = new Date(Date.now() + 40 * 86_400_000);
+    const retention = (days?: number) => new AjoRetentionService(db as unknown as PrismaService, { get: () => days } as never);
+    expect(await retention(30).run(later)).toBe(0);
+    await service.cancel(organizer.id, ajoId);
+    expect(await retention().run(later)).toBe(0);
+    expect(await retention(30).run()).toBe(0);
+    expect(await retention(30).run(later)).toBe(1);
+    expect(await db.person.findUnique({ where: { id: ids[0] } })).toBeNull();
+    expect(await db.person.findUnique({ where: { id: ids[1] } })).not.toBeNull();
+    expect(await db.ajoMember.count({ where: { ajoId, status: 'JOINED' } })).toBe(3);
+  }, 60_000);
 
   it('caps daily reminders at open, 4pm WAT and late, skipping pending and paid hands', async () => {
     const { organizer, members: [, a, b] } = await rotation('JOIN_ORDER');

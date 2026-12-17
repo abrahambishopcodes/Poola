@@ -14,6 +14,7 @@ const envSchema = z
     REDIS_URL: z.url().default('redis://localhost:6379'),
     JWT_ACCESS_SECRET: z.string().min(32),
     OTP_HMAC_SECRET: z.string().min(32),
+    AJO_INVITE_RETENTION_DAYS: z.coerce.number().int().positive().max(36500).optional(),
     BANK_ACCOUNT_ENCRYPTION_KEY: z.string().optional(),
     SMTP_URL: z.url().optional(),
     MAIL_FROM: z.email().default('no-reply@poola.app'),

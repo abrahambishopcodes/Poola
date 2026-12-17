@@ -1,6 +1,7 @@
+import { naira } from '@/features/ajo/ajo-api';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import {
@@ -22,6 +23,11 @@ import {
   useSchemePreference,
   type SchemePreference,
 } from '@/theme';
+
+type Obligation = {
+  id: string; name: string; status: string; organizer: boolean;
+  hands: number; numbers: number[]; unpaidKobo: number; pendingKobo: number;
+};
 
 const TONE_OPTIONS: readonly SegmentedOption<ReminderTone>[] = [
   { value: 'FRIENDLY', label: 'Friendly' },
@@ -52,21 +58,35 @@ export function SettingsScreen() {
   const confirm = useConfirm();
   const version = Constants.expoConfig?.version ?? '—';
 
+  const [preview, setPreview] = useState<Obligation[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
   const deleteAccount = async () => {
-    let preview: { ajos: { name: string; unpaidKobo: number; organizer: boolean }[] };
-    try { preview = await api('/v1/users/me/deletion-preview'); }
-    catch (error) { await confirm({ title: 'Could not check your Ajos', message: (error as Error).message, confirmLabel: 'OK' }); return; }
-    const affected = preview.ajos.length ? ` You are in ${preview.ajos.length} Ajo${preview.ajos.length === 1 ? '' : 's'}. Active Ajos you organize will be cancelled. Your past contribution records will remain visible to members.` : '';
-    const ok = await confirm({
-      title: 'Delete your account?',
-      message:
-        "This removes your personal details and sign-ins. Records you share with other people stay so their balances still add up. This can't be undone." + affected,
-      confirmLabel: 'Delete account',
-      destructive: true,
-    });
-    if (!ok) return;
-    try { await api('/v1/users/me', { method: 'DELETE', body: { confirm: true } }); await setTokens(null); router.replace('/'); }
-    catch (error) { await confirm({ title: 'Could not delete account', message: (error as Error).message, confirmLabel: 'OK' }); }
+    setBusy(true);
+    setError('');
+    try {
+      const result = await api<{ ajos: Obligation[] }>('/v1/users/me/deletion-preview');
+      if (result.ajos.length && JSON.stringify(result.ajos) !== JSON.stringify(preview)) {
+        setPreview(result.ajos);
+        return;
+      }
+      const ok = await confirm({
+        title: 'Delete your account?',
+        message: "This removes your personal details and sign-ins. Shared records remain. This can't be undone." +
+          (result.ajos.length ? ' Your open Ajos as organizer will be cancelled. Deletion does not settle unpaid contributions.' : ''),
+        confirmLabel: 'Delete account',
+        destructive: true,
+      });
+      if (!ok) return;
+      await api('/v1/users/me', { method: 'DELETE', body: { confirm: true } });
+      await setTokens(null);
+      router.replace('/');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not check or delete your account. Try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -130,7 +150,24 @@ export function SettingsScreen() {
       </Section>
 
       <View style={styles.actions}>
-        <Button variant="danger" block label="Delete account" onPress={deleteAccount} />
+        {preview ? <>
+          <Text variant="title">Before deleting your account</Text>
+          {preview.map(item => (
+            <Card key={item.id}>
+              <Text variant="label">{item.name}</Text>
+              <Text>{item.hands} {item.hands === 1 ? 'hand' : 'hands'}{item.numbers.length ? ' · Numbers ' + item.numbers.join(', ') : ''}</Text>
+              {item.unpaidKobo > 0 ? <Text color="error">{naira(item.unpaidKobo)} unpaid</Text> : null}
+              {item.pendingKobo > 0 ? <Text>{naira(item.pendingKobo)} awaiting confirmation</Text> : null}
+              <Text color="textSoft">{item.organizer && item.status !== 'COMPLETED'
+                ? 'This Ajo will be cancelled and members notified.'
+                : item.status === 'SETUP' ? 'Your hands and numbers will be released.'
+                : 'Your name will be hidden. Your numbers and payment history will remain.'}</Text>
+            </Card>
+          ))}
+          <Button label="Keep my account" variant="secondary" disabled={busy} onPress={() => setPreview(null)} />
+        </> : null}
+        {error ? <Text color="error" accessibilityLiveRegion="polite">{error}</Text> : null}
+        <Button variant="danger" block loading={busy} label={preview ? 'Continue to deletion' : 'Delete account'} onPress={deleteAccount} />
       </View>
     </Screen>
   );

@@ -1,3 +1,4 @@
+import { AjoRetentionService } from './ajo-retention.service.js';
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { AjoService } from './ajo.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -9,7 +10,7 @@ export class AjoSweeper implements OnModuleInit, OnModuleDestroy {
   private delivery?: Promise<void>;
   private readonly logger = new Logger(AjoSweeper.name);
 
-  constructor(private readonly ajo: AjoService, private readonly notifications: NotificationsService) {}
+  constructor(private readonly retention: AjoRetentionService, private readonly ajo: AjoService, private readonly notifications: NotificationsService) {}
 
   onModuleInit() {
     const run = () => {
@@ -35,7 +36,7 @@ export class AjoSweeper implements OnModuleInit, OnModuleDestroy {
   }
 
   private async tick() {
-    try { await this.ajo.sweep(); await this.notifications.scheduleAjoReminders(); }
+    try { await this.ajo.sweep(); await this.notifications.scheduleAjoReminders(); await this.retention.run(); }
     catch (error) { this.logger.error('Ajo sweep failed', error instanceof Error ? error.stack : String(error)); }
   }
 }
