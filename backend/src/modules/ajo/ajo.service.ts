@@ -235,6 +235,7 @@ export class AjoService {
         for (const cycle of schedule) await tx.ajoCycle.update({ where: { ajoId_number: { ajoId, number: cycle.number } }, data: { opensOn: this.dbDay(cycle.opensOn), dueOn: this.dbDay(cycle.dueOn) } });
       }
       await this.event(tx, ajoId, (await this.person(userId, tx)).id, 'AJO_CHANGED', { name: input.name ?? ajo.name, startsOn: input.startsOn ?? watDayAt(ajo.startsOn) });
+      if (input.startsOn) await this.maybeStart(tx, ajoId);
       return this.detail(userId, ajoId, tx);
     });
   }
@@ -279,16 +280,19 @@ export class AjoService {
 
   private async draw(tx: Tx, ajoId: string) {
     const ajo = await tx.ajo.findUnique({ where: { id: ajoId }, include: { members: true, cycles: true } });
-    if (!ajo || ajo.drawnAt) return;
+    if (!ajo) return;
     const members = ajo.members.filter((member) => member.status === 'JOINED');
     if (members.reduce((count, member) => count + member.hands, 0) !== ajo.slots) return;
-    const available = ajo.cycles.map((cycle) => cycle.number);
+    // A pre-start departure releases only that member's numbers. Preserve the original draw.
+    const available = ajo.cycles.filter(cycle => !cycle.recipientId).map(cycle => cycle.number);
     for (const member of members) {
       const chosen: number[] = [];
-      for (let hand = 0; hand < member.hands; hand++) chosen.push(available.splice(randomInt(available.length), 1)[0]);
+      const held = ajo.cycles.filter(cycle => cycle.recipientId === member.id).length;
+      if (held === member.hands) continue;
+      for (let hand = held; hand < member.hands; hand++) chosen.push(available.splice(randomInt(available.length), 1)[0]);
       await this.assignNumbers(tx, ajo, member, chosen, 'DRAW', null);
     }
-    await tx.ajo.update({ where: { id: ajoId }, data: { drawnAt: new Date() } });
+    if (!ajo.drawnAt) await tx.ajo.update({ where: { id: ajoId }, data: { drawnAt: new Date() } });
   }
 
   async chooseNumbers(userId: string, ajoId: string, memberId: string, numbers: number[]) {
@@ -302,6 +306,9 @@ export class AjoService {
       const memberPicks = ajo.numberMethod === 'MEMBERS_PICK' && member.personId === self.id;
       if (!organizerAssigns && !memberPicks) throw new NotFoundException();
       if (ajo.status !== 'SETUP' || member.status !== 'JOINED') throw new ConflictException({ code: 'AJO_NUMBER_CLOSED' });
+      if (member.numberDeadline && member.numberDeadline <= new Date()) {
+        throw new ConflictException({ code: 'AJO_NUMBER_CLOSED' });
+      }
       await this.assignNumbers(tx, ajo, member, numbers, organizerAssigns ? 'ASSIGNED' : 'PICKED', self.id);
       await this.maybeStart(tx, ajoId);
       return this.detail(userId, ajoId, tx);
@@ -361,14 +368,16 @@ export class AjoService {
     });
   }
 
-  private async maybeStart(tx: Tx, ajoId: string) {
+  private async maybeStart(tx: Tx, ajoId: string, now = new Date()) {
     const ajo = await tx.ajo.findUnique({ where: { id: ajoId }, include: { members: true, cycles: true } });
     if (!ajo || ajo.status !== 'SETUP') return;
     const joined = ajo.members.filter((member) => member.status === 'JOINED');
     if (joined.length < 3 || joined.reduce((count, member) => count + member.hands, 0) !== ajo.slots || ajo.cycles.some((cycle) => !cycle.recipientId)) return;
-    if (watDayAt(ajo.startsOn) < watDayAt(new Date())) return;
-    if (watStartOfDay(watDayAt(ajo.startsOn)) > new Date()) return;
-    await tx.ajo.update({ where: { id: ajoId }, data: { status: 'ACTIVE', startedAt: new Date() } });
+    const startDay = watDayAt(ajo.startsOn);
+    if (now < watStartOfDay(startDay)) return;
+    // A delayed worker can catch up, but late setup requires a new start date.
+    if (ajo.cycles.some(cycle => !cycle.assignedAt || watDayAt(cycle.assignedAt) > startDay)) return;
+    await tx.ajo.update({ where: { id: ajoId }, data: { status: 'ACTIVE', startedAt: now } });
     await tx.ajoMember.updateMany({ where: { ajoId }, data: { numberDeadline: null } });
     await this.event(tx, ajoId, null, 'AJO_STARTED');
   }
@@ -476,9 +485,9 @@ export class AjoService {
   async recordPayout(userId: string, ajoId: string, number: number, input: { amountKobo: number; method: 'TRANSFER' | 'CASH' | 'OTHER'; reference?: string }, key?: string) {
     const self = await this.person(userId);
     return this.performOnce(userId, key, 'POST /v1/ajo/:id/cycles/:number/payouts', { ajoId, number, ...input }, async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "AjoCycle" WHERE "ajoId" = ${ajoId} AND "number" = ${number} FOR UPDATE`;
       const cycle = await tx.ajoCycle.findUnique({ where: { ajoId_number: { ajoId, number } }, include: { ajo: true } });
       if (!cycle || cycle.ajo.organizerId !== userId) throw new NotFoundException();
-      await tx.$queryRaw`SELECT "id" FROM "AjoCycle" WHERE "id" = ${cycle.id} FOR UPDATE`;
       if (!cycle.openedAt || cycle.ajo.status !== 'ACTIVE') throw new ConflictException({ code: 'AJO_CYCLE_NOT_OPEN' });
       const payouts = await tx.ajoPayout.findMany({ where: { cycleId: cycle.id, state: { in: ['PENDING', 'CONFIRMED'] } } });
       const committed = payouts.reduce((sum, payout) => sum + payout.amountKobo, 0n);
@@ -537,10 +546,11 @@ export class AjoService {
     const today = watDayAt(now);
     const dueMembers = await this.db.ajoMember.findMany({ where: { numberDeadline: { lte: now }, status: 'JOINED', ajo: { status: 'SETUP' } }, select: { id: true, ajoId: true } });
     for (const member of dueMembers) await this.expireNumber(member.ajoId, member.id, now);
+    // Recover ready groups before expiring incomplete setups after a worker outage.
+    const startable = await this.db.ajo.findMany({ where: { status: 'SETUP', startsOn: { lte: this.dbDay(today) } }, select: { id: true } });
+    for (const ajo of startable) await this.db.$transaction(async (tx) => { await this.lock(tx, ajo.id); await this.maybeStart(tx, ajo.id, now); });
     const cancellable = await this.db.ajo.findMany({ where: { status: 'SETUP', cancelAfter: { lte: now } }, select: { id: true } });
     for (const ajo of cancellable) await this.cancelExpired(ajo.id, now);
-    const startable = await this.db.ajo.findMany({ where: { status: 'SETUP', startsOn: { lte: this.dbDay(today) } }, select: { id: true } });
-    for (const ajo of startable) await this.db.$transaction(async (tx) => { await this.lock(tx, ajo.id); await this.maybeStart(tx, ajo.id); });
     const opening = await this.db.ajoCycle.findMany({ where: { opensOn: { lte: this.dbDay(today) }, openedAt: null, ajo: { status: 'ACTIVE' } }, select: { id: true } });
     for (const cycle of opening) await this.openCycle(cycle.id, now);
   }
@@ -550,7 +560,7 @@ export class AjoService {
       await this.lock(tx, ajoId);
       const ajo = await tx.ajo.findUnique({ where: { id: ajoId }, include: { cycles: true } });
       const member = await tx.ajoMember.findUnique({ where: { id: memberId } });
-      if (!ajo || ajo.status !== 'SETUP' || !member || !member.numberDeadline || member.numberDeadline > now) return;
+      if (!ajo || ajo.status !== 'SETUP' || !member || member.status !== 'JOINED' || member.ajoId !== ajoId || !member.numberDeadline || member.numberDeadline > now) return;
       const held = ajo.cycles.filter((cycle) => cycle.recipientId === member.id).length;
       const available = ajo.cycles.filter((cycle) => !cycle.recipientId).map((cycle) => cycle.number);
       const missing = member.hands - held;
@@ -567,7 +577,7 @@ export class AjoService {
       }
       await tx.ajoMember.update({ where: { id: member.id }, data: { numberDeadline: null } });
       await this.event(tx, ajoId, null, 'AJO_NUMBER_TIMEOUT', { memberId, numbers: chosen });
-      await this.maybeStart(tx, ajoId);
+      await this.maybeStart(tx, ajoId, now);
     });
   }
 

@@ -1,3 +1,4 @@
+import type { AjoCreateInput } from '../../src/modules/ajo/ajo.schemas.js';
 import { sealAccountNumber } from '../../src/modules/ajo/bank-account-number.js';
 import { NotFoundException } from '@nestjs/common';
 import { randomInt, randomUUID } from 'node:crypto';
@@ -6,7 +7,7 @@ import { PrismaClient } from '../../src/generated/prisma/client.js';
 import { PrismaService } from '../../src/modules/prisma/prisma.service.js';
 import { AjoService } from '../../src/modules/ajo/ajo.service.js';
 import { NotificationsService } from '../../src/modules/notifications/notifications.service.js';
-import { watDayAt } from '../../src/modules/ajo/ajo-schedule.js';
+import { watDayAt, watStartOfDay } from '../../src/modules/ajo/ajo-schedule.js';
 
 const databaseUrl = process.env.AJO_TEST_DATABASE_URL;
 const run = databaseUrl ? describe : describe.skip;
@@ -23,8 +24,7 @@ run('Ajo database flow', () => {
     vi.stubEnv('BANK_ACCOUNT_ENCRYPTION_KEY', bankKey);
     await db.$connect();
   });
-  afterAll(async () => {
-    vi.unstubAllEnvs();
+  afterEach(async () => {
     if (ajoId) {
       const cycles = await db.ajoCycle.findMany({ where: { ajoId }, select: { id: true } });
       const cycleIds = cycles.map((cycle) => cycle.id);
@@ -43,6 +43,11 @@ run('Ajo database flow', () => {
     await db.payoutAccount.deleteMany({ where: { userId: { in: users } } });
     await db.person.deleteMany({ where: { userId: { in: users } } });
     await db.user.deleteMany({ where: { id: { in: users } } });
+    users.length = 0;
+    ajoId = '';
+  }, 30_000);
+  afterAll(async () => {
+    vi.unstubAllEnvs();
     await db.$disconnect();
   });
 
@@ -53,6 +58,163 @@ run('Ajo database flow', () => {
     await db.payoutAccount.create({ data: { userId: user.id, bankCode: '000', bankName: 'Test Bank', accountNumberEnc: sealAccountNumber('0123451234', bankKey), accountLast4: '1234', accountName: 'TEST USER', verifiedAt: new Date() } });
     return user;
   }
+
+  async function rotation(numberMethod: AjoCreateInput['numberMethod'], startsOn = watDayAt(new Date())) {
+    const organizer = await createUser('+234801' + suffix);
+    const first = await createUser('+234802' + suffix);
+    const second = await createUser('+234803' + suffix);
+    const created = await service.create(organizer.id, {
+      name: 'Concurrent rotation', amountKobo: 10_000, slots: 4, frequency: 'WEEKLY',
+      startsOn, weekdays: [], daysToPay: 3, numberMethod, organizerHands: 2,
+      members: [
+        { name: 'First', phone: first.phoneE164!, hands: 1 },
+        { name: 'Second', phone: second.phoneE164!, hands: 1 },
+      ],
+    }, randomUUID());
+    ajoId = created.id;
+    await Promise.all([service.join(first.id, ajoId), service.join(second.id, ajoId)]);
+    const members = await db.ajoMember.findMany({
+      where: { ajoId }, include: { person: true }, orderBy: { joinPosition: 'asc' },
+    });
+    expect(members.map(member => member.joinPosition)).toEqual([1, 3, 4]);
+    return { organizer, members };
+  }
+
+  async function oneWinner<T>(requests: Promise<T>[], code: string) {
+    const results = await Promise.allSettled(requests);
+    const successes = results.filter(result => result.status === 'fulfilled');
+    expect(successes).toHaveLength(1);
+    expect(results.find(result => result.status === 'rejected')).toMatchObject({
+      reason: { response: { code } },
+    });
+    return successes[0].value;
+  }
+
+  async function slots() {
+    return db.ajoCycle.findMany({ where: { ajoId }, orderBy: { number: 'asc' } });
+  }
+
+  it('serializes member picks and opens each cycle only once across workers', async () => {
+    const { organizer, members: [owner, a, b] } = await rotation('MEMBERS_PICK');
+    await service.chooseNumbers(organizer.id, ajoId, owner.id, [1, 2]);
+    const choose = (member: typeof a, n: number) =>
+      service.chooseNumbers(member.person.userId!, ajoId, member.id, [n]);
+    await oneWinner([choose(a, 3), choose(b, 3)], 'AJO_NUMBER_UNAVAILABLE');
+    const winner = (await slots())[2].recipientId;
+    expect([a.id, b.id]).toContain(winner);
+    await choose(winner === a.id ? b : a, 4);
+    expect((await slots()).map(c => c.assignedVia)).toEqual(Array(4).fill('PICKED'));
+    await Promise.all([service.sweep(), service.sweep()]);
+    expect(await db.activityEvent.count({ where: { ajoId, action: 'AJO_STARTED' } })).toBe(1);
+    expect(await db.activityEvent.count({ where: { ajoId, action: 'AJO_CYCLE_OPEN' } })).toBe(1);
+    expect(await db.ajoContribution.count({ where: { cycleId: (await slots())[0].id } })).toBe(3);
+  }, 60_000);
+
+  it.each(['ORGANIZER_ASSIGNS', 'MEMBERS_PICK'] as const)(
+    'honors the deadline once and preserves partial assignments for %s', async method => {
+      const { organizer, members: [owner, a, b] } = await rotation(method);
+      const target = method === 'ORGANIZER_ASSIGNS' ? organizer.id : a.person.userId!;
+      await service.chooseNumbers(organizer.id, ajoId, owner.id, [2]);
+      const deadline = new Date(Date.now() - 1000);
+      await db.ajoMember.updateMany({ where: { ajoId }, data: { numberDeadline: deadline } });
+      await expect(service.chooseNumbers(target, ajoId, a.id, [3])).rejects.toMatchObject({
+        response: { code: 'AJO_NUMBER_CLOSED' },
+      });
+      await service.sweep(new Date(deadline.getTime() - 1));
+      expect((await slots()).filter(c => c.recipientId)).toHaveLength(1);
+      await Promise.all([service.sweep(deadline), service.sweep(deadline)]);
+      const result = await slots();
+      expect(result[1].assignedVia).toBe(method === 'ORGANIZER_ASSIGNS' ? 'ASSIGNED' : 'PICKED');
+      expect(result.filter(c => c.assignedVia === 'TIMEOUT')).toHaveLength(3);
+      const owners = result.map(c => c.recipientId);
+      const expected = [owner.id, owner.id, a.id, b.id];
+      if (method === 'ORGANIZER_ASSIGNS') expect(owners).toEqual(expected);
+      else expect(owners).toEqual(expect.arrayContaining([owner.id, a.id, b.id]));
+      expect(owners.filter(id => id === owner.id)).toHaveLength(2);
+      expect(await db.ajoMember.count({ where: { ajoId, numberDeadline: { not: null } } })).toBe(0);
+      expect(await db.activityEvent.count({ where: { ajoId, action: 'AJO_NUMBER_TIMEOUT' } })).toBe(3);
+    }, 60_000,
+  );
+
+  it('preserves a random draw on replacement and starts at WAT midnight', async () => {
+    const tomorrow = watDayAt(new Date(Date.now() + 86_400_000));
+    const { organizer, members: [owner, a, b] } = await rotation('RANDOM', tomorrow);
+    const original = await slots();
+    expect(original.map(c => c.recipientId)).toEqual(expect.arrayContaining([owner.id, a.id, b.id]));
+    expect(original.filter(c => c.recipientId === owner.id)).toHaveLength(2);
+    expect(original.every(c => c.assignedVia === 'DRAW')).toBe(true);
+    const drawn = await db.ajo.findUniqueOrThrow({ where: { id: ajoId } });
+    expect(drawn.drawnAt).not.toBeNull();
+    await service.leave(a.person.userId!, ajoId);
+    const replacement = await createUser('+234804' + suffix);
+    const invite = await service.invite(organizer.id, ajoId, { name: 'Replacement', phone: replacement.phoneE164!, hands: 1 });
+    await service.join(replacement.id, ajoId);
+    expect((await slots()).map(c => c.recipientId)).toEqual(original.map(c => c.recipientId === a.id ? invite.id : c.recipientId));
+    const midnight = watStartOfDay(tomorrow);
+    await service.sweep(new Date(midnight.getTime() - 1));
+    expect((await db.ajo.findUniqueOrThrow({ where: { id: ajoId } })).status).toBe('SETUP');
+    await service.sweep(midnight);
+    expect(await db.ajo.findUniqueOrThrow({ where: { id: ajoId } })).toMatchObject({
+      status: 'ACTIVE', startedAt: midnight, drawnAt: drawn.drawnAt,
+    });
+  }, 60_000);
+
+  it('recovers a ready rotation even if the worker missed the setup expiry date', async () => {
+    const tomorrow = watDayAt(new Date(Date.now() + 86_400_000));
+    await rotation('JOIN_ORDER', tomorrow);
+    const recovery = new Date(watStartOfDay(tomorrow).getTime() + 14 * 86_400_000);
+    await service.sweep(recovery);
+    expect((await db.ajo.findUniqueOrThrow({ where: { id: ajoId } })).status).toBe('ACTIVE');
+    expect((await slots()).filter(c => c.openedAt)).toHaveLength(3);
+  }, 60_000);
+
+  it('requires a new date when setup finishes late, then starts on rescheduling', async () => {
+    const { organizer, members } = await rotation('ORGANIZER_ASSIGNS');
+    const yesterday = watDayAt(new Date(Date.now() - 86_400_000));
+    await db.ajo.update({ where: { id: ajoId }, data: { startsOn: new Date(yesterday) } });
+    for (const member of members) {
+      const numbers = Array.from({ length: member.hands }, (_, i) => member.joinPosition! + i);
+      await service.chooseNumbers(organizer.id, ajoId, member.id, numbers);
+    }
+    await service.sweep();
+    expect((await db.ajo.findUniqueOrThrow({ where: { id: ajoId } })).status).toBe('SETUP');
+    const updated = await service.edit(organizer.id, ajoId, { startsOn: watDayAt(new Date()) });
+    expect(updated.status).toBe('ACTIVE');
+  }, 60_000);
+
+  it('serializes claims, decisions and partial payouts while replaying retries', async () => {
+    const { organizer, members: [owner, a, b] } = await rotation('JOIN_ORDER');
+    expect((await slots()).map(c => c.recipientId)).toEqual([owner.id, owner.id, a.id, b.id]);
+    await service.sweep(new Date(Date.now() + 21 * 86_400_000));
+    const cycle = (await slots())[3];
+    const contribution = await db.ajoContribution.findUniqueOrThrow({
+      where: { cycleId_memberId: { cycleId: cycle.id, memberId: a.id } },
+    });
+    const claim = () => service.claimPayment(a.person.userId!, contribution.id, { method: 'TRANSFER' }, randomUUID());
+    const payment = await oneWinner([claim(), claim()], 'AJO_PAYMENT_ALREADY_ACTIVE');
+    expect(await db.ajoPayment.count({ where: { contributionId: contribution.id } })).toBe(1);
+    await oneWinner([
+      service.decidePayment(organizer.id, payment.id, 'confirm'),
+      service.decidePayment(organizer.id, payment.id, 'reject', 'Not received'),
+    ], 'AJO_PAYMENT_STATE_CHANGED');
+
+    const send = (amountKobo: number, key = randomUUID()) =>
+      service.recordPayout(organizer.id, ajoId, 4, { method: 'TRANSFER', amountKobo }, key);
+    const key = randomUUID();
+    const [partial, replay] = await Promise.all([send(10_000, key), send(10_000, key)]);
+    expect(partial.id).toBe(replay.id);
+    await expect(send(20_000, key)).rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_BODY_MISMATCH' } });
+    const recipient = b.person.userId!;
+    await expect(service.decidePayout(a.person.userId!, partial.id, 'confirm')).rejects.toThrow(NotFoundException);
+    await service.decidePayout(recipient, partial.id, 'confirm');
+    expect((await db.ajo.findUniqueOrThrow({ where: { id: ajoId } })).status).toBe('ACTIVE');
+    const remainder = await oneWinner([send(30_000), send(30_000)], 'AJO_PAYOUT_EXCEEDS_POT');
+    expect(await db.ajoPayout.count({ where: { cycleId: cycle.id } })).toBe(2);
+    const confirm = () => service.decidePayout(recipient, remainder.id, 'confirm');
+    await oneWinner([confirm(), confirm()], 'AJO_PAYOUT_STATE_CHANGED');
+    expect((await db.ajo.findUniqueOrThrow({ where: { id: ajoId } })).status).toBe('COMPLETED');
+    expect(await db.activityEvent.count({ where: { ajoId, action: 'AJO_COMPLETED' } })).toBe(1);
+  }, 60_000);
 
   it('enforces role and account visibility across invitations, payments and payouts without ledger entries', async () => {
     const ledgerBefore = await db.ledgerLine.count();

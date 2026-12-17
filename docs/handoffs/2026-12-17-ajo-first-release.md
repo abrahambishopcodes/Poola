@@ -5,7 +5,8 @@
 - Continue PR #28. The local merge uses UsersModule for profile, phone verification, bank lookup and payout setup. The deletion preview and confirmed deletion include Ajo hooks.
 - Read the profile from GET /v1/users/me (nested user, top-level personId and payoutAccount). Fetch banks from GET /v1/banks. Save the confirmed bankCode, accountNumber and accountName, then persist the returned session. A deferred lookup also rotates the session.
 - New records prefer PAYOUT_ACCOUNT_ENCRYPTION_KEY. BANK_ACCOUNT_ENCRYPTION_KEY supports the original Ajo format. Keep the matching key available for each existing format.
-- Privacy checks now cover invite-only terms, joined member rosters, transfer references and reasons, activity redaction, unrelated-user denial, and bank access during payment and payout transitions. Mobile clears bank details on blur. Concurrent transitions and device testing still need coverage.
+- Privacy checks now cover invite-only terms, joined member rosters, transfer references and reasons, activity redaction, unrelated-user denial, and bank access during payment and payout transitions. Mobile clears bank details on blur. Device testing remains outstanding.
+- The PostgreSQL suite covers concurrent joins, competing picks, overlapping sweepers, partial hand timeouts, random replacement, WAT start boundaries, payment decisions, retry keys and payout caps. Run against an isolated database because the sweeper advances time for all eligible groups. A replacement inherits released slots without changing other members? numbers. A delayed worker can start an Ajo that was ready on time. A group whose numbers were assigned late needs a new start date.
 
 ## Next session purpose
 
@@ -15,7 +16,7 @@ Finish and verify the approved Ajo first release before recommending a merge or 
 
 - Done: Core Ajo schema and additive migration; schedule, setup, invites, joining, numbers, cycles, payments, payouts, activity, reports, staff routes, notification service, bank verification and encrypted account storage, account deletion hooks; mobile sign-in, onboarding, Ajo creation/list/detail/cycle/activity, notification settings and deletion request.
 - Done: Changes are committed on `codex/ajo-full-implementation` in `/Users/abba/Desktop/Poola`.
-- In progress: Complete mobile setup controls, home next actions, privacy and concurrency coverage, push/session lifecycle, support operations, and copy updates.
+- In progress: Complete mobile setup controls, home next actions, push/session lifecycle, support operations, and copy updates.
 - Not started: Device push checks on iOS and Android, staging runbook exercise, legal review and launch signoff.
 - **Not merge ready:** Passing automated tests cover only part of the product contract. The PR is for review and continuation.
 
@@ -65,7 +66,7 @@ Last local results: 32 backend unit tests passed; 2 end-to-end tests passed agai
 
 ## Open questions
 
-- [ ] Verify all four number methods, timeout, date boundaries and concurrent state transitions against the database.
+- [x] Verify all four number methods, timeout, date boundaries and concurrent state transitions against the database.
 - [x] Audit role-scoped Ajo/cycle responses and account-number access; test unrelated-user denial.
 - [ ] Complete mobile edit/setup, home next action and remaining invite/payment/payout failure states.
 - [ ] Revoke push devices on session logout/revocation; test quiet hours, reminder caps, retry and account-change notices.
