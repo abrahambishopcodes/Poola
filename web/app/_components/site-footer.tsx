@@ -68,8 +68,7 @@ export function SiteFooter() {
           &copy; <CopyrightYear /> {BRAND.name}
         </p>
         <p className="max-w-[60ch]">
-          {BRAND.name} is not a bank and doesn&rsquo;t hold your money. People pay each
-          other, the group owner or the ajo organizer directly.
+          {BRAND.name} is not a bank and doesn&rsquo;t hold your money. Ajo members pay the organizer, who pays the recipient outside the app.
         </p>
       </div>
     </footer>

@@ -67,6 +67,8 @@ model User {
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   deletedAt        DateTime?
+  isStaff          Boolean            @default(false)
+  ajoRestrictedAt  DateTime?
 
   identities     AuthIdentity[]
   sessions       Session[]
@@ -80,6 +82,7 @@ model User {
   organizedAjos  Ajo[]
   pushDevices    PushDevice[]
   notifications  Notification[]
+  staffActions   AjoStaffAction[]
   person         Person?         @relation("Person_user")
 }
 
@@ -117,6 +120,8 @@ model Session {
   createdAt        DateTime        @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  pushDevices PushDevice[]
 
   @@index([userId, revokedAt])
   @@index([tokenFamilyId])
@@ -542,6 +547,14 @@ enum AjoPaymentState {
   REVERSED
 }
 
+enum AjoNumberSource {
+  DRAW
+  JOIN_ORDER
+  ASSIGNED
+  PICKED
+  TIMEOUT
+}
+
 model Ajo {
   id           String          @id @default(uuid(7))
   name         String
@@ -554,8 +567,12 @@ model Ajo {
   daysToPay    Int? // null for daily, which is due the same day
   numberMethod AjoNumberMethod
   status       AjoStatus       @default(SETUP)
+  termsLockedAt DateTime?
+  cancelAfter  DateTime?
+  drawnAt      DateTime?
   startedAt    DateTime?
   endedAt      DateTime?
+  closedByStaffAt DateTime?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
@@ -565,8 +582,10 @@ model Ajo {
   cycles  AjoCycle[]
   events  ActivityEvent[]
   reports Report[]
+  staffActions AjoStaffAction[]
 
   @@index([organizerId])
+  @@index([status, cancelAfter])
 }
 
 model AjoMember {
@@ -574,11 +593,15 @@ model AjoMember {
   ajoId          String
   personId       String // Person
   displayName    String
+  invitedById    String
   hands          Int             @default(1)
   status         AjoMemberStatus @default(INVITED)
   joinPosition   Int? // first position, counted in hands
   numberDeadline DateTime? // end of the 1-hour timer
+  termsAcceptedAt DateTime?
+  termsSnapshot Json?
   joinedAt       DateTime?
+  leftAt         DateTime?
 
   ajo    Ajo    @relation(fields: [ajoId], references: [id], onDelete: Restrict)
   person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
@@ -588,6 +611,7 @@ model AjoMember {
 
   @@unique([ajoId, personId])
   @@index([personId, status])
+  @@index([numberDeadline])
 }
 
 model AjoCycle {
@@ -595,6 +619,9 @@ model AjoCycle {
   ajoId       String
   number      Int
   recipientId String? // AjoMember who holds this number
+  assignedVia AjoNumberSource?
+  assignedAt DateTime?
+  assignedById String?
   opensOn     DateTime? @db.Date // set at the start
   dueOn       DateTime? @db.Date
   openedAt    DateTime?
@@ -606,7 +633,7 @@ model AjoCycle {
   payouts       AjoPayout[]
 
   @@unique([ajoId, number])
-  @@index([opensOn])
+  @@index([opensOn, openedAt])
 }
 
 model AjoContribution {
@@ -628,7 +655,11 @@ model AjoPayment {
   contributionId String
   method         PaymentMethod // from the expenses spec, never WAIVER
   state          AjoPaymentState
+  amountKobo     BigInt
+  reference      String?
   recordedById   String // Person
+  decidedById    String?
+  rejectReason   String?
   decidedAt      DateTime?
   createdAt      DateTime        @default(now())
 
@@ -644,6 +675,10 @@ model AjoPayout {
   amountKobo BigInt
   method     PaymentMethod
   state      AjoPaymentState
+  reference  String?
+  recordedById String
+  decidedById String?
+  rejectReason String?
   decidedAt  DateTime?
   createdAt  DateTime        @default(now())
 
@@ -658,6 +693,9 @@ enum ReportReason {
   UNKNOWN_PERSON
   NOT_MINE
   HARASSMENT
+  NO_PAYOUT
+  PAYMENT_REJECTED
+  SUSPECTED_SCAM
   OTHER
 }
 
@@ -728,14 +766,39 @@ model Notification {
   data      Json
   readAt    DateTime?
   sentAt    DateTime?
+  deliverAfter DateTime @default(now())
+  attempts Int @default(0)
+  lastError String?
   createdAt DateTime         @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  deliveries PushDelivery[]
+
   @@index([userId, createdAt])
+  @@index([deliverAfter, sentAt])
+}
+
+model PushDelivery {
+  notificationId String
+  deviceId       String
+  ticketId       String
+  checkAfter     DateTime?
+  acceptedAt     DateTime @default(now())
+  error          String?
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  device       PushDevice   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, deviceId])
+  @@index([checkAfter])
+  @@index([deviceId])
 }
 
 model PushDevice {
+  sessionId  String?
+  session    Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  deliveries PushDelivery[]
   id         String         @id @default(uuid(7))
   userId     String
   token      String         @unique
@@ -746,6 +809,21 @@ model PushDevice {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessionId])
+}
+
+model AjoStaffAction {
+  id String @id @default(uuid(7))
+  ajoId String
+  staffUserId String
+  action String
+  note String?
+  createdAt DateTime @default(now())
+
+  ajo Ajo @relation(fields: [ajoId], references: [id], onDelete: Restrict)
+  staff User @relation(fields: [staffUserId], references: [id], onDelete: Restrict)
+
+  @@index([ajoId, createdAt])
 }
 
 model IdempotencyKey {

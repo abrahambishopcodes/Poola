@@ -59,7 +59,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
 
     const payload: ApiResponse<null> = {
       data: null,
-      status,
+      status: 'error',
       message,
       error: details === undefined ? { code } : { code, details },
     };

@@ -358,12 +358,30 @@ export class AuthService {
     return response;
   }
 
-  async logout(userId: string, sessionId: string) {
-    await this.prisma.session.updateMany({
-      where: { id: sessionId, userId, revokedAt: null },
-      data: { revokedAt: new Date(), revokedReason: 'LOGOUT' },
+  private async endSession(userId: string, sessionId: string, reason: 'LOGOUT' | 'REVOKED_BY_USER') {
+    // A refresh racing a sign-out can replace the session ID while the request is in flight.
+    const ended = await this.prisma.$transaction(async tx => {
+      const ids: string[] = [];
+      let id: string | null = sessionId;
+      while (id) {
+        const rows: { replacedById: string | null }[] = await tx.$queryRaw`
+          UPDATE "Session" SET "revokedAt" = NOW(), "revokedReason" = ${reason}
+          WHERE id = ${id} AND "userId" = ${userId} AND "revokedAt" IS NULL
+          RETURNING "replacedById"`;
+        if (!rows.length) break;
+        ids.push(id);
+        id = rows[0].replacedById;
+      }
+      return ids;
     });
-    await this.redis.set(`auth:session:revoked:${sessionId}`, '1', { EX: 900 });
+    for (const id of ended) {
+      await this.redis.set(`auth:session:revoked:${id}`, '1', { EX: 900 });
+    }
+    return ended.length;
+  }
+
+  async logout(userId: string, sessionId: string) {
+    await this.endSession(userId, sessionId, 'LOGOUT');
     await this.writeAudit({ userId, event: 'LOGOUT' });
     return { success: true };
   }
@@ -412,13 +430,8 @@ export class AuthService {
   }
 
   async revokeSession(userId: string, sessionId: string) {
-    const result = await this.prisma.session.updateMany({
-      where: { id: sessionId, userId, revokedAt: null },
-      data: { revokedAt: new Date(), revokedReason: 'REVOKED_BY_USER' },
-    });
-    if (result.count === 0)
+    if (!(await this.endSession(userId, sessionId, 'REVOKED_BY_USER')))
       throw new NotFoundException({ code: 'AUTH_SESSION_NOT_FOUND' });
-    await this.redis.set(`auth:session:revoked:${sessionId}`, '1', { EX: 900 });
     await this.writeAudit({ userId, event: 'SESSION_REVOKED' });
     return { success: true };
   }
@@ -540,6 +553,7 @@ export class AuthService {
     const onboarded =
       user.phoneVerifiedAt !== null &&
       user.firstName !== null &&
+      user.lastName !== null &&
       (payoutAccount !== null || user.payoutDeferredAt !== null);
     const accessToken = await this.tokens.signAccessToken({
       sub: user.id,
@@ -548,6 +562,26 @@ export class AuthService {
       onboarded,
     });
     return { accessToken, refreshToken };
+  }
+
+  async reissueForUser(
+    user: User,
+    previousSessionId: string,
+    request: Request,
+  ) {
+    await this.prisma.session.updateMany({
+      where: { id: previousSessionId, userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date(), revokedReason: 'ONBOARDING_UPDATED' },
+    });
+    await this.redis.set(`auth:session:revoked:${previousSessionId}`, '1', {
+      EX: 900,
+    });
+    const session = await this.createSession(user, undefined, request);
+    return {
+      ...session,
+      user: this.publicUser(user),
+      onboarding: await this.onboarding(user),
+    };
   }
 
   private publicUser(user: User) {
@@ -571,7 +605,7 @@ export class AuthService {
     });
     return {
       requiresPhone: user.phoneVerifiedAt === null,
-      requiresProfile: user.firstName === null,
+      requiresProfile: user.firstName === null || user.lastName === null,
       requiresPayoutAccount:
         payoutAccount === null && user.payoutDeferredAt === null,
     };

@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../generated/prisma/client.js';
@@ -6,7 +6,7 @@ import { PrismaClient } from '../../generated/prisma/client.js';
 @Injectable()
 export class PrismaService
   extends PrismaClient
-  implements OnModuleInit, OnModuleDestroy
+  implements OnModuleInit, OnApplicationShutdown
 {
   constructor(config: ConfigService) {
     super({
@@ -20,7 +20,8 @@ export class PrismaService
     await this.$connect();
   }
 
-  async onModuleDestroy() {
+  // Let module destroy hooks drain scheduled work before closing the pool.
+  async onApplicationShutdown() {
     await this.$disconnect();
   }
 }

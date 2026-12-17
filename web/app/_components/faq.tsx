@@ -11,11 +11,11 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: `Does ${BRAND.name} hold my money?`,
-    a: `No. You pay each other directly: the person you owe, the owner of a contribution group or the organizer of an ajo. ${BRAND.name} keeps the record. We plan to hold group and ajo money only through a licensed partner, and we'll say so clearly when that starts.`,
+    a: `No. You pay the person you owe or the owner of a contribution group directly. In an ajo, members pay the organizer, who pays the recipient. All transfers happen outside ${BRAND.name}.`,
   },
   {
     q: "How does an ajo work?",
-    a: "The organizer sets the amount, the number of slots, how often people pay and the start date. Each slot gets a number, which is its turn to collect. Every cycle, everyone pays the organizer and taps I've paid, and the organizer confirms. Then the organizer sends the pot to that cycle's number, who confirms receiving it.",
+    a: "Each hand gives you one turn to collect. You pay for every hand each cycle, even on your turn. For example, with six hands at ₦1,000 each, the pot is ₦6,000. The organizer confirms contributions and records payouts. Check your bank account before confirming what you received.",
   },
   {
     q: `Does ${BRAND.name} guarantee an ajo or a contribution group?`,

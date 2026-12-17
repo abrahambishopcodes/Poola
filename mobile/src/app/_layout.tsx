@@ -54,6 +54,8 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false, gestureEnabled: false }} />
+            <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
+            <Stack.Screen name="onboarding" options={{ title: 'Set up your account' }} />
             <Stack.Screen name="add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
             <Stack.Screen name="person/[id]" options={{ title: 'Shared expenses' }} />
             <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />

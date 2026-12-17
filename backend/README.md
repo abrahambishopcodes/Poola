@@ -9,7 +9,7 @@ The API server for Poola: accounts, expenses, groups, ajo, payments and notifica
 | Framework      | [NestJS 12](https://docs.nestjs.com) on Express, ESM only                 |
 | Database       | PostgreSQL 18                                                             |
 | ORM            | [Prisma 7](https://www.prisma.io/docs) with the `pg` driver adapter       |
-| Queues / cache | Redis 8 (for BullMQ ajo and notification jobs, caching and rate limiting) |
+| Jobs and cache | PostgreSQL for Ajo timers and notification delivery. Redis 8 for caching and rate limiting. |
 | Config         | `@nestjs/config`, reading `.env`                                          |
 | Tests          | Vitest (unit and e2e)                                                     |
 | Lint / format  | oxlint, Prettier                                                          |
@@ -46,6 +46,7 @@ pnpm start:dev
 | Variable                                                  | Default                      | Used by                           |
 | --------------------------------------------------------- | ---------------------------- | --------------------------------- |
 | `PORT`                                                    | `5500`                       | The API server                    |
+| `SWAGGER_ENABLED`                                         | `false`                       | Enable API docs in production      |
 | `DATABASE_URL`                                            | none                         | The API. Neon's **pooled** URL    |
 | `DIRECT_URL`                                              | falls back to `DATABASE_URL` | Prisma CLI. Neon's **direct** URL |
 | `REDIS_PORT`                                              | `6379`                       | Docker Compose (host port)        |
@@ -110,7 +111,11 @@ This is one test database for the whole team:
 
 ### API response shape
 
-Successful responses use `{ data, status, message, error: null }`. Errors use `{ data: null, status, message, error: { code, details? } }`. The HTTP middleware adds an `X-Request-Id` header and logs the method, route template, status and duration without logging request bodies or dynamic path values.
+Successful responses use `{ data, status: "success", message, error: null }`. Errors use `{ data: null, status: "error", message, error: { code, details? } }`. The numeric HTTP status code stays in the HTTP response and is not duplicated in the body. The HTTP middleware adds an `X-Request-Id` header and logs the method, route template, HTTP status code and duration without logging request bodies or dynamic path values.
+
+### OpenAPI reference
+
+In development and test environments, the generated Swagger UI is available at `http://localhost:5500/docs`; download the OpenAPI JSON at `/docs-json` (YAML at `/docs-yaml`). The document is generated from Nest route metadata and the Zod request schemas in the controllers. Protected routes declare bearer authentication in the UI. In production, docs are disabled by default; set `SWAGGER_ENABLED=true` to enable them and restrict access at the ingress or API gateway.
 
 ### Changing the schema
 
