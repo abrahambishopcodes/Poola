@@ -1,4 +1,4 @@
-import { Contact } from 'expo-contacts';
+import { Contact, requestPermissionsAsync } from 'expo-contacts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -43,6 +43,7 @@ export function AddExpenseScreen() {
   const params = useLocalSearchParams<{ personId?: string }>();
   const { people: storedPeople } = useExpensesStore();
 
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('FOOD');
@@ -147,6 +148,11 @@ export function AddExpenseScreen() {
 
   const addContact = async () => {
     try {
+      const { status } = await requestPermissionsAsync();
+      if (status !== 'granted') {
+        snackbar.show({ message: 'Allow contacts permission to pick from your phone.' });
+        return;
+      }
       const contact = await Contact.presentPicker();
       if (!contact) return;
       const [name, emails, phones] = await Promise.all([
@@ -154,8 +160,8 @@ export function AddExpenseScreen() {
         contact.getEmails(),
         contact.getPhones(),
       ]);
-      const email = emails[0]?.address;
-      const phone = phones[0]?.number;
+      const email = emails?.[0]?.address;
+      const phone = phones?.[0]?.number;
       addPerson({
         id: `contact:${contact.id}`,
         name: name || email || phone || 'Contact',
@@ -178,6 +184,29 @@ export function AddExpenseScreen() {
     setParticipants((all) =>
       isParticipant ? all.filter((item) => item !== id) : [...all, id],
     );
+  };
+
+  const goNext = () => {
+    if (step === 1) {
+      if (!description.trim()) return setError('Add a description for this expense.');
+      if (totalKobo <= 0) return setError('Enter an amount above ₦0.');
+      setError('');
+      setStep(2);
+      return;
+    }
+    if (step === 2) {
+      if (!participants.length) return setError('Choose at least one person to split with.');
+      if (!participants.some((id) => id !== 'you')) {
+        return setError('Add and select at least one other person to share this bill with.');
+      }
+      setError('');
+      setStep(3);
+    }
+  };
+
+  const goBack = () => {
+    setError('');
+    setStep((s) => (s === 3 ? 2 : 1));
   };
 
   const submit = () => {
@@ -238,110 +267,219 @@ export function AddExpenseScreen() {
     router.back();
   };
 
+  const stepTitle =
+    step === 1 ? 'What & how much' : step === 2 ? 'Shared with who' : "How it's split";
+
   return (
     <Screen
       footer={
         <View style={styles.footerActions}>
-          <Button
-            label={groupName ? `Group: ${groupName}` : 'Add to group'}
-            variant="secondary"
-            size="sm"
-            icon="people"
-            onPress={() => setGroupSheetOpen(true)}
-          />
-          <Button label="Add expense" onPress={submit} block arrow />
+          {step === 3 ? (
+            <Button
+              label={groupName ? `Group: ${groupName}` : 'Add to group'}
+              variant="secondary"
+              size="sm"
+              icon="people"
+              onPress={() => setGroupSheetOpen(true)}
+            />
+          ) : null}
+          {step === 1 ? (
+            <Button label="Next" onPress={goNext} block arrow />
+          ) : (
+            <View style={styles.footerRow}>
+              <Button label="Back" variant="secondary" onPress={goBack} />
+              <View style={styles.footerPrimary}>
+                <Button
+                  label={step === 2 ? 'Next' : 'Add expense'}
+                  onPress={step === 2 ? goNext : submit}
+                  block
+                  arrow
+                />
+              </View>
+            </View>
+          )}
         </View>
       }
     >
       <View style={styles.form}>
-        <TextField
-          label="Bill for what"
-          placeholder="Transport money, suya, groceries…"
-          value={description}
-          onChangeText={(v) => {
-            setDescription(v);
-            if (error) setError('');
-          }}
-          returnKeyType="next"
-        />
-
-        <TextField
-          label="Total amount"
-          placeholder="0.00"
-          prefix="₦"
-          value={amount}
-          onChangeText={(v) => {
-            setAmount(v.replace(/[^\d.]/g, ''));
-            if (error) setError('');
-          }}
-          keyboardType="decimal-pad"
-        />
-
-        <View style={styles.section}>
-          <Text variant="labelSm" color="textSoft">
-            Category
-          </Text>
-          <View style={styles.categoryWrap}>
-            {EXPENSE_CATEGORIES.map((cat) => {
-              const active = category === cat.value;
-              return (
-                <Pressable
-                  key={cat.value}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => setCategory(cat.value)}
-                  style={[styles.categoryPill, active && styles.categoryPillActive]}
-                >
-                  <Text variant="labelSm" color={active ? 'textOnPrimary' : 'textSoft'}>
-                    {cat.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+        <View style={styles.stepHeader}>
+          <View style={styles.stepMeta}>
+            <Text variant="labelSm" color="textMute">
+              Step {step} of 3
+            </Text>
+            <Text variant="label" color="text">
+              {stepTitle}
+            </Text>
+          </View>
+          <View style={styles.stepBars}>
+            {([1, 2, 3] as const).map((s) => (
+              <View
+                key={s}
+                style={[styles.stepBar, s <= step && styles.stepBarActive]}
+              />
+            ))}
           </View>
         </View>
 
-        <View style={styles.section}>
-          <View style={styles.heading}>
-            <Text variant="label" color="text">
-              Add people
-            </Text>
-            <Text variant="caption" color="textMute">
-              Who is on this bill?
-            </Text>
-          </View>
+        {step === 1 ? (
+          <>
+            <TextField
+              label="Bill for what"
+              placeholder="Transport money, suya, groceries…"
+              value={description}
+              onChangeText={(v) => {
+                setDescription(v);
+                if (error) setError('');
+              }}
+              returnKeyType="next"
+              autoFocus
+            />
 
-          <View style={styles.addPerson}>
-            <View style={styles.addInput}>
-              <TextField
-                label="Name, phone, or email"
-                placeholder="e.g. Faith Andrew or faith@email.com"
-                value={newPersonInput}
-                onChangeText={setNewPersonInput}
-                onSubmitEditing={addPersonByNameOrEmail}
-                autoCapitalize="words"
-                autoCorrect={false}
-                returnKeyType="done"
+            <TextField
+              label="Total amount"
+              placeholder="0.00"
+              prefix="₦"
+              value={amount}
+              onChangeText={(v) => {
+                setAmount(v.replace(/[^\d.]/g, ''));
+                if (error) setError('');
+              }}
+              keyboardType="decimal-pad"
+            />
+
+            <View style={styles.section}>
+              <Text variant="labelSm" color="textSoft">
+                Category
+              </Text>
+              <View style={styles.categoryWrap}>
+                {EXPENSE_CATEGORIES.map((cat) => {
+                  const active = category === cat.value;
+                  return (
+                    <Pressable
+                      key={cat.value}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => setCategory(cat.value)}
+                      style={[styles.categoryPill, active && styles.categoryPillActive]}
+                    >
+                      <Text variant="labelSm" color={active ? 'textOnPrimary' : 'textSoft'}>
+                        {cat.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </>
+        ) : null}
+
+        {step === 2 ? (
+          <>
+            <View style={styles.section}>
+              <View style={styles.heading}>
+                <Text variant="label" color="text">
+                  Add people
+                </Text>
+                <Text variant="caption" color="textMute">
+                  Who is on this bill?
+                </Text>
+              </View>
+
+              <View style={styles.addPerson}>
+                <View style={styles.addInput}>
+                  <TextField
+                    label="Name, phone, or email"
+                    placeholder="e.g. Faith Andrew or faith@email.com"
+                    value={newPersonInput}
+                    onChangeText={setNewPersonInput}
+                    onSubmitEditing={addPersonByNameOrEmail}
+                    autoCapitalize="words"
+                    autoCorrect={false}
+                    returnKeyType="done"
+                  />
+                </View>
+                <Button
+                  label="Add"
+                  variant="secondary"
+                  size="sm"
+                  icon="add"
+                  onPress={addPersonByNameOrEmail}
+                  disabled={!newPersonInput.trim()}
+                />
+              </View>
+
+              <Button
+                label="Pick from phone contacts"
+                variant="secondary"
+                size="sm"
+                icon="people"
+                onPress={addContact}
               />
             </View>
-            <Button
-              label="Add"
-              variant="secondary"
-              size="sm"
-              icon="add"
-              onPress={addPersonByNameOrEmail}
-              disabled={!newPersonInput.trim()}
-            />
-          </View>
 
-          <Button
-            label="Pick from phone contacts"
-            variant="secondary"
-            size="sm"
-            icon="people"
-            onPress={addContact}
-          />
-        </View>
+            <View style={styles.section}>
+              <View style={styles.heading}>
+                <Text variant="label" color="text">
+                  Split between
+                </Text>
+                <Text variant="caption" color="textMute">
+                  {participants.length} selected
+                </Text>
+              </View>
+              <Card padding="none">
+                {people.map((person, index) => {
+                  const selected = participants.includes(person.id);
+                  return (
+                    <Pressable
+                      key={person.id}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: selected }}
+                      onPress={() => toggleParticipant(person.id)}
+                      style={[styles.personRow, index > 0 && styles.divided]}
+                    >
+                      <View style={styles.personSelectBetween}>
+                        <View style={styles.personLeft}>
+                          <View style={[styles.checkbox, selected && styles.checked]}>
+                            {selected ? (
+                              <Icon name="check" size={14} color="textOnPrimary" />
+                            ) : null}
+                          </View>
+                          <View style={styles.personMeta}>
+                            <Text variant="body" color="text" numberOfLines={1}>
+                              {person.name}
+                            </Text>
+                            {person.email || person.phone ? (
+                              <Text variant="caption" color="textMute" numberOfLines={1}>
+                                {person.email ?? person.phone}
+                              </Text>
+                            ) : null}
+                          </View>
+                        </View>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </Card>
+            </View>
+          </>
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <Card padding="md">
+              <View style={styles.summaryRow}>
+                <View style={styles.personMeta}>
+                  <Text variant="label" color="text" numberOfLines={1}>
+                    {description.trim()}
+                  </Text>
+                  <Text variant="caption" color="textMute">
+                    {participants.length} {participants.length === 1 ? 'person' : 'people'}
+                    {groupName ? ` · ${groupName}` : ''}
+                  </Text>
+                </View>
+                <Amount kobo={totalKobo} size="md" />
+              </View>
+            </Card>
 
         <View style={styles.section}>
           <View style={styles.heading}>
@@ -509,6 +647,8 @@ export function AddExpenseScreen() {
             </Card>
           ) : null}
         </View>
+          </>
+        ) : null}
 
         {error ? (
           <Text variant="bodySm" color="error" accessibilityRole="alert">
@@ -650,5 +790,32 @@ const useStyles = makeStyles((t) => ({
   splitFields: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm },
   splitField: { minWidth: '46%', flexGrow: 1 },
   footerActions: { gap: t.space.xs },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.sm },
+  footerPrimary: { flex: 1 },
+  stepHeader: { gap: t.space.xs },
+  stepMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+  stepBars: {
+    flexDirection: 'row',
+    gap: t.space.xs,
+  },
+  stepBar: {
+    flex: 1,
+    height: 4,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.surfaceMuted,
+  },
+  stepBarActive: {
+    backgroundColor: t.colors.primary,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.space.sm,
+  },
   sheetContent: { gap: t.space.md },
 }));
