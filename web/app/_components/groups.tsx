@@ -18,8 +18,8 @@ const FEATURES: Feature[] = [
   {
     label: "At launch",
     title: "Ajo and esusu",
-    body: "Each cycle, everyone pays the organizer and one number collects the whole pot. Numbers can be random, by order of joining, given by the organizer or picked by members. Every payment and payout is confirmed in the app.",
-    points: ["Daily, weekly, every two weeks or monthly", "Everyone sees who has paid and whose turn it is", "Every member uses the app"],
+    body: "Members pay the organizer outside the app. The organizer pays the member whose number comes up. Track contributions, partial payouts and what is still due.",
+    points: ["Daily, weekly, every two weeks or monthly", "Everyone sees who has paid and whose turn it is", "Everyone needs the app and a verified bank account"],
   },
   {
     label: "Later",

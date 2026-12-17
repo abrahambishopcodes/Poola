@@ -77,7 +77,7 @@ export function OnboardingScreen() {
       <TextField label="Last name" value={lastName} onChangeText={setLastName} autoComplete="family-name" />
       <Button label="Save name" onPress={saveName} loading={busy} disabled={!firstName.trim() || !lastName.trim()} />
     </> : <>
-      <Text color="textSoft">Ajo members pay each other outside Poola. We verify your account name before you join.</Text>
+      <Text color="textSoft">Ajo members pay the organizer, who pays the recipient. Both transfers happen outside Poola. We verify your account name before you join.</Text>
       {bank ? <View><Text variant="label">Bank: {bank.name}</Text><Button label="Change bank" variant="ghost" onPress={() => { setBank(null); setResolution(null); }} /></View> : <>
         <TextField label="Find your bank" value={bankSearch} onChangeText={setBankSearch} placeholder="Search bank name" />
         {banks.filter((item) => item.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0, 12).map((item) => <Button key={item.code} label={item.name} variant="secondary" onPress={() => setBank(item)} />)}

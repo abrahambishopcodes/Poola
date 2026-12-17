@@ -55,17 +55,17 @@ Shared costs today run on bank transfers (NIP), memory, WhatsApp chats and noteb
 
 Plan (updated 2026-11-25; replaces the original PRD's MVP/v2/v3 order):
 - **Building now:** accounts with a verified bank account in onboarding; expenses and one balance per person; expense groups with edit history, Simplify payments and manual settle-up; contribution groups; balance and group links, and adding group expenses by link; payments made directly and recorded; expense photos; ajo/esusu (daily, weekly, every two weeks, monthly) with push notifications; reminders with tones. Specs: `docs/auth-spec.md`, `docs/bills-spec.md` (expenses and groups), `docs/ajo-spec.md`. Reminders still need a spec section.
-- **Main plan, added once the partnership is sealed:** paying in the app, pool and ajo money held through a licensed partner, and a wallet, including refunds to earlier payers when someone joins a fixed target group.
+- **Future options requiring separate approval** include partner-managed custody, in-app payments and a wallet.
 - **Not scheduled:** disputes, loans with due dates and instalments, automatic settle-up, offline sync, widget, organiser dashboard, export, Pro tier, recurring expenses, virtual accounts, shared subscriptions.
 
-Until the partner is in place, pool money is paid to the group owner and ajo money to the organizer, who pays the recipient. Poola keeps the record.
+Pool money is paid to the group owner and ajo money to the organizer, who pays the recipient. Poola keeps the record.
 
 Keep the first version simple: capture the core flow and refine edge cases during testing.
 
 Words: use **expense** (not "bill" or "entry"), **group** (not "tab"), **owner** and **pool** for contribution groups, and for ajo **organizer**, **recipient**, **slot**, **number**, **hand** and **cycle**.
 
 Hard constraints for any public claim:
-- Poola is not a bank and holds no customer funds until a licensed partner does. Until then, money goes directly between people: to the person owed, the group owner or the ajo organizer.
+- Poola holds no customer funds. People pay the person owed or the group owner directly. In ajo, members pay the organizer, who pays the recipient outside Poola.
 - Poola doesn't guarantee or recover pool or ajo money. Both need legal review before launch, because an owner or organizer collects for others.
 - No lending, no interest on IOUs, no reading bank SMS, no storing subscription credentials, no public trust scores, no budgeting.
 - Respect people: reminder frequency caps, no messages at night, no public shaming, easy dispute and opt-out.

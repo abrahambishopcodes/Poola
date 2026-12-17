@@ -9,7 +9,7 @@ The API server for Poola: accounts, expenses, groups, ajo, payments and notifica
 | Framework      | [NestJS 12](https://docs.nestjs.com) on Express, ESM only                 |
 | Database       | PostgreSQL 18                                                             |
 | ORM            | [Prisma 7](https://www.prisma.io/docs) with the `pg` driver adapter       |
-| Queues / cache | Redis 8 (for BullMQ ajo and notification jobs, caching and rate limiting) |
+| Jobs and cache | PostgreSQL for Ajo timers and notification delivery. Redis 8 for caching and rate limiting. |
 | Config         | `@nestjs/config`, reading `.env`                                          |
 | Tests          | Vitest (unit and e2e)                                                     |
 | Lint / format  | oxlint, Prettier                                                          |

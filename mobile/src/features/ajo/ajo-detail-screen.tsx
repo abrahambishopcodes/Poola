@@ -68,7 +68,7 @@ export function AjoDetailScreen() {
     {numberTarget?.numberDeadline ? <Text color="textSoft">Choose by {new Date(numberTarget.numberDeadline).toLocaleString()} or numbers will be assigned automatically.</Text> : null}
     {ajo.invited ? <>
       <Text variant="title">You’re invited</Text>
-      <Text>Every hand pays each cycle, including when it collects. Poola records payments but does not hold, guarantee, or recover this money. Join only with people you trust.</Text>
+      <Text>Pay the organizer for every hand each cycle, even on your turn. The organizer pays the recipient outside Poola. Poola records payments but does not hold, guarantee, or recover this money. Join only with people you trust.</Text>
       <Text>Starts {String(ajo.terms?.startsOn ?? ajo.startsOn)} · {ajo.frequency.toLowerCase()}</Text>
       <Text>{invitedHands} {invitedHands === 1 ? 'hand' : 'hands'} at {naira(ajo.amountKobo * invitedHands)} per cycle</Text>
       <Text>{ajo.slots} cycles for a total of {naira(ajo.slots * ajo.amountKobo * invitedHands)}</Text>

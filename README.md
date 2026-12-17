@@ -91,7 +91,7 @@ All three projects use recent major versions (Next.js 16, Expo SDK 58, NestJS 12
 
 These constraints apply to every part of the codebase and to all public-facing copy:
 
-- **Poola is not a bank.** It holds no customer funds until a licensed partner does. Money goes straight from the payer to the recipient, including ajo.
+- **Poola keeps records and holds no customer funds.** In [ajo](docs/ajo-spec.md), members pay the organizer, who pays the recipient outside Poola. Poola cannot guarantee or recover payments. See the [draft participant terms](docs/ajo-terms.md).
 - **No lending, no interest on IOUs, no reading bank SMS, no storing subscription credentials, no public trust scores, no budgeting.**
 - **Respect people.** Cap how often reminders are sent, send no messages at night, never shame anyone publicly, and make it easy to dispute or opt out.
 - **Logging is free and unlimited, forever.**

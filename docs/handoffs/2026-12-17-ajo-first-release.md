@@ -77,7 +77,7 @@ Last local results: 32 backend unit tests passed; 2 end-to-end tests passed agai
 - [x] Complete mobile edit/setup, home next action and remaining invite/payment/payout failure states.
 - [x] Revoke push devices on session logout/revocation; test quiet hours, reminder caps, retry and account-change notices.
 - [ ] Exercise deletion, staff actions, support queries and retention policy in staging.
-- [ ] Reconcile `docs/ajo-spec.md`, README, terms and public copy with implemented behavior.
+- [x] Reconcile `docs/ajo-spec.md`, README, terms and public copy with implemented behavior. [Participant terms](../ajo-terms.md) remain a draft pending approval.
 - [ ] Validate push and the full journey on iOS and Android; obtain legal and product signoff before launch.
 
 ## Suggested skills to load
