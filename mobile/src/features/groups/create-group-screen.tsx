@@ -1,4 +1,4 @@
-import { Contact } from 'expo-contacts';
+import { Contact, requestPermissionsAsync } from 'expo-contacts';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
@@ -171,6 +171,12 @@ export function CreateGroupScreen() {
 
   const handlePickContact = async () => {
     try {
+      // Reading a chosen contact's phone and email needs this permission on Android.
+      const { status } = await requestPermissionsAsync();
+      if (status !== 'granted') {
+        snackbar.show({ message: 'Allow contacts access to pick people' });
+        return;
+      }
       const contact = await Contact.presentPicker();
       if (!contact) return;
       const [fullName, emails, phones] = await Promise.all([
