@@ -1,7 +1,7 @@
+import { api, getProfile } from '@/lib/api';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Fragment, useCallback, useState } from 'react';
 import { Button, Screen, Text, TextField } from '@/components/ui';
-import { api } from '@/lib/api';
 import { AjoDetail, CycleDetail, Me, naira, newRequestKey } from './ajo-api';
 
 type Account = { bankName: string; accountName: string; accountNumber: string; amountKobo?: number };
@@ -21,7 +21,7 @@ export function AjoCycleScreen() {
 
   const reload = useCallback(async () => {
     const [ajoDetail, cycleDetail, user] = await Promise.all([
-      api<AjoDetail>('/v1/ajo/' + id), api<CycleDetail>('/v1/ajo/' + id + '/cycles/' + number), api<Me>('/v1/users/me'),
+      api<AjoDetail>('/v1/ajo/' + id), api<CycleDetail>('/v1/ajo/' + id + '/cycles/' + number), getProfile(),
     ]);
     setAjo(ajoDetail); setCycle(cycleDetail); setMe(user);
   }, [id, number]);

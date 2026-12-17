@@ -20,7 +20,7 @@ export class AccountDeletionService {
     })) };
   }
 
-  async delete(userId: string) {
+  async delete(userId: string, sessionId: string) {
     const now = new Date();
     await this.db.$transaction(async (tx) => {
       const person = await tx.person.findUnique({ where: { userId } });
@@ -38,14 +38,17 @@ export class AccountDeletionService {
         }
         await tx.ajoMember.updateMany({ where: { personId: person.id, status: 'JOINED' }, data: { displayName: 'Deleted user' } });
       }
-      await tx.payoutAccount.updateMany({ where: { userId, replacedAt: null }, data: { replacedAt: now } });
+      await tx.payoutAccount.deleteMany({ where: { userId } });
+      await tx.contact.updateMany({ where: { person: { userId } }, data: { displayName: 'Deleted user', phoneE164: null, sharesBank: false } });
+      await tx.person.updateMany({ where: { userId }, data: { phoneE164: null, userId: null } });
       await tx.pushDevice.deleteMany({ where: { userId } });
       await tx.authIdentity.deleteMany({ where: { userId } });
       await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now, revokedReason: 'ACCOUNT_DELETED' } });
-      await tx.user.update({ where: { id: userId }, data: { status: 'DELETED', deletedAt: now, phoneE164: null, email: null, firstName: null, lastName: null } });
+      await tx.user.update({ where: { id: userId }, data: { status: 'DELETED', deletedAt: now, phoneE164: null, phoneVerifiedAt: null, emailVerifiedAt: null, email: null, firstName: null, lastName: null } });
       await tx.authAuditLog.create({ data: { userId, event: 'ACCOUNT_DELETED' } });
     });
+    await this.redis.set('auth:session:revoked:' + sessionId, '1', { EX: 900 });
     await this.redis.set('user_revoked_before:' + userId, String(now.getTime()), { EX: 90 * 86_400 });
-    return { deleted: true };
+    return { deleted: true, success: true };
   }
 }

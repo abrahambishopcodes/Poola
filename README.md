@@ -75,6 +75,8 @@ Typical commands (check each project's `package.json` for the full list):
 | `*/README.md`       | Setup and development guide for each project.                                  |
 | `*/AGENTS.md`       | Notes for AI coding assistants working in that project.                        |
 
+For the backend API contract, run the Nest server in development and open [Swagger UI](http://localhost:5500/docs); the generated OpenAPI JSON is available at `/docs-json`.
+
 ### Framework versions are very new
 
 All three projects use recent major versions (Next.js 16, Expo SDK 58, NestJS 12). Their APIs and conventions may be different from older tutorials, Stack Overflow answers and AI-generated code. Use the official docs for the installed version:

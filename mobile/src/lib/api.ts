@@ -54,3 +54,12 @@ export async function api<T>(path: string, options: { method?: string; body?: ob
   if (!response.ok) throw new ApiError(response.status, envelope.error?.code ?? 'REQUEST_FAILED', envelope.message ?? 'Request failed');
   return envelope.data as T;
 }
+
+export async function getProfile() {
+  const profile = await api<{
+    user: { id: string; firstName: string | null; lastName: string | null; status: string };
+    personId: string | null;
+    payoutAccount: { bankName: string; accountLast4: string } | null;
+  }>('/v1/users/me');
+  return { ...profile.user, personId: profile.personId, payoutAccount: profile.payoutAccount };
+}

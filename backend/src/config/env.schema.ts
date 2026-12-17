@@ -5,13 +5,16 @@ const envSchema = z
     NODE_ENV: z
       .enum(['development', 'test', 'production'])
       .default('development'),
+    SWAGGER_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     PORT: z.coerce.number().int().min(1).max(65535).default(5500),
     DATABASE_URL: z.url(),
     REDIS_URL: z.url().default('redis://localhost:6379'),
     JWT_ACCESS_SECRET: z.string().min(32),
     OTP_HMAC_SECRET: z.string().min(32),
     BANK_ACCOUNT_ENCRYPTION_KEY: z.string().optional(),
-    PAYSTACK_SECRET_KEY: z.string().optional(),
     SMTP_URL: z.url().optional(),
     MAIL_FROM: z.email().default('no-reply@poola.app'),
     WHATSAPP_PHONE_NUMBER_ID: z.string().min(1).optional(),
@@ -25,6 +28,9 @@ const envSchema = z
     TERMII_API_KEY: z.string().min(1).optional(),
     TERMII_SENDER_ID: z.string().min(1).optional(),
     TERMII_BASE_URL: z.url().default('https://api.ng.termii.com'),
+    PAYSTACK_SECRET_KEY: z.string().min(1).optional(),
+    PAYSTACK_BASE_URL: z.url().default('https://api.paystack.co'),
+    PAYOUT_ACCOUNT_ENCRYPTION_KEY: z.string().min(32).optional(),
     GOOGLE_OAUTH_CLIENT_IDS: z
       .string()
       .default('')

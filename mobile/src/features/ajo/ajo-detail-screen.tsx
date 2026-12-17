@@ -1,8 +1,8 @@
+import { api, getProfile } from '@/lib/api';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Screen, Text, TextField } from '@/components/ui';
-import { api } from '@/lib/api';
 import { AjoDetail, Me, naira } from './ajo-api';
 import { registerAjoPush } from './ajo-notifications';
 
@@ -23,7 +23,7 @@ export function AjoDetailScreen() {
   const [editStartsOn, setEditStartsOn] = useState('');
 
   const reload = useCallback(async () => {
-    const [detail, user] = await Promise.all([api<AjoDetail>('/v1/ajo/' + id), api<Me>('/v1/users/me')]);
+    const [detail, user] = await Promise.all([api<AjoDetail>('/v1/ajo/' + id), getProfile()]);
     setAjo(detail); setMe(user);
   }, [id]);
   useFocusEffect(useCallback(() => { let active = true; void reload().catch((caught) => { if (active) setError(caught instanceof Error ? caught.message : 'Could not load Ajo'); }); return () => { active = false; }; }, [reload]));

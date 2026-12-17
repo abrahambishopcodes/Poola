@@ -16,7 +16,7 @@ describe('API response conventions', () => {
       lastValueFrom(interceptor.intercept(context, handler)),
     ).resolves.toEqual({
       data: { id: 'user-1' },
-      status: 201,
+      status: 'success',
       message: 'OK',
       error: null,
     });
@@ -48,7 +48,7 @@ describe('API response conventions', () => {
     expect(response.status).toHaveBeenCalledWith(400);
     expect(response.json).toHaveBeenCalledWith({
       data: null,
-      status: 400,
+      status: 'error',
       message: 'Request validation failed',
       error: {
         code: 'VALIDATION_FAILED',

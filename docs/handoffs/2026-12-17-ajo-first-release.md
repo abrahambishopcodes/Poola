@@ -1,5 +1,12 @@
 # Handoff: Ajo first release
 
+## Local integration with dev (b73066f)
+
+- Continue PR #28. The local merge uses UsersModule for profile, phone verification, bank lookup and payout setup. The deletion preview and confirmed deletion include Ajo hooks.
+- Read the profile from GET /v1/users/me (nested user, top-level personId and payoutAccount). Fetch banks from GET /v1/banks. Save the confirmed bankCode, accountNumber and accountName, then persist the returned session. A deferred lookup also rotates the session.
+- New records prefer PAYOUT_ACCOUNT_ENCRYPTION_KEY. BANK_ACCOUNT_ENCRYPTION_KEY supports the original Ajo format. Keep the matching key available for each existing format.
+- The database flow checks unrelated-user denial for details, cycle and both account endpoints. Member-level response filtering, concurrent transitions and device testing still need coverage.
+
 ## Next session purpose
 
 Finish and verify the approved Ajo first release before recommending a merge or rollout.

@@ -19,7 +19,7 @@ describe('AppController (e2e)', () => {
   it('/ (GET)', () => {
     return request(app.getHttpServer()).get('/').expect(200).expect({
       data: 'Hello World!',
-      status: 200,
+      status: 'success',
       message: 'OK',
       error: null,
     });

@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { randomInt, randomUUID } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client.js';
@@ -71,6 +72,11 @@ run('Ajo database flow', () => {
     expect(cycle.contributions).toHaveLength(3);
     const firstMember = await db.ajoMember.findUniqueOrThrow({ where: { ajoId_personId: { ajoId, personId: (await db.person.findUniqueOrThrow({ where: { userId: first.id } })).id } } });
     const contribution = cycle.contributions.find((entry) => entry.memberId === firstMember.id)!;
+    const outsider = await createUser('+234804' + suffix);
+    await expect(service.detail(outsider.id, ajoId)).rejects.toThrow(NotFoundException);
+    await expect(service.cycle(outsider.id, ajoId, 1)).rejects.toThrow(NotFoundException);
+    await expect(service.payInAccount(outsider.id, ajoId, 1)).rejects.toThrow(NotFoundException);
+    await expect(service.payoutAccount(outsider.id, ajoId, 1)).rejects.toThrow(NotFoundException);
     const paymentKey = randomUUID();
     const payment = await service.claimPayment(first.id, contribution.id, { method: 'TRANSFER' }, paymentKey);
     expect(payment.state).toBe('PENDING');

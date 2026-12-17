@@ -1,12 +1,12 @@
+import { api, getProfile, setTokens } from '@/lib/api';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Screen, Text, TextField } from '@/components/ui';
-import { api } from '@/lib/api';
 
 type Me = { firstName: string | null; lastName: string | null; status: string; payoutAccount: { bankName: string; accountLast4: string } | null };
 type Bank = { code: string; name: string };
-type Resolution = { resolutionId: string; accountName: string; bankName: string; accountLast4: string };
+type Resolution = { bankCode: string; accountName: string; bankName: string; accountNumber: string };
 
 export function OnboardingScreen() {
   const [me, setMe] = useState<Me | null>(null);
@@ -21,7 +21,8 @@ export function OnboardingScreen() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    void api<Me>('/v1/users/me').then((user) => {
+    void getProfile().then((user) => {
+      if (user.firstName && user.lastName && !user.payoutAccount) void api<Bank[]>('/v1/banks').then(setBanks).catch(() => setError('Could not load banks'));
       setMe(user); setFirstName(user.firstName ?? ''); setLastName(user.lastName ?? '');
     }).catch((caught) => setError(caught instanceof Error ? caught.message : 'Could not load your account'));
   }, []);
@@ -30,8 +31,8 @@ export function OnboardingScreen() {
     setBusy(true); setError('');
     try {
       await api('/v1/users/me', { method: 'PATCH', body: { firstName, lastName } });
-      setMe(await api<Me>('/v1/users/me'));
-      setBanks(await api<Bank[]>('/v1/users/me/payout-account/banks'));
+      setMe(await getProfile());
+      setBanks(await api<Bank[]>('/v1/banks'));
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not save your name'); }
     finally { setBusy(false); }
   }
@@ -39,7 +40,15 @@ export function OnboardingScreen() {
   async function resolve() {
     if (!bank) return;
     setBusy(true); setError('');
-    try { setResolution(await api<Resolution>('/v1/users/me/payout-account/resolve', { method: 'POST', body: { bankCode: bank.code, accountNumber } })); }
+    try {
+      const result = await api<{ resolved: true; accountName: string; bankName: string; bankCode: string } | { resolved: false; accessToken: string; refreshToken: string }>('/v1/users/me/payout-account/resolve', { method: 'POST', body: { bankCode: bank.code, accountNumber } });
+      if (!result.resolved) {
+        await setTokens({ accessToken: result.accessToken, refreshToken: result.refreshToken });
+        setError('Bank verification is unavailable. Please try again later.');
+        return;
+      }
+      setResolution({ ...result, accountNumber });
+    }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not verify this account'); }
     finally { setBusy(false); }
   }
@@ -48,7 +57,9 @@ export function OnboardingScreen() {
     if (!resolution) return;
     setBusy(true); setError('');
     try {
-      await api('/v1/users/me/payout-account', { method: 'PUT', body: { resolutionId: resolution.resolutionId } });
+      const { bankCode, accountNumber, accountName } = resolution;
+      const { accessToken, refreshToken } = await api<{ accessToken: string; refreshToken: string }>('/v1/users/me/payout-account', { method: 'PUT', body: { bankCode, accountNumber, accountName } });
+      await setTokens({ accessToken, refreshToken });
       router.replace('/ajo');
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not save this account'); }
     finally { setBusy(false); }
@@ -73,7 +84,7 @@ export function OnboardingScreen() {
       </>}
       {bank ? <TextField label="10-digit account number" value={accountNumber} onChangeText={(value) => { setAccountNumber(value); setResolution(null); }} keyboardType="number-pad" maxLength={10} /> : null}
       {bank && accountNumber.length === 10 && !resolution ? <Button label="Verify account name" onPress={resolve} loading={busy} /> : null}
-      {resolution ? <><Text variant="label">{resolution.accountName}</Text><Text color="textSoft">{resolution.bankName} •••• {resolution.accountLast4}</Text><Button label="This is my account" onPress={saveAccount} loading={busy} /></> : null}
+      {resolution ? <><Text variant="label">{resolution.accountName}</Text><Text color="textSoft">{resolution.bankName} •••• {resolution.accountNumber.slice(-4)}</Text><Button label="This is my account" onPress={saveAccount} loading={busy} /></> : null}
     </>}
     {error ? <Text color="error" accessibilityLiveRegion="polite">{error}</Text> : null}
   </Screen>;
