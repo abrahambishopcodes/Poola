@@ -358,12 +358,30 @@ export class AuthService {
     return response;
   }
 
-  async logout(userId: string, sessionId: string) {
-    await this.prisma.session.updateMany({
-      where: { id: sessionId, userId, revokedAt: null },
-      data: { revokedAt: new Date(), revokedReason: 'LOGOUT' },
+  private async endSession(userId: string, sessionId: string, reason: 'LOGOUT' | 'REVOKED_BY_USER') {
+    // A refresh racing a sign-out can replace the session ID while the request is in flight.
+    const ended = await this.prisma.$transaction(async tx => {
+      const ids: string[] = [];
+      let id: string | null = sessionId;
+      while (id) {
+        const rows: { replacedById: string | null }[] = await tx.$queryRaw`
+          UPDATE "Session" SET "revokedAt" = NOW(), "revokedReason" = ${reason}
+          WHERE id = ${id} AND "userId" = ${userId} AND "revokedAt" IS NULL
+          RETURNING "replacedById"`;
+        if (!rows.length) break;
+        ids.push(id);
+        id = rows[0].replacedById;
+      }
+      return ids;
     });
-    await this.redis.set(`auth:session:revoked:${sessionId}`, '1', { EX: 900 });
+    for (const id of ended) {
+      await this.redis.set(`auth:session:revoked:${id}`, '1', { EX: 900 });
+    }
+    return ended.length;
+  }
+
+  async logout(userId: string, sessionId: string) {
+    await this.endSession(userId, sessionId, 'LOGOUT');
     await this.writeAudit({ userId, event: 'LOGOUT' });
     return { success: true };
   }
@@ -412,13 +430,8 @@ export class AuthService {
   }
 
   async revokeSession(userId: string, sessionId: string) {
-    const result = await this.prisma.session.updateMany({
-      where: { id: sessionId, userId, revokedAt: null },
-      data: { revokedAt: new Date(), revokedReason: 'REVOKED_BY_USER' },
-    });
-    if (result.count === 0)
+    if (!(await this.endSession(userId, sessionId, 'REVOKED_BY_USER')))
       throw new NotFoundException({ code: 'AUTH_SESSION_NOT_FOUND' });
-    await this.redis.set(`auth:session:revoked:${sessionId}`, '1', { EX: 900 });
     await this.writeAudit({ userId, event: 'SESSION_REVOKED' });
     return { success: true };
   }

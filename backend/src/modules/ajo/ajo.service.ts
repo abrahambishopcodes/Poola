@@ -138,6 +138,9 @@ export class AjoService {
       const organizer = await tx.ajoMember.create({ data: { ajoId: ajo.id, personId: self.id, displayName: input.name, invitedById: self.id, hands: input.organizerHands, joinPosition: 1, status: 'JOINED', joinedAt: new Date(), termsAcceptedAt: new Date(), termsSnapshot: this.terms(ajo) } });
       if (ajo.numberMethod === 'JOIN_ORDER') await this.assignNumbers(tx, ajo, organizer, Array.from({ length: input.organizerHands }, (_, index) => index + 1), 'JOIN_ORDER', self.id);
       else if (ajo.numberMethod === 'ORGANIZER_ASSIGNS' || ajo.numberMethod === 'MEMBERS_PICK') await tx.ajoMember.update({ where: { id: organizer.id }, data: { numberDeadline: new Date(Date.now() + 3_600_000) } });
+      if (ajo.numberMethod === 'ORGANIZER_ASSIGNS' || ajo.numberMethod === 'MEMBERS_PICK') {
+        await this.event(tx, ajo.id, self.id, 'AJO_NUMBER_NEEDED', { memberId: organizer.id });
+      }
       for (const member of input.members) await this.inviteInTx(tx, ajo, self.id, member);
       await this.event(tx, ajo.id, self.id, 'AJO_CREATED', { slots: ajo.slots, amountKobo: input.amountKobo });
       await tx.idempotencyKey.update({ where: { principal_key: { principal: userId, key } }, data: { statusCode: 201, response: { ajoId: ajo.id } } });
@@ -285,7 +288,11 @@ export class AjoService {
         await tx.ajoCycle.updateMany({ where: { ajoId }, data: { recipientId: null, assignedVia: null, assignedAt: null, assignedById: null } });
         const organizer = await tx.ajoMember.findUniqueOrThrow({ where: { ajoId_personId: { ajoId, personId: (await this.person(userId, tx)).id } } });
         if (input.numberMethod === 'JOIN_ORDER') await this.assignNumbers(tx, { ...ajo, numberMethod: input.numberMethod }, organizer, Array.from({ length: organizer.hands }, (_, index) => index + 1), 'JOIN_ORDER', organizer.personId);
-        else await tx.ajoMember.update({ where: { id: organizer.id }, data: { numberDeadline: ['ORGANIZER_ASSIGNS', 'MEMBERS_PICK'].includes(input.numberMethod) ? new Date(Date.now() + 3_600_000) : null } });
+        else {
+          const timed = input.numberMethod === 'ORGANIZER_ASSIGNS' || input.numberMethod === 'MEMBERS_PICK';
+          await tx.ajoMember.update({ where: { id: organizer.id }, data: { numberDeadline: timed ? new Date(Date.now() + 3_600_000) : null } });
+          if (timed) await this.event(tx, ajoId, organizer.personId, 'AJO_NUMBER_NEEDED', { memberId: organizer.id });
+        }
       }
       if (schedule) {
         for (const cycle of schedule) await tx.ajoCycle.update({ where: { ajoId_number: { ajoId, number: cycle.number } }, data: { opensOn: this.dbDay(cycle.opensOn), dueOn: this.dbDay(cycle.dueOn) } });

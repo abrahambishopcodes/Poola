@@ -121,6 +121,8 @@ model Session {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  pushDevices PushDevice[]
+
   @@index([userId, revokedAt])
   @@index([tokenFamilyId])
 }
@@ -771,11 +773,32 @@ model Notification {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  deliveries PushDelivery[]
+
   @@index([userId, createdAt])
   @@index([deliverAfter, sentAt])
 }
 
+model PushDelivery {
+  notificationId String
+  deviceId       String
+  ticketId       String
+  checkAfter     DateTime?
+  acceptedAt     DateTime @default(now())
+  error          String?
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  device       PushDevice   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, deviceId])
+  @@index([checkAfter])
+  @@index([deviceId])
+}
+
 model PushDevice {
+  sessionId  String?
+  session    Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  deliveries PushDelivery[]
   id         String         @id @default(uuid(7))
   userId     String
   token      String         @unique
@@ -786,6 +809,7 @@ model PushDevice {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessionId])
 }
 
 model AjoStaffAction {

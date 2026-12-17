@@ -24,14 +24,6 @@ export type PayoutAccount = {
   accountName: string; // resolved by the provider, read-only
 };
 
-export type SessionInfo = {
-  id: string;
-  deviceName: string;
-  platform: 'ANDROID' | 'IOS' | 'WEB';
-  lastUsedAt: Date;
-  current: boolean;
-};
-
 export type Profile = {
   firstName: string;
   lastName: string;
@@ -42,18 +34,7 @@ export type Profile = {
   mutedTypes: NotificationType[]; // types turned OFF
   linkedProviders: SignInProvider[];
   payoutAccount: PayoutAccount | null;
-  sessions: SessionInfo[];
 };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/**
- * Fake profile until the API exists. Shapes mirror the backend
- * (`backend/prisma/schema.prisma`) so Phase 2 can swap the source without
- * touching screens. Dates are relative to load so the device list reads
- * naturally whenever the app is opened.
- */
-const now = Date.now();
 
 const INITIAL_PROFILE: Profile = {
   firstName: 'Amaka',
@@ -69,29 +50,6 @@ const INITIAL_PROFILE: Profile = {
     accountLast4: '4821',
     accountName: 'AMAKA OBI',
   },
-  sessions: [
-    {
-      id: 'ses_current',
-      deviceName: 'Tecno Spark 10',
-      platform: 'ANDROID',
-      lastUsedAt: new Date(now),
-      current: true,
-    },
-    {
-      id: 'ses_android_old',
-      deviceName: 'Samsung Galaxy A14',
-      platform: 'ANDROID',
-      lastUsedAt: new Date(now - 2 * DAY_MS),
-      current: false,
-    },
-    {
-      id: 'ses_iphone_old',
-      deviceName: 'iPhone 12',
-      platform: 'IOS',
-      lastUsedAt: new Date(now - 26 * DAY_MS),
-      current: false,
-    },
-  ],
 };
 
 let state: Profile = INITIAL_PROFILE;
@@ -141,18 +99,6 @@ export function setNotificationGroupEnabled(types: NotificationType[], enabled: 
     ? state.mutedTypes.filter((type) => !types.includes(type))
     : [...new Set([...state.mutedTypes, ...types])];
   state = { ...state, mutedTypes };
-  emit();
-}
-
-export function revokeSession(id: string) {
-  // TODO(phase 2): replace with API call (DELETE /v1/auth/sessions/:id)
-  state = { ...state, sessions: state.sessions.filter((session) => session.id !== id) };
-  emit();
-}
-
-export function revokeOtherSessions() {
-  // TODO(phase 2): replace with API call (POST /v1/auth/logout-all)
-  state = { ...state, sessions: state.sessions.filter((session) => session.current) };
   emit();
 }
 

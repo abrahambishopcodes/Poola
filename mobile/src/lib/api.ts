@@ -5,6 +5,7 @@ const baseUrl = process.env.EXPO_PUBLIC_API_URL;
 const tokenKey = 'poola-auth-v1';
 type Tokens = { accessToken: string; refreshToken: string };
 let tokens: Tokens | null = null;
+let sessionVersion = 0;
 
 async function readStored(): Promise<Tokens | null> {
   const raw = Platform.OS === 'web' ? globalThis.localStorage?.getItem(tokenKey) : await SecureStore.getItemAsync(tokenKey);
@@ -13,11 +14,20 @@ async function readStored(): Promise<Tokens | null> {
 }
 
 export async function getTokens() {
-  tokens ??= await readStored();
+  const version = sessionVersion;
+  if (!tokens) {
+    const saved = await readStored();
+    if (version === sessionVersion) tokens ??= saved;
+  }
   return tokens;
 }
 
 export async function setTokens(next: Tokens | null) {
+  sessionVersion++;
+  await storeTokens(next);
+}
+
+async function storeTokens(next: Tokens | null) {
   tokens = next;
   const value = next ? JSON.stringify(next) : null;
   if (Platform.OS === 'web') {
@@ -31,9 +41,29 @@ export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, message: string) { super(message); }
 }
 
+// Share one rotation across simultaneous screen loads. A late result cannot restore a signed-out account.
+let refreshing: { source: string; promise: Promise<Tokens | null> } | undefined;
+
+async function rotate(saved: Tokens) {
+  const response = await fetch(baseUrl + '/v1/auth/refresh', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken: saved.refreshToken }),
+  });
+  if (!response.ok) {
+    if (response.status === 401 && tokens?.refreshToken === saved.refreshToken) await setTokens(null);
+    if (response.status !== 401) throw new ApiError(response.status, 'REFRESH_FAILED', 'Could not refresh your session. Try again.');
+    return null;
+  }
+  const envelope = await response.json() as { data: Tokens };
+  if (tokens?.refreshToken !== saved.refreshToken) return null;
+  await storeTokens(envelope.data);
+  return envelope.data;
+}
+
 export async function api<T>(path: string, options: { method?: string; body?: object; idempotencyKey?: string; public?: boolean } = {}): Promise<T> {
   if (!baseUrl) throw new ApiError(0, 'API_NOT_CONFIGURED', 'Set EXPO_PUBLIC_API_URL to connect to Poola');
   const saved = options.public ? null : await getTokens();
+  const version = sessionVersion;
   const send = (accessToken?: string) => fetch(baseUrl + path, {
     method: options.method ?? 'GET',
     headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}) },
@@ -41,12 +71,14 @@ export async function api<T>(path: string, options: { method?: string; body?: ob
   });
   let response = await send(saved?.accessToken);
   if (response.status === 401 && saved?.refreshToken) {
-    const refreshed = await fetch(baseUrl + '/v1/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: saved.refreshToken }) });
-    if (refreshed.ok) {
-      const envelope = await refreshed.json() as { data: Tokens };
-      await setTokens(envelope.data);
-      response = await send(envelope.data.accessToken);
-    } else await setTokens(null);
+    if (tokens?.refreshToken === saved.refreshToken && refreshing?.source !== saved.refreshToken) {
+      const source = saved.refreshToken;
+      refreshing = { source, promise: rotate(saved).finally(() => {
+        if (refreshing?.source === source) refreshing = undefined;
+      }) };
+    }
+    const next = refreshing?.source === saved.refreshToken ? await refreshing.promise : version === sessionVersion ? tokens : null;
+    if (version === sessionVersion && next && tokens?.refreshToken === next.refreshToken) response = await send(next.accessToken);
   }
   let envelope: { data?: T; error?: { code?: string }; message?: string };
   try { envelope = await response.json() as typeof envelope; }

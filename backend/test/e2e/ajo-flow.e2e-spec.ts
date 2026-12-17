@@ -14,7 +14,8 @@ const run = databaseUrl ? describe : describe.skip;
 
 run('Ajo database flow', () => {
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl! }) });
-  const service = new AjoService(db as unknown as PrismaService, new NotificationsService(db as unknown as PrismaService));
+  const notifications = new NotificationsService(db as unknown as PrismaService);
+  const service = new AjoService(db as unknown as PrismaService, notifications);
   const suffix = randomInt(1_000_000, 9_999_999).toString();
   const users: string[] = [];
   let ajoId = '';
@@ -93,6 +94,64 @@ run('Ajo database flow', () => {
   async function slots() {
     return db.ajoCycle.findMany({ where: { ajoId }, orderBy: { number: 'asc' } });
   }
+
+  it('caps daily reminders at open, 4pm WAT and late, skipping pending and paid hands', async () => {
+    const { organizer, members: [, a, b] } = await rotation('JOIN_ORDER');
+    await service.sweep();
+    const cycle = (await slots())[0];
+    const today = watDayAt(new Date());
+    await db.ajo.update({ where: { id: ajoId }, data: { frequency: 'DAILY', daysToPay: null, weekdays: [1,2,3,4,5,6,7] } });
+    await db.ajoCycle.update({ where: { id: cycle.id }, data: { dueOn: new Date(today) } });
+    const owing = await db.ajoContribution.findUniqueOrThrow({ where: { cycleId_memberId: { cycleId: cycle.id, memberId: b.id } } });
+    await service.claimPayment(b.person.userId!, owing.id, { method: 'TRANSFER' }, randomUUID());
+    const due = new Date(today + 'T15:00:00Z');
+    const schedule = (time: Date) => notifications.scheduleAjoReminders(time);
+    await schedule(new Date(due.getTime() - 1));
+    expect(await db.notification.count({ where: { userId: a.person.userId!, type: 'AJO_DUE_SOON' } })).toBe(0);
+    await Promise.all([schedule(due), schedule(due)]);
+    expect(await db.notification.findFirst({ where: { userId: a.person.userId!, type: 'AJO_DUE_SOON' } })).toMatchObject({ deliverAfter: due });
+    const midnight = new Date(today + 'T23:00:00Z');
+    await schedule(midnight);
+    await schedule(new Date(midnight.getTime() + 86_400_000));
+    const reminders = await db.notification.findMany({
+      where: { userId: a.person.userId!, type: { in: ['AJO_CYCLE_OPEN', 'AJO_DUE_SOON', 'AJO_LATE'] } },
+    });
+    expect(reminders).toHaveLength(3);
+    expect(reminders.find(item => item.type === 'AJO_LATE')?.deliverAfter).toEqual(new Date(midnight.getTime() + 8 * 3_600_000));
+    expect(await db.notification.count({ where: {
+      userId: { in: [organizer.id, b.person.userId!] }, type: { in: ['AJO_DUE_SOON', 'AJO_LATE'] },
+    } })).toBe(0);
+    const event = await db.activityEvent.create({ data: { ajoId, action: 'AJO_BANK_ACCOUNT_CHANGED' } });
+    await db.$transaction(tx => notifications.enqueueAccountChanged(tx, event.id, ajoId));
+    expect(await db.notification.count({ where: { userId: { in: users }, type: 'ACCOUNT_CHANGED' } })).toBe(3);
+  }, 60_000);
+
+  it('only bypasses quiet hours for live number timers and targets the correct person', async () => {
+    const { members: [, a] } = await rotation('MEMBERS_PICK');
+    const userId = a.person.userId!;
+    const night = new Date(watDayAt(new Date()) + 'T20:00:00Z');
+    await db.ajoMember.update({ where: { id: a.id }, data: { numberDeadline: new Date(night.getTime() + 60_000) } });
+    const timer = await db.notification.findFirstOrThrow({ where: { userId, type: 'AJO_NUMBER_NEEDED' } });
+    expect(timer.data).toMatchObject({ memberId: a.id });
+    await db.notification.update({ where: { id: timer.id }, data: { data: {
+      ajoId, memberId: a.id, deadline: new Date(night.getTime() + 60_000).toISOString(),
+    } } });
+    await db.notification.updateMany({ where: { userId }, data: { deliverAfter: night } });
+    const expiry = new Date(night.getTime() + 2 * 86_400_000);
+    const session = await db.session.create({ data: {
+      userId, tokenFamilyId: randomUUID(), refreshTokenHash: randomUUID(), expiresAt: expiry, absoluteExpiryAt: expiry,
+    } });
+    await notifications.registerDevice(userId, session.id, randomUUID(), 'ANDROID');
+    const push = vi.fn().mockResolvedValue(Response.json({ data: { id: randomUUID(), status: 'ok' } }));
+    vi.stubGlobal('fetch', push);
+    try { await notifications.dispatch(night); } finally { vi.unstubAllGlobals(); }
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(await db.pushDelivery.count({ where: { notificationId: timer.id } })).toBe(1);
+    expect((await db.notification.findUniqueOrThrow({ where: { id: timer.id } })).sentAt).toEqual(night);
+    const invitation = await db.notification.findFirstOrThrow({ where: { userId, type: 'AJO_INVITATION' } });
+    expect(invitation.sentAt).toBeNull();
+    expect(invitation.deliverAfter).toEqual(new Date(night.getTime() + 11 * 3_600_000));
+  }, 60_000);
 
   it('previews edited setup, locks accepted terms and keeps name and date editable', async () => {
     const owner = await createUser('+234801' + suffix);

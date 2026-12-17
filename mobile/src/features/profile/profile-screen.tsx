@@ -1,3 +1,4 @@
+import { api, ApiError, setTokens } from '@/lib/api';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
@@ -82,7 +83,15 @@ export function ProfileScreen() {
       confirmLabel: 'Sign out',
     });
     if (!ok) return;
-    // TODO(phase 2): call POST /v1/auth/logout and clear stored tokens
+    try {
+      await api('/v1/auth/logout', { method: 'POST' });
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) {
+        snackbar.show({ message: 'Could not sign out. Check your connection and retry.' });
+        return;
+      }
+    }
+    await setTokens(null);
     router.replace('/');
   };
 

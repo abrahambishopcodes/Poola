@@ -24,10 +24,10 @@ export class NotificationSettingsController {
   constructor(private readonly notifications: NotificationsService) {}
 
   @Put('push-devices')
-  register(@CurrentUser() user: AccessTokenClaims, @Body(new ZodValidationPipe(device)) body: z.infer<typeof device>) { return this.notifications.registerDevice(user.sub, body.token, body.platform); }
+  register(@CurrentUser() user: AccessTokenClaims, @Body(new ZodValidationPipe(device)) body: z.infer<typeof device>) { return this.notifications.registerDevice(user.sub, user.sid, body.token, body.platform); }
 
   @Delete('push-devices')
-  remove(@CurrentUser() user: AccessTokenClaims, @Body(new ZodValidationPipe(device.pick({ token: true }))) body: { token: string }) { return this.notifications.removeDevice(user.sub, body.token); }
+  remove(@CurrentUser() user: AccessTokenClaims, @Body(new ZodValidationPipe(device.pick({ token: true }))) body: { token: string }) { return this.notifications.removeDevice(user.sub, user.sid, body.token); }
 
   @Get('notification-settings')
   settings(@CurrentUser() user: AccessTokenClaims) { return this.notifications.settings(user.sub); }

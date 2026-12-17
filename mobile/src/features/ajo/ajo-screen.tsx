@@ -1,3 +1,4 @@
+import { registerAjoPush } from './ajo-notifications';
 import { AjoPotIllustration } from '@/components/illustrations/ajo-pot';
 import { Button, Card, EmptyState, Screen, Text } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -18,6 +19,8 @@ export function AjoScreen() {
     void api<AjoSummary[]>('/v1/ajo').then(async items => {
       if (!active) return;
       setAjos(items);
+      // Restore an existing grant after sign-in without interrupting the list.
+      void registerAjoPush(false).catch(() => undefined);
       if (!items.some(item => item.status === 'ACTIVE')) return;
       try {
         const home = await api<{ ajo: AjoAction[] }>('/v1/home');

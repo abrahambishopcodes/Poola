@@ -5,25 +5,37 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 @Injectable()
 export class AjoSweeper implements OnModuleInit, OnModuleDestroy {
   private timer: ReturnType<typeof setInterval> | undefined;
-  private running = false;
+  private sweep?: Promise<void>;
+  private delivery?: Promise<void>;
   private readonly logger = new Logger(AjoSweeper.name);
 
   constructor(private readonly ajo: AjoService, private readonly notifications: NotificationsService) {}
 
   onModuleInit() {
-    this.timer = setInterval(() => void this.tick(), 60_000);
-    void this.tick();
+    const run = () => {
+      this.sweep ??= this.tick().finally(() => { this.sweep = undefined; });
+      this.delivery ??= this.deliver().finally(() => { this.delivery = undefined; });
+    };
+    this.timer = setInterval(run, 60_000);
+    run();
   }
 
-  onModuleDestroy() {
+  async onModuleDestroy() {
     if (this.timer) clearInterval(this.timer);
+    await Promise.all([this.sweep, this.delivery]);
+  }
+
+  private async deliver() {
+    try {
+      await this.notifications.dispatch();
+      await this.notifications.checkReceipts();
+    } catch (error) {
+      this.logger.error('Push delivery failed', error instanceof Error ? error.stack : String(error));
+    }
   }
 
   private async tick() {
-    if (this.running) return;
-    this.running = true;
-    try { await this.ajo.sweep(); await this.notifications.scheduleAjoReminders(); await this.notifications.dispatch(); }
+    try { await this.ajo.sweep(); await this.notifications.scheduleAjoReminders(); }
     catch (error) { this.logger.error('Ajo sweep failed', error instanceof Error ? error.stack : String(error)); }
-    finally { this.running = false; }
   }
 }
