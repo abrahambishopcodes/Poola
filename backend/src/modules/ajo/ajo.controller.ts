@@ -135,3 +135,13 @@ export class AjoController {
     return this.ajo.report(user.sub, id, body.reason, body.details);
   }
 }
+
+@Controller('v1/home')
+export class AjoHomeController {
+  constructor(private readonly ajo: AjoService) {}
+
+  @Get()
+  home(@CurrentUser() user: AccessTokenClaims) {
+    return this.ajo.home(user.sub);
+  }
+}

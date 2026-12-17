@@ -166,6 +166,59 @@ export class AjoService {
     return new Date(day + 'T00:00:00.000Z');
   }
 
+  async home(userId: string) {
+    const groups = await this.db.ajo.findMany({
+      where: { status: 'ACTIVE', members: { some: { status: 'JOINED', person: { userId } } } },
+      select: {
+        id: true, name: true, organizerId: true,
+        members: { where: { person: { userId } }, select: { id: true } },
+        cycles: {
+          orderBy: { number: 'asc' },
+          select: {
+            number: true, recipientId: true, openedAt: true, opensOn: true, dueOn: true,
+            contributions: { select: {
+              memberId: true, amountKobo: true,
+              payments: { where: { state: { in: ['PENDING', 'CONFIRMED'] } }, select: { state: true } },
+            } },
+            payouts: { where: { state: { in: ['PENDING', 'CONFIRMED'] } }, select: { state: true, amountKobo: true } },
+          },
+        },
+      },
+    });
+    const today = watDayAt(new Date());
+    const ajo = groups.map(group => {
+      const mine = group.members[0].id;
+      const organizer = group.organizerId === userId;
+      const base = { id: group.id, name: group.name };
+      const open = group.cycles.filter(c => c.openedAt);
+      // Prioritize decisions, then outstanding transfers, oldest cycle first.
+      for (const c of open) {
+        if (c.recipientId === mine && c.payouts.some(p => p.state === 'PENDING')) {
+          return { ...base, action: 'REVIEW_PAYOUT', number: c.number };
+        }
+        const count = c.contributions.filter(item => item.payments.some(p => p.state === 'PENDING')).length;
+        if (organizer && count) return { ...base, action: 'REVIEW_PAYMENTS', count, number: c.number };
+      }
+      for (const c of open) {
+        const own = c.contributions.find(item => item.memberId === mine);
+        if (own && !own.payments.length && !organizer) {
+          const date = c.dueOn && watDayAt(c.dueOn);
+          return { ...base, action: 'PAY', number: c.number, amountKobo: own.amountKobo, date, late: !!date && date < today };
+        }
+        if (organizer) {
+          const received = c.contributions.reduce((sum, item) =>
+            item.payments.some(p => p.state === 'CONFIRMED') ? sum + item.amountKobo : sum, 0n);
+          const sent = c.payouts.reduce((sum, p) => sum + p.amountKobo, 0n);
+          if (received > sent) return { ...base, action: 'PAYOUT', number: c.number, amountKobo: received - sent };
+        }
+      }
+      const next = group.cycles.find(c => !c.openedAt && c.recipientId === mine);
+      if (next?.opensOn) return { ...base, action: 'COLLECT', number: next.number, date: watDayAt(next.opensOn) };
+      return { ...base, action: 'VIEW', number: open.at(-1)?.number };
+    });
+    return { ajo };
+  }
+
   async list(userId: string) {
     const self = await this.person(userId);
     return this.db.ajo.findMany({ where: { OR: [{ organizerId: userId }, { members: { some: { personId: self.id, status: { in: ['INVITED', 'JOINED'] } } } }] }, orderBy: { createdAt: 'desc' }, select: { id: true, name: true, status: true, startsOn: true, slots: true, amountKobo: true, frequency: true, numberMethod: true } });
@@ -174,9 +227,10 @@ export class AjoService {
   async detail(userId: string, ajoId: string, tx: Tx = this.db) {
     const self = await this.person(userId, tx);
     const ajo = await tx.ajo.findUnique({ where: { id: ajoId }, include: { members: { select: { id: true, personId: true, displayName: true, hands: true, status: true, numberDeadline: true, joinedAt: true } }, cycles: { orderBy: { number: 'asc' }, select: { id: true, number: true, recipientId: true, assignedVia: true, assignedAt: true, opensOn: true, dueOn: true, openedAt: true } } } });
-    if (!ajo || !ajo.members.some((member) => member.personId === self.id && ['JOINED', 'INVITED'].includes(member.status))) throw new NotFoundException();
-    if (ajo.members.find((member) => member.personId === self.id)?.status === 'INVITED') {
-      return { id: ajo.id, name: ajo.name, terms: this.terms(ajo), status: ajo.status, invited: true, slots: ajo.slots, amountKobo: ajo.amountKobo, frequency: ajo.frequency, numberMethod: ajo.numberMethod, startsOn: ajo.startsOn };
+    const viewer = ajo?.members.find(member => member.personId === self.id);
+    if (!ajo || !viewer || !['JOINED', 'INVITED'].includes(viewer.status)) throw new NotFoundException();
+    if (viewer.status === 'INVITED') {
+      return { id: ajo.id, name: ajo.name, terms: this.terms(ajo), status: ajo.status, invited: true, invitedHands: viewer.hands, slots: ajo.slots, amountKobo: ajo.amountKobo, frequency: ajo.frequency, numberMethod: ajo.numberMethod, startsOn: ajo.startsOn };
     }
     const organizer = ajo.organizerId === userId;
     const members = ajo.members
@@ -214,13 +268,15 @@ export class AjoService {
       const validated = input.name && !changesTerms && !input.startsOn ? merged : ajoTermsSchema.parse(merged);
       const schedule = ajo.status === 'SETUP' && (input.startsOn || changesTerms) ? scheduleAjo(validated) : null;
       if (input.slots && input.slots !== ajo.slots) {
+        const owner = await tx.ajoMember.findFirstOrThrow({ where: { ajoId, person: { userId } } });
+        if (owner.hands > input.slots - 2) throw new BadRequestException({ code: 'AJO_THREE_MEMBERS_REQUIRED' });
         const occupied = await tx.ajoMember.aggregate({ where: { ajoId, status: 'JOINED' }, _sum: { hands: true } });
         if ((occupied._sum.hands ?? 0) > input.slots) throw new ConflictException({ code: 'AJO_SLOTS_OCCUPIED' });
         if (input.slots > ajo.slots) {
           for (let number = ajo.slots + 1; number <= input.slots; number++) await tx.ajoCycle.create({ data: { ajoId, number } });
         } else {
           const removable = await tx.ajoCycle.findMany({ where: { ajoId, number: { gt: input.slots } } });
-          if (removable.some((cycle) => cycle.recipientId)) throw new ConflictException({ code: 'AJO_NUMBERS_OCCUPIED' });
+          if ((!input.numberMethod || input.numberMethod === ajo.numberMethod) && removable.some((cycle) => cycle.recipientId)) throw new ConflictException({ code: 'AJO_NUMBERS_OCCUPIED' });
           await tx.ajoCycle.deleteMany({ where: { ajoId, number: { gt: input.slots } } });
         }
       }
@@ -251,6 +307,7 @@ export class AjoService {
       if (ajo.status !== 'SETUP' || member.status !== 'INVITED') throw new ConflictException({ code: 'AJO_CANNOT_JOIN' });
       const joined = ajo.members.filter((entry) => entry.status === 'JOINED');
       const occupied = joined.reduce((count, entry) => count + entry.hands, 0);
+      if (joined.length < 2 && occupied + member.hands === ajo.slots) throw new ConflictException({ code: 'AJO_NEEDS_THIRD_MEMBER' });
       if (occupied + member.hands > ajo.slots) throw new ConflictException({ code: 'AJO_SLOTS_FULL' });
       const now = new Date();
       const updated = await tx.ajoMember.update({ where: { id: member.id }, data: { status: 'JOINED', joinedAt: now, termsAcceptedAt: now, termsSnapshot: this.terms(ajo), joinPosition: occupied + 1, numberDeadline: ['ORGANIZER_ASSIGNS', 'MEMBERS_PICK'].includes(ajo.numberMethod) ? new Date(now.getTime() + 3_600_000) : null } });

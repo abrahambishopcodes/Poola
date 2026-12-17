@@ -16,7 +16,9 @@ Finish and verify the approved Ajo first release before recommending a merge or 
 
 - Done: Core Ajo schema and additive migration; schedule, setup, invites, joining, numbers, cycles, payments, payouts, activity, reports, staff routes, notification service, bank verification and encrypted account storage, account deletion hooks; mobile sign-in, onboarding, Ajo creation/list/detail/cycle/activity, notification settings and deletion request.
 - Done: Changes are committed on `codex/ajo-full-implementation` in `/Users/abba/Desktop/Poola`.
-- In progress: Complete mobile setup controls, home next actions, push/session lifecycle, support operations, and copy updates.
+- Done locally: Create and edit share the schedule preview. Terms lock after the first other member joins. Invitations show hands and total commitment. GET /v1/home returns one action per active Ajo, displayed on the Ajo tab. Identical retries after a failed creation, claim or payout reuse the request key while the form is mounted.
+- Device verification pending: Check locked and unlocked setup, multi-hand invitations, next-action links, offline retries, rejected transfers and partial payouts on both platforms. Mobile typecheck and lint used a temporary installation with expo-notifications 58.1.11 because pnpm blocked the locked 58.1.12 under its minimum release age policy.
+- In progress: Push/session lifecycle, support operations, and copy updates.
 - Not started: Device push checks on iOS and Android, staging runbook exercise, legal review and launch signoff.
 - **Not merge ready:** Passing automated tests cover only part of the product contract. The PR is for review and continuation.
 
@@ -68,7 +70,7 @@ Last local results: 32 backend unit tests passed; 2 end-to-end tests passed agai
 
 - [x] Verify all four number methods, timeout, date boundaries and concurrent state transitions against the database.
 - [x] Audit role-scoped Ajo/cycle responses and account-number access; test unrelated-user denial.
-- [ ] Complete mobile edit/setup, home next action and remaining invite/payment/payout failure states.
+- [x] Complete mobile edit/setup, home next action and remaining invite/payment/payout failure states.
 - [ ] Revoke push devices on session logout/revocation; test quiet hours, reminder caps, retry and account-change notices.
 - [ ] Exercise deletion, staff actions, support queries and retention policy in staging.
 - [ ] Reconcile `docs/ajo-spec.md`, README, terms and public copy with implemented behavior.

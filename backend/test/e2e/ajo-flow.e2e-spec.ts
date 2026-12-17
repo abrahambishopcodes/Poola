@@ -94,6 +94,33 @@ run('Ajo database flow', () => {
     return db.ajoCycle.findMany({ where: { ajoId }, orderBy: { number: 'asc' } });
   }
 
+  it('previews edited setup, locks accepted terms and keeps name and date editable', async () => {
+    const owner = await createUser('+234801' + suffix);
+    const first = await createUser('+234802' + suffix);
+    const startsOn = watDayAt(new Date(Date.now() + 86_400_000));
+    const initial = {
+      name: 'Edit setup', amountKobo: 10_000, slots: 4, frequency: 'WEEKLY',
+      startsOn, weekdays: [], daysToPay: 3, numberMethod: 'JOIN_ORDER',
+    } as const;
+    ajoId = (await service.create(owner.id, { ...initial, weekdays: [], organizerHands: 2, members: [
+      { name: 'First', phone: first.phoneE164!, hands: 1 },
+    ] }, randomUUID())).id;
+    const extra = await createUser('+234803' + suffix);
+    await service.invite(owner.id, ajoId, { name: 'Two hands', phone: extra.phoneE164!, hands: 2 });
+    expect(await service.detail(extra.id, ajoId)).toMatchObject({ invitedHands: 2 });
+    await expect(service.join(extra.id, ajoId)).rejects.toMatchObject({ response: { code: 'AJO_NEEDS_THIRD_MEMBER' } });
+    await expect(service.edit(owner.id, ajoId, { slots: 3 })).rejects.toMatchObject({ response: { code: 'AJO_THREE_MEMBERS_REQUIRED' } });
+    const terms = { ...initial, slots: 5, amountKobo: 20_000, frequency: 'DAILY' as const,
+      weekdays: [1, 3, 5], daysToPay: null, numberMethod: 'MEMBERS_PICK' as const };
+    const preview = service.preview(terms);
+    await service.edit(owner.id, ajoId, terms);
+    expect((await slots()).map(c => c.opensOn?.toISOString().slice(0, 10))).toEqual(preview.cycles.map(c => c.opensOn));
+    await service.join(first.id, ajoId);
+    await expect(service.edit(owner.id, ajoId, { slots: 6 })).rejects.toMatchObject({ response: { code: 'AJO_TERMS_LOCKED' } });
+    const updated = await service.edit(owner.id, ajoId, { name: 'New name', startsOn: watDayAt(new Date()) });
+    expect(updated.name).toBe('New name');
+  }, 60_000);
+
   it('serializes member picks and opens each cycle only once across workers', async () => {
     const { organizer, members: [owner, a, b] } = await rotation('MEMBERS_PICK');
     await service.chooseNumbers(organizer.id, ajoId, owner.id, [1, 2]);
@@ -230,8 +257,10 @@ run('Ajo database flow', () => {
       ],
     }, randomUUID());
     ajoId = created.id;
+    expect((await service.home(first.id)).ajo).toHaveLength(0);
     const invitation = await service.detail(first.id, ajoId);
     expect(invitation).toHaveProperty('terms');
+    expect(invitation).toHaveProperty('invitedHands', 1);
     expect(invitation).not.toHaveProperty('members');
     expect(invitation).not.toHaveProperty('cycles');
     await expect(service.cycles(first.id, ajoId)).rejects.toThrow(NotFoundException);
@@ -259,8 +288,12 @@ run('Ajo database flow', () => {
     await expect(service.payInAccount(outsider.id, ajoId, 1)).rejects.toThrow(NotFoundException);
     await expect(service.payoutAccount(outsider.id, ajoId, 1)).rejects.toThrow(NotFoundException);
     expect((await service.payInAccount(first.id, ajoId, 1)).accountNumber).toBe('0123451234');
+    expect((await service.home(first.id)).ajo).toContainEqual(expect.objectContaining({ id: ajoId, action: 'PAY', number: 1, amountKobo: 10_000n }));
+    expect((await service.home(outsider.id)).ajo).toHaveLength(0);
     const attempt = await service.claimPayment(first.id, contribution.id, { method: 'TRANSFER', reference: 'private-transfer' }, randomUUID());
     await expect(service.payInAccount(first.id, ajoId, 1)).rejects.toThrow(NotFoundException);
+    expect((await service.home(organizer.id)).ajo[0]).toMatchObject({ action: 'REVIEW_PAYMENTS', count: 1 });
+    expect((await service.home(first.id)).ajo[0]).toMatchObject({ action: 'COLLECT', number: 2 });
     await service.decidePayment(organizer.id, attempt.id, 'reject', 'private-reason');
     for (const viewer of [first, organizer, second]) {
       const view = await service.cycle(viewer.id, ajoId, 1);
@@ -282,6 +315,7 @@ run('Ajo database flow', () => {
     expect((await service.claimPayment(first.id, contribution.id, { method: 'TRANSFER' }, paymentKey)).id).toBe(payment.id);
     expect((await service.decidePayment(organizer.id, payment.id, 'confirm')).state).toBe('CONFIRMED');
     await expect(service.payInAccount(first.id, ajoId, 1)).rejects.toThrow(NotFoundException);
+    expect((await service.home(organizer.id)).ajo[0]).toMatchObject({ action: 'PAYOUT', amountKobo: 20_000n });
     const payoutKey = randomUUID();
     const payout = await service.recordPayout(organizer.id, ajoId, 1, { amountKobo: 10_000, method: 'TRANSFER' }, payoutKey);
     expect(payout.state).toBe('CONFIRMED');
@@ -291,6 +325,7 @@ run('Ajo database flow', () => {
     expect((await service.payoutAccount(organizer.id, ajoId, 2)).accountNumber).toBe('0123451234');
     await expect(service.payoutAccount(first.id, ajoId, 2)).rejects.toThrow(NotFoundException);
     await service.recordPayout(organizer.id, ajoId, 2, { amountKobo: 30_000, method: 'TRANSFER', reference: 'private-payout' }, randomUUID());
+    expect((await service.home(first.id)).ajo[0]).toMatchObject({ action: 'REVIEW_PAYOUT', number: 2 });
     await expect(service.payoutAccount(organizer.id, ajoId, 2)).rejects.toThrow(NotFoundException);
     for (const viewer of [first, organizer, second]) {
       const view = await service.cycle(viewer.id, ajoId, 2);
