@@ -5,7 +5,7 @@
 - Continue PR #28. The local merge uses UsersModule for profile, phone verification, bank lookup and payout setup. The deletion preview and confirmed deletion include Ajo hooks.
 - Read the profile from GET /v1/users/me (nested user, top-level personId and payoutAccount). Fetch banks from GET /v1/banks. Save the confirmed bankCode, accountNumber and accountName, then persist the returned session. A deferred lookup also rotates the session.
 - New records prefer PAYOUT_ACCOUNT_ENCRYPTION_KEY. BANK_ACCOUNT_ENCRYPTION_KEY supports the original Ajo format. Keep the matching key available for each existing format.
-- The database flow checks unrelated-user denial for details, cycle and both account endpoints. Member-level response filtering, concurrent transitions and device testing still need coverage.
+- Privacy checks now cover invite-only terms, joined member rosters, transfer references and reasons, activity redaction, unrelated-user denial, and bank access during payment and payout transitions. Mobile clears bank details on blur. Concurrent transitions and device testing still need coverage.
 
 ## Next session purpose
 
@@ -66,7 +66,7 @@ Last local results: 32 backend unit tests passed; 2 end-to-end tests passed agai
 ## Open questions
 
 - [ ] Verify all four number methods, timeout, date boundaries and concurrent state transitions against the database.
-- [ ] Audit role-scoped Ajo/cycle responses and account-number access; test unrelated-user denial.
+- [x] Audit role-scoped Ajo/cycle responses and account-number access; test unrelated-user denial.
 - [ ] Complete mobile edit/setup, home next action and remaining invite/payment/payout failure states.
 - [ ] Revoke push devices on session logout/revocation; test quiet hours, reminder caps, retry and account-change notices.
 - [ ] Exercise deletion, staff actions, support queries and retention policy in staging.

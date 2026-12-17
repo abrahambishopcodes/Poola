@@ -1,6 +1,6 @@
 import { api, getProfile } from '@/lib/api';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Fragment, useCallback, useState } from 'react';
+import { Fragment, useCallback, useRef, useState } from 'react';
 import { Button, Screen, Text, TextField } from '@/components/ui';
 import { AjoDetail, CycleDetail, Me, naira, newRequestKey } from './ajo-api';
 
@@ -11,6 +11,7 @@ export function AjoCycleScreen() {
   const [ajo, setAjo] = useState<AjoDetail | null>(null);
   const [cycle, setCycle] = useState<CycleDetail | null>(null);
   const [me, setMe] = useState<Me | null>(null);
+  const accountRequest = useRef(0);
   const [account, setAccount] = useState<Account | null>(null);
   const [reference, setReference] = useState('');
   const [rejectId, setRejectId] = useState('');
@@ -25,11 +26,22 @@ export function AjoCycleScreen() {
     ]);
     setAjo(ajoDetail); setCycle(cycleDetail); setMe(user);
   }, [id, number]);
-  useFocusEffect(useCallback(() => { let active = true; void reload().catch((caught) => { if (active) setError(caught instanceof Error ? caught.message : 'Could not load cycle'); }); return () => { active = false; }; }, [reload]));
+  useFocusEffect(useCallback(() => { let active = true; void reload().catch((caught) => { if (active) setError(caught instanceof Error ? caught.message : 'Could not load cycle'); }); return () => { active = false; accountRequest.current++; setAccount(null); setReference(''); setRejectReason(''); setRejectId(''); }; }, [reload]));
+
+  async function showAccount(endpoint: 'pay-in' | 'payout-account') {
+    const request = ++accountRequest.current;
+    setError('');
+    try {
+      const result = await api<Account>('/v1/ajo/' + id + '/cycles/' + number + '/' + endpoint);
+      if (request === accountRequest.current) setAccount(result);
+    } catch (caught) {
+      if (request === accountRequest.current) setError(caught instanceof Error ? caught.message : 'Could not load account');
+    }
+  }
 
   async function act(work: () => Promise<unknown>) {
     setBusy(true); setError('');
-    try { await work(); await reload(); }
+    try { await work(); accountRequest.current++; setAccount(null); await reload(); }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Action failed'); }
     finally { setBusy(false); }
   }
@@ -51,9 +63,9 @@ export function AjoCycleScreen() {
     <Text color="textSoft">{cycle.opensOn?.slice(0, 10) ?? 'Upcoming'} · due {cycle.dueOn?.slice(0, 10) ?? 'TBA'}</Text>
     <Text variant="title">{cycle.recipient?.displayName ?? 'Recipient pending'} collects</Text>
     <Text>{naira(confirmedIn)} confirmed in · {naira(paidOut)} sent or pending out</Text>
-    {own && cycle.openedAt && !organizer && !ownPaid && !ownPending ? <>
+    {own && cycle.openedAt && ['ACTIVE', 'COMPLETED'].includes(ajo.status) && !organizer && !ownPaid && !ownPending ? <>
       <Text variant="title">Pay {naira(own.amountKobo)}</Text>
-      {!account ? <Button label="Show organizer’s verified account" onPress={() => void act(async () => setAccount(await api<Account>('/v1/ajo/' + id + '/cycles/' + number + '/pay-in')))} /> : <><Text selectable>{account.bankName} · {account.accountName} · {account.accountNumber}</Text><TextField label="Transfer reference (optional)" value={reference} onChangeText={setReference} /><Button label="I've paid" loading={busy} onPress={() => void act(async () => { await api('/v1/ajo/contributions/' + own.id + '/payments', { method: 'POST', body: { method: 'TRANSFER', reference: reference || undefined }, idempotencyKey: newRequestKey() }); setReference(''); })} /></>}
+      {!account ? <Button label="Show organizer’s verified account" onPress={() => void showAccount('pay-in')} /> : <><Text selectable>{account.bankName} · {account.accountName} · {account.accountNumber}</Text><TextField label="Transfer reference (optional)" value={reference} onChangeText={setReference} /><Button label="I've paid" loading={busy} onPress={() => void act(async () => { await api('/v1/ajo/contributions/' + own.id + '/payments', { method: 'POST', body: { method: 'TRANSFER', reference: reference || undefined }, idempotencyKey: newRequestKey() }); setReference(''); })} /></>}
     </> : null}
     {ownPending ? <Text color="textSoft">Waiting for the organizer to confirm your payment.</Text> : null}
     {own?.payments.find((payment) => payment.state === 'REJECTED')?.rejectReason ? <Text color="error">Rejected: {own.payments.find((payment) => payment.state === 'REJECTED')?.rejectReason}</Text> : null}
@@ -61,9 +73,9 @@ export function AjoCycleScreen() {
     {cycle.contributions.map((item) => <Text key={item.id}>{item.member.displayName} · {naira(item.amountKobo)} · {item.payments.find((payment) => ['PENDING', 'CONFIRMED'].includes(payment.state))?.state ?? 'DUE'}</Text>)}
     {organizer ? cycle.contributions.flatMap((item) => item.payments.filter((payment) => payment.state === 'PENDING').map((payment) => <Fragment key={payment.id}><Text>{item.member.displayName} says they paid {naira(item.amountKobo)}</Text><Button label="Confirm payment" loading={busy} onPress={() => void act(() => api('/v1/ajo/payments/' + payment.id + '/confirm', { method: 'POST' }))} /><Button label="Reject payment" variant="secondary" onPress={() => setRejectId(payment.id)} /></Fragment>)) : null}
     {rejectId ? <><TextField label="Why was it rejected?" value={rejectReason} onChangeText={setRejectReason} /><Button label="Send rejection" disabled={!rejectReason.trim()} onPress={() => void act(async () => { await api('/v1/ajo/payments/' + rejectId + '/reject', { method: 'POST', body: { reason: rejectReason } }); setRejectId(''); setRejectReason(''); })} /></> : null}
-    {organizer && cycle.openedAt ? <>
+    {organizer && cycle.openedAt && ajo.status === 'ACTIVE' && paidOut < ajo.amountKobo * ajo.slots ? <>
       <Text variant="title">Pay the recipient</Text>
-      {!account ? <Button label="Show recipient account" onPress={() => void act(async () => setAccount(await api<Account>('/v1/ajo/' + id + '/cycles/' + number + '/payout-account')))} /> : <Text selectable>{account.bankName} · {account.accountName} · {account.accountNumber}</Text>}
+      {!account ? <Button label="Show recipient account" onPress={() => void showAccount('payout-account')} /> : <Text selectable>{account.bankName} · {account.accountName} · {account.accountNumber}</Text>}
       <TextField label={'Amount sent in naira (up to ' + naira(availableToSend) + ' confirmed)'} value={payoutAmount} onChangeText={setPayoutAmount} keyboardType="number-pad" />
       <Button label="I've paid out" loading={busy} disabled={!Number(payoutAmount) || Number(payoutAmount) * 100 > ajo.slots * ajo.amountKobo - paidOut} onPress={() => void act(async () => { await api('/v1/ajo/' + id + '/cycles/' + number + '/payouts', { method: 'POST', body: { method: 'TRANSFER', amountKobo: Number(payoutAmount) * 100 }, idempotencyKey: newRequestKey() }); setPayoutAmount(''); })} />
     </> : null}

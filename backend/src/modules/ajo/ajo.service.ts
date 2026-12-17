@@ -11,6 +11,21 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 type Tx = Prisma.TransactionClient;
 type MemberInput = { name: string; phone: string; hands: number };
 
+const cycleFields = {
+  id: true, number: true, recipientId: true, assignedVia: true,
+  assignedAt: true, opensOn: true, dueOn: true, openedAt: true,
+} as const;
+const participant = { select: { id: true, displayName: true } } as const;
+const transferFields = {
+  id: true, state: true, amountKobo: true, createdAt: true, decidedAt: true,
+  method: true, reference: true, rejectReason: true,
+} as const;
+
+function visibleTransfer(transfer: Prisma.AjoPaymentGetPayload<{ select: typeof transferFields }>, involved: boolean) {
+  const { id, state, amountKobo, createdAt, decidedAt } = transfer;
+  return involved ? transfer : { id, state, amountKobo, createdAt, decidedAt };
+}
+
 @Injectable()
 export class AjoService {
   constructor(private readonly db: PrismaService, private readonly notifications: NotificationsService) {}
@@ -88,7 +103,7 @@ export class AjoService {
       ? await tx.ajoMember.update({ where: { id: existing.id }, data: { status: 'INVITED', hands: input.hands, displayName: input.name, invitedById: actorId, leftAt: null } })
       : await tx.ajoMember.create({ data: { ajoId: ajo.id, personId: target.id, displayName: input.name, invitedById: actorId, hands: input.hands } });
     await this.event(tx, ajo.id, actorId, 'AJO_INVITED', { memberId: member.id });
-    return member;
+    return { id: member.id, displayName: member.displayName, hands: member.hands, status: member.status };
   }
 
   async create(userId: string, input: AjoCreateInput, key?: string) {
@@ -163,7 +178,11 @@ export class AjoService {
     if (ajo.members.find((member) => member.personId === self.id)?.status === 'INVITED') {
       return { id: ajo.id, name: ajo.name, terms: this.terms(ajo), status: ajo.status, invited: true, slots: ajo.slots, amountKobo: ajo.amountKobo, frequency: ajo.frequency, numberMethod: ajo.numberMethod, startsOn: ajo.startsOn };
     }
-    return ajo;
+    const organizer = ajo.organizerId === userId;
+    const members = ajo.members
+      .filter(member => member.status === 'JOINED' || (organizer && member.status === 'INVITED'))
+      .map(({ personId, ...member }) => personId === self.id ? { ...member, personId } : member);
+    return { ...ajo, members };
   }
 
   async invite(userId: string, ajoId: string, input: MemberInput) {
@@ -354,17 +373,50 @@ export class AjoService {
     await this.event(tx, ajoId, null, 'AJO_STARTED');
   }
 
+  private async joinedMember(userId: string, ajoId: string) {
+    const member = await this.db.ajoMember.findFirst({
+      where: { ajoId, status: 'JOINED', person: { userId } },
+      select: { id: true, ajo: { select: { organizerId: true } } },
+    });
+    if (!member) throw new NotFoundException();
+    return member;
+  }
+
   async cycles(userId: string, ajoId: string) {
-    await this.detail(userId, ajoId);
-    return this.db.ajoCycle.findMany({ where: { ajoId }, orderBy: { number: 'asc' }, include: { recipient: { select: { id: true, displayName: true } }, payouts: { select: { id: true, amountKobo: true, state: true, createdAt: true } } } });
+    await this.joinedMember(userId, ajoId);
+    return this.db.ajoCycle.findMany({
+      where: { ajoId }, orderBy: { number: 'asc' },
+      select: {
+        ...cycleFields, recipient: participant,
+        payouts: { select: { id: true, amountKobo: true, state: true, createdAt: true } },
+      },
+    });
   }
 
   async cycle(userId: string, ajoId: string, number: number) {
-    const ajo = await this.detail(userId, ajoId);
-    if ('invited' in ajo) throw new NotFoundException();
-    const cycle = await this.db.ajoCycle.findUnique({ where: { ajoId_number: { ajoId, number } }, include: { recipient: { select: { id: true, displayName: true } }, contributions: { include: { member: { select: { id: true, personId: true, displayName: true, hands: true } }, payments: { orderBy: { createdAt: 'desc' } } } }, payouts: { orderBy: { createdAt: 'desc' } } } });
+    const viewer = await this.joinedMember(userId, ajoId);
+    const organizer = viewer.ajo.organizerId === userId;
+    const cycle = await this.db.ajoCycle.findUnique({
+      where: { ajoId_number: { ajoId, number } },
+      select: {
+        ...cycleFields, recipient: participant,
+        contributions: { select: {
+          id: true, memberId: true, amountKobo: true,
+          member: { select: { id: true, displayName: true, hands: true } },
+          payments: { orderBy: { createdAt: 'desc' }, select: transferFields },
+        } },
+        payouts: { orderBy: { createdAt: 'desc' }, select: transferFields },
+      },
+    });
     if (!cycle) throw new NotFoundException();
-    return cycle;
+    return {
+      ...cycle,
+      contributions: cycle.contributions.map(entry => ({
+        ...entry,
+        payments: entry.payments.map(payment => visibleTransfer(payment, organizer || entry.memberId === viewer.id)),
+      })),
+      payouts: cycle.payouts.map(payout => visibleTransfer(payout, organizer || cycle.recipientId === viewer.id)),
+    };
   }
 
   async payInAccount(userId: string, ajoId: string, number: number) {
@@ -374,7 +426,7 @@ export class AjoService {
     const membership = await this.db.ajoMember.findUnique({ where: { ajoId_personId: { ajoId, personId: self.id } } });
     const contribution = cycle.contributions.find((entry) => entry.memberId === membership?.id);
     if (!membership || membership.status !== 'JOINED' || !contribution || cycle.ajo.organizerId === userId) throw new NotFoundException();
-    if (await this.db.ajoPayment.count({ where: { contributionId: contribution.id, state: 'CONFIRMED' } })) throw new NotFoundException();
+    if (await this.db.ajoPayment.count({ where: { contributionId: contribution.id, state: { in: ['PENDING', 'CONFIRMED'] } } })) throw new NotFoundException();
     const account = await this.verifiedAccount(cycle.ajo.organizerId);
     return { bankCode: account.bankCode, bankName: account.bankName, accountName: account.accountName, accountNumber: revealAccountNumber(account.accountNumberEnc, process.env.BANK_ACCOUNT_ENCRYPTION_KEY), amountKobo: contribution.amountKobo, changedAt: account.createdAt };
   }
@@ -411,7 +463,12 @@ export class AjoService {
 
   async payoutAccount(userId: string, ajoId: string, number: number) {
     const cycle = await this.db.ajoCycle.findUnique({ where: { ajoId_number: { ajoId, number } }, include: { ajo: true, recipient: { include: { person: true } } } });
-    if (!cycle || !cycle.openedAt || cycle.ajo.status === 'CANCELLED' || cycle.ajo.organizerId !== userId || !cycle.recipient?.person.userId) throw new NotFoundException();
+    if (!cycle || !cycle.openedAt || cycle.ajo.status !== 'ACTIVE' || cycle.ajo.organizerId !== userId || !cycle.recipient?.person.userId) throw new NotFoundException();
+    const committed = await this.db.ajoPayout.aggregate({
+      where: { cycleId: cycle.id, state: { in: ['PENDING', 'CONFIRMED'] } },
+      _sum: { amountKobo: true },
+    });
+    if ((committed._sum.amountKobo ?? 0n) >= cycle.ajo.amountKobo * BigInt(cycle.ajo.slots)) throw new NotFoundException();
     const account = await this.verifiedAccount(cycle.recipient.person.userId);
     return { bankCode: account.bankCode, bankName: account.bankName, accountName: account.accountName, accountNumber: revealAccountNumber(account.accountNumberEnc, process.env.BANK_ACCOUNT_ENCRYPTION_KEY), changedAt: account.createdAt };
   }
@@ -461,9 +518,12 @@ export class AjoService {
   }
 
   async activity(userId: string, ajoId: string) {
-    const ajo = await this.detail(userId, ajoId);
-    if ('invited' in ajo) throw new NotFoundException();
-    return this.db.activityEvent.findMany({ where: { ajoId }, orderBy: { createdAt: 'desc' }, take: 100 });
+    await this.joinedMember(userId, ajoId);
+    return this.db.activityEvent.findMany({
+      where: { ajoId, action: { not: 'AJO_DECLINED' } },
+      orderBy: { createdAt: 'desc' }, take: 100,
+      select: { id: true, action: true, createdAt: true },
+    });
   }
 
   async report(userId: string, ajoId: string, reason: 'NO_PAYOUT' | 'PAYMENT_REJECTED' | 'SUSPECTED_SCAM' | 'HARASSMENT' | 'OTHER', details?: string) {
