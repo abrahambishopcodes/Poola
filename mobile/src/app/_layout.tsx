@@ -57,6 +57,9 @@ export default function RootLayout() {
             <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
             <Stack.Screen name="onboarding" options={{ title: 'Set up your account' }} />
             <Stack.Screen name="add-expense" options={{ title: 'Add expense', presentation: 'modal' }} />
+            <Stack.Screen name="create-group" options={{ title: 'Create group', presentation: 'modal' }} />
+            <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
+            <Stack.Screen name="g/[inviteCode]" options={{ title: 'Join group' }} />
             <Stack.Screen name="person/[id]" options={{ title: 'Shared expenses' }} />
             <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
             <Stack.Screen name="settings/notifications" options={{ title: 'Notifications' }} />
